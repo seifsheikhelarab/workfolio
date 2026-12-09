@@ -400,6 +400,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 );
                 return;
               }
+              final messenger = ScaffoldMessenger.of(context);
               SharedPreferences.getInstance().then((prefs) async {
                 final previous =
                     prefs.getStringList('workfolio_feedback') ?? <String>[];
@@ -407,8 +408,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                   '${DateTime.now().toIso8601String()}|$_type|${_subject.text.trim()}|${_body.text.trim()}',
                 );
                 await prefs.setStringList('workfolio_feedback', previous);
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
+                messenger.showSnackBar(
                   SnackBar(
                     content: AppText(
                       widget.arabic

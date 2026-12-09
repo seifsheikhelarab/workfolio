@@ -349,8 +349,8 @@ class _HiringPageState extends State<HiringPage> {
                     const SizedBox(height: 8),
                     const AppText(
                       'Post your project, explore creative specialists and find the perfect match.',
-                      style: const TextStyle(
-                        color: const Color(0xffd1ddf2),
+                      style: TextStyle(
+                        color: Color(0xffd1ddf2),
                         height: 1.5,
                         fontSize: 13,
                       ),

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'activity_store.dart';
+import 'api_client.dart';
 
 class PostComment {
   const PostComment({
@@ -30,22 +30,22 @@ class PostComment {
       );
 
   Map<String, Object?> toJson() => {
-        'id': id,
-        'author': author,
-        'text': text,
-        'myReaction': myReaction,
-        'reactions': reactions,
-      };
+    'id': id,
+    'author': author,
+    'text': text,
+    'myReaction': myReaction,
+    'reactions': reactions,
+  };
 
   factory PostComment.fromJson(Map<String, dynamic> json) => PostComment(
-        id: json['id'] as String,
-        author: json['author'] as String,
-        text: json['text'] as String,
-        myReaction: json['myReaction'] as String?,
-        reactions: (json['reactions'] as Map<String, dynamic>? ?? {}).map(
-          (key, value) => MapEntry(key, value as int),
-        ),
-      );
+    id: json['id'] as String,
+    author: json['author'] as String,
+    text: json['text'] as String,
+    myReaction: json['myReaction'] as String?,
+    reactions: (json['reactions'] as Map<String, dynamic>? ?? {}).map(
+      (key, value) => MapEntry(key, value as int),
+    ),
+  );
 }
 
 class PostCommentStore extends ChangeNotifier {
@@ -55,6 +55,7 @@ class PostCommentStore extends ChangeNotifier {
   static const _storageKey = 'post_comments_v1';
 
   final Map<String, List<PostComment>> _comments = {};
+  final Set<String> _loaded = {};
 
   List<PostComment> commentsFor(String postId) =>
       List.unmodifiable(_comments[postId] ?? const <PostComment>[]);
@@ -62,45 +63,40 @@ class PostCommentStore extends ChangeNotifier {
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
-    if (raw != null) {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      _comments
-        ..clear()
-        ..addAll(decoded.map((postId, entries) => MapEntry(
-              postId,
-              (entries as List<dynamic>)
-                  .map((entry) =>
-                      PostComment.fromJson(entry as Map<String, dynamic>))
-                  .toList(),
-            )));
-      return;
-    }
+    if (raw == null) return;
+    final decoded = jsonDecode(raw) as Map<String, dynamic>;
+    _comments
+      ..clear()
+      ..addAll(
+        decoded.map(
+          (postId, entries) => MapEntry(
+            postId,
+            (entries as List<dynamic>)
+                .map(
+                  (entry) =>
+                      PostComment.fromJson(entry as Map<String, dynamic>),
+                )
+                .toList(),
+          ),
+        ),
+      );
+  }
 
-    _comments.addAll({
-      'sara-post': [
-        const PostComment(
-          id: 'sara-comment-1',
-          author: 'Mariam Hassan',
-          text: 'Love the warm color palette!',
-          reactions: {'Love': 2},
-        ),
-        const PostComment(
-          id: 'sara-comment-2',
-          author: 'Omar Samir',
-          text: 'Such a beautiful direction.',
-          reactions: {'Appreciate': 1},
-        ),
-      ],
-      'ahmed-post': [
-        const PostComment(
-          id: 'ahmed-comment-1',
-          author: 'Layla Nabil',
-          text: 'This sounds like an exciting opportunity!',
-          reactions: {'Like': 1},
-        ),
-      ],
-    });
-    await _persist();
+  Future<void> loadComments(String postId) async {
+    if (_loaded.contains(postId)) return;
+    try {
+      final data = await ApiClient.instance.postComments(postId);
+      final items = (data['items'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>()
+          .map(_fromServer)
+          .toList();
+      _comments[postId] = items;
+      _loaded.add(postId);
+      notifyListeners();
+      await _persist();
+    } catch (_) {
+      // Keep cached comments when offline.
+    }
   }
 
   Future<void> addComment({
@@ -108,18 +104,10 @@ class PostCommentStore extends ChangeNotifier {
     required String postAuthor,
     required String text,
   }) async {
-    final id = 'comment-${DateTime.now().microsecondsSinceEpoch}';
-    (_comments[postId] ??= []).add(
-      PostComment(id: id, author: 'Hanna N.', text: text),
-    );
+    final data = await ApiClient.instance.addComment(postId, text);
+    (_comments[postId] ??= []).add(_fromServer(data));
     notifyListeners();
     await _persist();
-    ActivityStore.instance.add(
-      id: id,
-      actor: 'Hanna N.',
-      message: 'commented on $postAuthor’s post: “${_short(text)}”',
-      kind: 'comment',
-    );
   }
 
   Future<void> setReaction({
@@ -128,57 +116,56 @@ class PostCommentStore extends ChangeNotifier {
     required String commentId,
     required String reaction,
   }) async {
+    final data = await ApiClient.instance.reactToComment(
+      commentId,
+      reaction.toLowerCase(),
+    );
     final comments = _comments[postId];
     if (comments == null) return;
     final index = comments.indexWhere((comment) => comment.id == commentId);
     if (index < 0) return;
 
-    final previous = comments[index];
-    final nextReaction = previous.myReaction == reaction ? null : reaction;
-    final counts = Map<String, int>.from(previous.reactions);
-    if (previous.myReaction != null) {
-      final count = (counts[previous.myReaction!] ?? 1) - 1;
-      if (count <= 0) {
-        counts.remove(previous.myReaction);
-      } else {
-        counts[previous.myReaction!] = count;
-      }
-    }
-    if (nextReaction != null) {
-      counts[nextReaction] = (counts[nextReaction] ?? 0) + 1;
-    }
-    comments[index] = previous.copyWith(
-      myReaction: nextReaction,
-      reactions: counts,
+    final reactions = (data['reactions'] as Map<String, dynamic>? ?? {})
+        .map((key, value) => MapEntry(_label(key), value as int));
+    final mine = data['myReaction'] as String?;
+    comments[index] = comments[index].copyWith(
+      myReaction: mine == null ? null : _label(mine),
+      reactions: reactions,
     );
     notifyListeners();
     await _persist();
-
-    final notificationId = 'reaction-$commentId';
-    if (nextReaction == null) {
-      ActivityStore.instance.remove(notificationId);
-    } else {
-      ActivityStore.instance.add(
-        id: notificationId,
-        actor: 'Hanna N.',
-        message:
-            'reacted with $nextReaction to a comment on $postAuthor’s post.',
-        kind: 'comment_reaction',
-      );
-    }
   }
 
-  String _short(String value) =>
-      value.length > 100 ? '${value.substring(0, 97)}…' : value;
+  PostComment _fromServer(Map<String, dynamic> json) {
+    final author = json['author'] as Map<String, dynamic>?;
+    final reactions = (json['reactions'] as Map<String, dynamic>? ?? {}).map(
+      (key, value) => MapEntry(_label(key), value as int),
+    );
+    final mine = json['myReaction'] as String?;
+    return PostComment(
+      id: json['id'] as String,
+      author: author?['name'] as String? ?? 'Unknown',
+      text: json['body'] as String? ?? '',
+      myReaction: mine == null ? null : _label(mine),
+      reactions: reactions,
+    );
+  }
+
+  String _label(String value) =>
+      value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);
 
   Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _storageKey,
-      jsonEncode(_comments.map((key, value) => MapEntry(
+      jsonEncode(
+        _comments.map(
+          (key, value) => MapEntry(
             key,
             value.map((comment) => comment.toJson()).toList(),
-          ))),
+          ),
+        ),
+      ),
     );
   }
 }

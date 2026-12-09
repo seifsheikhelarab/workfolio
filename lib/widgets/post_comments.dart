@@ -72,6 +72,12 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    PostCommentStore.instance.loadComments(widget.postId);
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();

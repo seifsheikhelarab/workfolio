@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/account_store.dart';
+import '../data/api_client.dart';
 import '../data/profile_content_store.dart';
 import '../widgets/common.dart';
 
@@ -156,6 +157,15 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     _createPostController.clear();
     if (text == null || text.trim().isEmpty) return;
+    try {
+      await ApiClient.instance.createPost(body: text.trim());
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+      return;
+    } catch (_) {
+      if (mounted) _showMessage('Could not reach the server.');
+      return;
+    }
     await ProfileContentStore.instance.addPost(text.trim());
     if (mounted) _showMessage('Your post was published!');
   }
@@ -273,10 +283,32 @@ class _ProfilePageState extends State<ProfilePage> {
     _portfolioTitleController.clear();
     _portfolioDescriptionController.clear();
     if (item == null) return;
+    imageBytes = item['image'] as Uint8List?;
+    try {
+      String? imageKey;
+      if (imageBytes != null) {
+        imageKey = await ApiClient.instance.uploadBytes(
+          area: 'portfolio',
+          contentType: 'image/jpeg',
+          bytes: imageBytes!,
+        );
+      }
+      await ApiClient.instance.addPortfolio(
+        title: item['title']! as String,
+        description: item['description']! as String,
+        imageKey: imageKey,
+      );
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+      return;
+    } catch (_) {
+      if (mounted) _showMessage('Could not reach the server.');
+      return;
+    }
     await ProfileContentStore.instance.addPortfolio(
       title: item['title']! as String,
       description: item['description']! as String,
-      imageBytes: item['image'] as Uint8List?,
+      imageBytes: imageBytes,
     );
     if (mounted) _showMessage('Portfolio work added.');
   }
@@ -403,6 +435,21 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (result == null) return;
+    try {
+      await ApiClient.instance.updateUser(name: result['name']!);
+      await ApiClient.instance.updateProfile({
+        'headline': result['role']!,
+        'location': result['location']!,
+        'bio': result['bio']!,
+      });
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+      return;
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Could not save to the server. Changes kept locally.');
+      }
+    }
     final prefs = await _prefs;
     await prefs.setString('profile_name', result['name']!);
     await prefs.setString('profile_role', result['role']!);
@@ -1005,7 +1052,16 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
     );
     if (image == null) return;
     final bytes = await image.readAsBytes();
-    await AccountStore.instance.setProfilePhoto(bytes);
+    try {
+      await AccountStore.instance.setProfilePhoto(bytes);
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppText(error.message)),
+        );
+      }
+      return;
+    }
     if (mounted) setState(() {});
   }
 

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data/activity_store.dart';
+import 'data/api_client.dart';
 import 'data/post_comment_store.dart';
 import 'data/account_store.dart';
 import 'data/profile_content_store.dart';
@@ -28,6 +29,7 @@ Future<void> main() async {
   await PostCommentStore.instance.initialize();
   await AccountStore.instance.initialize();
   await ProfileContentStore.instance.initialize();
+  await ApiClient.instance.restoreSession();
 
   runApp(
     WorkfolioApp(
@@ -234,9 +236,19 @@ class WorkfolioHome extends StatefulWidget {
 }
 
 class WorkfolioHomeState extends State<WorkfolioHome> {
-  bool authenticated = false;
+  bool authenticated = ApiClient.instance.isAuthenticated;
   Section current = Section.feed;
   String? selectedTalent;
+
+  @override
+  void initState() {
+    super.initState();
+    if (authenticated) {
+      AccountStore.instance.refreshFromServer().then((_) {
+        if (mounted) setState(() {});
+      }).catchError((_) {});
+    }
+  }
 
   final searchController = TextEditingController();
 
@@ -557,6 +569,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
           onTextScaleChanged: widget.onTextScaleChanged,
           darkMode: widget.darkMode,
           onDarkModeChanged: widget.onDarkModeChanged,
+          onLoggedOut: () => setState(() => authenticated = false),
         );
 
       case Section.consultations:

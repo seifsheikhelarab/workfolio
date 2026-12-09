@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/account_store.dart';
+import '../data/api_client.dart';
 import '../data/verification_document_picker.dart';
 import '../widgets/common.dart';
 
@@ -31,6 +32,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
   bool _creatingAccount = false;
+  bool _submitting = false;
   bool _hidePassword = true;
   bool _rememberMe = true;
   bool _passwordRejected = false;
@@ -736,9 +738,13 @@ class _LoginScreenState extends State<LoginScreen>
                   borderRadius: BorderRadius.circular(13),
                 ),
               ),
-              onPressed: _submit,
+              onPressed: _submitting ? null : _submit,
               child: AppText(
-                _creatingAccount ? 'Create account' : 'Sign in',
+                _submitting
+                    ? 'Please wait'
+                    : _creatingAccount
+                    ? 'Create account'
+                    : 'Sign in',
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -943,19 +949,43 @@ class _LoginScreenState extends State<LoginScreen>
         );
         return;
       }
-      await AccountStore.instance.register(
-        type: _accountType,
-        fullName: _name.text.trim(),
-        categories: _freelancerCategories.toList(),
-        hirerOptions: _hirerOptions,
-        businessName: _companyName.text.trim(),
-        registrationNumber: _companyRegistration.text.trim(),
-        documents: _verificationFiles,
-      );
-    } else {
-      await AccountStore.instance.ensurePendingAccount();
     }
-    if (mounted) widget.onAuthenticated();
+
+    setState(() {
+      _submitting = true;
+      _signupError = null;
+    });
+    try {
+      if (_creatingAccount) {
+        await AccountStore.instance.register(
+          type: _accountType,
+          fullName: _name.text.trim(),
+          email: _email.text.trim(),
+          password: _password.text,
+          categories: _freelancerCategories.toList(),
+          hirerOptions: _hirerOptions,
+          businessName: _companyName.text.trim(),
+          registrationNumber: _companyRegistration.text.trim(),
+          documents: _verificationFiles,
+        );
+      } else {
+        await AccountStore.instance.signIn(
+          email: _email.text.trim(),
+          password: _password.text,
+        );
+      }
+      if (mounted) widget.onAuthenticated();
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _signupError = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _signupError = 'Could not reach the server. Try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   void _message(String text) => ScaffoldMessenger.of(

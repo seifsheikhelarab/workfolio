@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/account_store.dart';
+import '../data/api_client.dart';
 import '../widgets/common.dart';
 import 'settings/settings_detail_screens.dart';
 
@@ -13,6 +15,7 @@ class SettingsPage extends StatefulWidget {
     required this.onLanguageChanged,
     required this.darkMode,
     required this.onDarkModeChanged,
+    this.onLoggedOut,
   });
 
   final double textScale;
@@ -22,6 +25,7 @@ class SettingsPage extends StatefulWidget {
   final ValueChanged<String> onLanguageChanged;
   final bool darkMode;
   final ValueChanged<bool> onDarkModeChanged;
+  final VoidCallback? onLoggedOut;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -66,11 +70,27 @@ class _SettingsPageState extends State<SettingsPage> {
     });
   }
 
+  static const Map<String, String> _serverFields = {
+    'settings_email_updates': 'emailUpdates',
+    'settings_push_notifications': 'pushNotifications',
+    'settings_messages_only': 'messagesOnly',
+    'settings_profile_visible': 'profileVisible',
+    'settings_show_availability': 'showAvailability',
+  };
+
   Future<void> _saveBool(String key, bool value, VoidCallback update) async {
     setState(update);
 
     final p = await SharedPreferences.getInstance();
     await p.setBool(key, value);
+
+    final field = _serverFields[key];
+    if (field == null) return;
+    try {
+      await ApiClient.instance.updateSettings({field: value});
+    } catch (_) {
+      // Local value stays; the server syncs on the next successful save.
+    }
   }
 
   void _open(Widget page) {
@@ -413,8 +433,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         title: labels.logoutTitle,
                         message: labels.logoutMessage,
                         confirm: labels.logout,
-                        action: () =>
-                            _message(labels.logout, labels.logoutBackend),
+                        action: () async {
+                          await AccountStore.instance.signOut();
+                          widget.onLoggedOut?.call();
+                        },
                       ),
                       icon: Icon(
                         Icons.logout,
@@ -494,22 +516,6 @@ class _SettingsPageState extends State<SettingsPage> {
       value: value,
       onChanged: changed,
       activeThumbColor: navy,
-    );
-  }
-
-  void _message(String title, String body) {
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: AppText(title),
-        content: AppText(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const AppText('OK'),
-          ),
-        ],
-      ),
     );
   }
 

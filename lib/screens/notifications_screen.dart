@@ -1,19 +1,80 @@
 import 'package:flutter/material.dart';
 
 import '../data/activity_store.dart';
+import '../data/api_client.dart';
 import '../widgets/common.dart';
 
-class NotificationsPage extends StatelessWidget {
+class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
 
+  @override
+  State<NotificationsPage> createState() => _NotificationsPageState();
+}
+
+class _NotificationsPageState extends State<NotificationsPage> {
+  List<ActivityNotification>? _items;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await ApiClient.instance.notifications();
+      final items = (data['items'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>()
+          .map((json) {
+            final actor = json['actor'] as Map<String, dynamic>?;
+            return ActivityNotification(
+              id: json['id'] as String,
+              actor: actor?['name'] as String? ?? 'Someone',
+              message: json['message'] as String? ?? '',
+              kind: json['kind'] as String? ?? 'system',
+              createdAt:
+                  DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+                  DateTime.now(),
+              unread: json['readAt'] == null,
+            );
+          })
+          .toList();
+      ActivityStore.instance.replaceAll(items);
+      if (mounted) setState(() => _items = items);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not load notifications.');
+      }
+    }
+  }
+
+  Future<void> _markAllRead() async {
+    final items = _items;
+    if (items == null) return;
+    try {
+      await ApiClient.instance.markNotificationsRead();
+    } catch (_) {
+      // Keep the local read state; the next load reconciles with the server.
+    }
+    await ActivityStore.instance.markAllRead();
+    if (mounted) {
+      setState(() {
+        _items = [for (final item in items) item.copyWith(unread: false)];
+      });
+    }
+  }
+
   IconData _iconFor(String kind) => switch (kind) {
-        'like' => Icons.favorite_rounded,
-        'repost' => Icons.repeat_rounded,
-        'follow' => Icons.person_add_alt_1_rounded,
-        'comment' => Icons.mode_comment_rounded,
-        'comment_reaction' => Icons.add_reaction_rounded,
-        _ => Icons.notifications_rounded,
-      };
+    'like' => Icons.favorite_rounded,
+    'repost' => Icons.repeat_rounded,
+    'follow' => Icons.person_add_alt_1_rounded,
+    'comment' => Icons.mode_comment_rounded,
+    'comment_reaction' => Icons.add_reaction_rounded,
+    _ => Icons.notifications_rounded,
+  };
 
   String _timeAgo(DateTime time) {
     final elapsed = DateTime.now().difference(time);
@@ -27,7 +88,7 @@ class NotificationsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final store = ActivityStore.instance;
+    final items = _items;
 
     return PageFrame(
       child: Column(
@@ -48,7 +109,7 @@ class NotificationsPage extends StatelessWidget {
                 ),
               ),
               TextButton(
-                onPressed: store.markAllRead,
+                onPressed: items == null ? null : _markAllRead,
                 child: const AppText('Mark all read'),
               ),
             ],
@@ -59,75 +120,85 @@ class NotificationsPage extends StatelessWidget {
             style: TextStyle(color: dark ? orange : Colors.black54),
           ),
           const SizedBox(height: 18),
-          ValueListenableBuilder<List<ActivityNotification>>(
-            valueListenable: store.notifications,
-            builder: (context, items, _) {
-              if (items.isEmpty) {
-                return const CardBox(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 28),
-                    child: Center(child: AppText('You’re all caught up.')),
-                  ),
-                );
-              }
-
-              return Column(
-                children: [
-                  for (final item in items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: GlassSurface(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 10),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: ListTile(
-                            tileColor: Colors.transparent,
-                            leading: CircleAvatar(
-                              backgroundColor: item.kind == 'like'
-                                  ? orange.withValues(alpha: .14)
-                                  : sky.withValues(alpha: .2),
-                              child: Icon(
-                                _iconFor(item.kind),
-                                color: item.kind == 'like' ? orange : navy,
-                              ),
+          if (_error != null)
+            CardBox(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: AppText(_error!)),
+              ),
+            )
+          else if (items == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 30),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (items.isEmpty)
+            const CardBox(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: AppText('You’re all caught up.')),
+              ),
+            )
+          else
+            Column(
+              children: [
+                for (final item in items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: GlassSurface(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: ListTile(
+                          tileColor: Colors.transparent,
+                          leading: CircleAvatar(
+                            backgroundColor: item.kind == 'like'
+                                ? orange.withValues(alpha: .14)
+                                : sky.withValues(alpha: .2),
+                            child: Icon(
+                              _iconFor(item.kind),
+                              color: item.kind == 'like' ? orange : navy,
                             ),
-                            title: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: appString(context, item.actor),
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                  TextSpan(
-                                      text:
-                                          ' ${appString(context, item.message)}'),
-                                ],
-                              ),
-                            ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: AppText(_timeAgo(item.createdAt)),
-                            ),
-                            trailing: item.unread
-                                ? Container(
-                                    width: 9,
-                                    height: 9,
-                                    decoration: const BoxDecoration(
-                                      color: sky,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  )
-                                : null,
                           ),
+                          title: Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: appString(context, item.actor),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text:
+                                      ' ${appString(context, item.message)}',
+                                ),
+                              ],
+                            ),
+                          ),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: AppText(_timeAgo(item.createdAt)),
+                          ),
+                          trailing: item.unread
+                              ? Container(
+                                  width: 9,
+                                  height: 9,
+                                  decoration: const BoxDecoration(
+                                    color: sky,
+                                    shape: BoxShape.circle,
+                                  ),
+                                )
+                              : null,
                         ),
                       ),
                     ),
-                ],
-              );
-            },
-          ),
+                  ),
+              ],
+            ),
         ],
       ),
     );

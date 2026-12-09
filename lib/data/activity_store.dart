@@ -123,6 +123,10 @@ class ActivityStore {
 
   bool contains(String id) => notifications.value.any((item) => item.id == id);
 
+  void replaceAll(List<ActivityNotification> items) {
+    notifications.value = items;
+  }
+
   void add({
     required String id,
     required String actor,

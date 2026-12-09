@@ -212,8 +212,6 @@ class _JobsPageState extends State<JobsPage> {
   }
 
   void showJobDetails((String, String, String, String, String, String) job) {
-    final isSaved = savedJobs.contains(jobId(job));
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,

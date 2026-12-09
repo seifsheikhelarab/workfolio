@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api_client.dart';
+
 class AccountStore extends ChangeNotifier {
   AccountStore._();
 
@@ -16,9 +18,22 @@ class AccountStore extends ChangeNotifier {
   List<String> verificationFiles = const [];
   bool isVerified = false;
   bool verificationSubmitted = false;
+  String verificationStatus = 'unverified';
   Uint8List? identityPhotoBytes;
   Uint8List? selfiePhotoBytes;
   Uint8List? profilePhotoBytes;
+
+  static String displayAccountType(String value) => switch (value) {
+    'hirer' => 'Hirer',
+    'company' => 'Company',
+    _ => 'Freelancer',
+  };
+
+  static String serverAccountType(String value) => switch (value) {
+    'Hirer' => 'hirer',
+    'Company' => 'company',
+    _ => 'freelancer',
+  };
 
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -30,6 +45,7 @@ class AccountStore extends ChangeNotifier {
     verificationFiles = prefs.getStringList('verification_files') ?? [];
     isVerified = prefs.getBool('account_verified') ?? false;
     verificationSubmitted = prefs.getBool('verification_submitted') ?? false;
+    verificationStatus = prefs.getString('verification_status') ?? 'unverified';
     final identityPhoto = prefs.getString('identity_photo_base64');
     final selfiePhoto = prefs.getString('verification_selfie_base64');
     if (identityPhoto != null) identityPhotoBytes = base64Decode(identityPhoto);
@@ -38,16 +54,98 @@ class AccountStore extends ChangeNotifier {
     if (photo != null) profilePhotoBytes = base64Decode(photo);
   }
 
+  Future<void> refreshFromServer() async {
+    final me = await ApiClient.instance.me();
+    await applyMe(me);
+  }
+
+  Future<void> applyMe(Map<String, dynamic> me) async {
+    final user = (me['user'] as Map<String, dynamic>?) ?? const {};
+    final profile = me['profile'] as Map<String, dynamic>?;
+    final organizations = (me['organizations'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+
+    accountType = displayAccountType(
+      user['accountType'] as String? ?? 'freelancer',
+    );
+    final profileStatus = profile?['verificationStatus'] as String?;
+    final orgStatuses = organizations
+        .map((org) => org['verificationStatus'] as String?)
+        .toList();
+    isVerified =
+        profileStatus == 'verified' || orgStatuses.contains('verified');
+    verificationSubmitted =
+        profileStatus == 'pending' || orgStatuses.contains('pending');
+    verificationStatus = profileStatus ??
+        (isVerified ? 'verified' : 'unverified');
+
+    final firstCompany = organizations
+        .where((org) => org['legalName'] != null)
+        .cast<Map<String, dynamic>?>()
+        .firstWhere((org) => org != null, orElse: () => null);
+    if (firstCompany != null) {
+      companyName = firstCompany['legalName'] as String? ?? companyName;
+    }
+    if (profile != null) {
+      final categories = (profile['categories'] as List<dynamic>? ?? const [])
+          .cast<String>();
+      freelancerCategories = categories;
+      hirerPreference =
+          profile['hirerPreference'] as String? ?? hirerPreference;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('account_type', accountType);
+    await prefs.setString('hirer_preference', hirerPreference);
+    await prefs.setString('company_name', companyName);
+    await prefs.setStringList('freelancer_categories', freelancerCategories);
+    await prefs.setBool('account_verified', isVerified);
+    await prefs.setBool('verification_submitted', verificationSubmitted);
+    await prefs.setString('verification_status', verificationStatus);
+    await prefs.setString('profile_name', user['name'] as String? ?? '');
+    notifyListeners();
+  }
+
+  Future<void> signIn({
+    required String email,
+    required String password,
+  }) async {
+    await ApiClient.instance.signIn(email: email, password: password);
+    await refreshFromServer();
+  }
+
   Future<void> register({
     required String type,
     required String fullName,
+    required String email,
+    required String password,
     required List<String> categories,
     required String hirerOptions,
     required String businessName,
     required String registrationNumber,
     required List<String> documents,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    final api = ApiClient.instance;
+    await api.signUp(
+      email: email,
+      password: password,
+      name: fullName,
+      accountType: serverAccountType(type),
+    );
+
+    final body = <String, dynamic>{
+      'accountType': serverAccountType(type),
+      'fullName': fullName,
+      'categories': categories,
+      'hirerPreference': hirerOptions,
+      if (type == 'Company')
+        'company': {
+          'legalName': businessName,
+          'registrationNumber': registrationNumber,
+        },
+    };
+    await api.onboarding(body);
+
     accountType = type;
     freelancerCategories = List.unmodifiable(categories);
     hirerPreference = hirerOptions;
@@ -58,6 +156,8 @@ class AccountStore extends ChangeNotifier {
     verificationSubmitted = type == 'Company' && documents.isNotEmpty;
     identityPhotoBytes = null;
     selfiePhotoBytes = null;
+
+    final prefs = await SharedPreferences.getInstance();
     await prefs.setString('account_type', accountType);
     await prefs.setString('profile_name', fullName);
     final profileRole = type == 'Freelancer' && categories.isNotEmpty
@@ -76,18 +176,11 @@ class AccountStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> ensurePendingAccount() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.containsKey('account_type')) return;
-    await register(
-      type: 'Freelancer',
-      fullName: prefs.getString('profile_name') ?? 'Hanna N.',
-      categories: const [],
-      hirerOptions: 'Freelancers',
-      businessName: '',
-      registrationNumber: '',
-      documents: const [],
-    );
+  Future<void> signOut() async {
+    await ApiClient.instance.signOut();
+    isVerified = false;
+    verificationSubmitted = false;
+    notifyListeners();
   }
 
   Future<void> saveVerificationFiles(List<String> documents) async {
@@ -126,6 +219,31 @@ class AccountStore extends ChangeNotifier {
   }
 
   Future<void> submitVerification() async {
+    final api = ApiClient.instance;
+    String? idKey;
+    String? selfieKey;
+    if (identityPhotoBytes != null) {
+      idKey = await api.uploadBytes(
+        area: 'verification',
+        contentType: 'image/jpeg',
+        bytes: identityPhotoBytes!,
+      );
+    }
+    if (selfiePhotoBytes != null) {
+      selfieKey = await api.uploadBytes(
+        area: 'verification',
+        contentType: 'image/jpeg',
+        bytes: selfiePhotoBytes!,
+      );
+    }
+    if (idKey != null && selfieKey != null) {
+      await api.submitVerification({
+        'subjectType': 'user',
+        'idPhotoKey': idKey,
+        'selfieKey': selfieKey,
+        'documents': const <String>[],
+      });
+    }
     verificationSubmitted = true;
     isVerified = false;
     final prefs = await SharedPreferences.getInstance();
@@ -136,6 +254,15 @@ class AccountStore extends ChangeNotifier {
 
   Future<void> setProfilePhoto(Uint8List? bytes) async {
     profilePhotoBytes = bytes;
+    String? avatarKey;
+    if (bytes != null) {
+      avatarKey = await ApiClient.instance.uploadBytes(
+        area: 'avatar',
+        contentType: 'image/jpeg',
+        bytes: bytes,
+      );
+    }
+    await ApiClient.instance.updateProfile({'avatarKey': avatarKey});
     final prefs = await SharedPreferences.getInstance();
     if (bytes == null) {
       await prefs.remove('profile_photo_base64');

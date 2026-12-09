@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../data/activity_store.dart';
+import '../data/api_client.dart';
+import '../data/feed_store.dart';
 import '../data/profile_content_store.dart';
+import '../widgets/feed_cards.dart';
 import '../widgets/post_comments.dart';
 import '../widgets/common.dart';
 import '../widgets/post_translation.dart';
@@ -27,8 +30,11 @@ class FeedPage extends StatefulWidget {
 }
 
 class _FeedPageState extends State<FeedPage> {
-  String? newPost;
-  final Set<String> savedPosts = {};
+  @override
+  void initState() {
+    super.initState();
+    FeedStore.instance.load(refresh: true);
+  }
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -51,8 +57,16 @@ class _FeedPageState extends State<FeedPage> {
     );
 
     if (result != null && mounted) {
-      setState(() => newPost = result);
-      await ProfileContentStore.instance.addPost(result);
+      try {
+        await ApiClient.instance.createPost(body: result);
+      } on ApiException catch (error) {
+        if (mounted) showMessage(error.message);
+        return;
+      } catch (_) {
+        if (mounted) showMessage('Could not reach the server.');
+        return;
+      }
+      await FeedStore.instance.load(refresh: true);
       showMessage('Your post was published!');
     }
   }
@@ -109,34 +123,52 @@ class _FeedPageState extends State<FeedPage> {
                           onImageTap: showImageMessage,
                         ),
                         const SizedBox(height: 16),
-                        if (newPost != null) ...[
-                          NewPostCard(
-                            content: newPost!,
-                            onDelete: () {
-                              setState(() => newPost = null);
-                              showMessage('Post deleted');
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        PostCard(
-                          onJobs: widget.onJobs,
-                          saved: savedPosts.contains('sara'),
-                          onSave: () {
-                            setState(() {
-                              if (savedPosts.contains('sara')) {
-                                savedPosts.remove('sara');
-                              } else {
-                                savedPosts.add('sara');
-                              }
-                            });
+                        AnimatedBuilder(
+                          animation: FeedStore.instance,
+                          builder: (context, _) {
+                            final store = FeedStore.instance;
+                            if (store.loading && store.posts.isEmpty) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 30),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              );
+                            }
+                            if (store.error != null && store.posts.isEmpty) {
+                              return CardBox(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 20,
+                                  ),
+                                  child: Center(child: AppText(store.error!)),
+                                ),
+                              );
+                            }
+                            return Column(
+                              children: [
+                                for (final post in store.posts)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: post.kind == 'project'
+                                        ? ServerProjectPost(
+                                            post: post,
+                                            onHire: widget.onHire,
+                                            onMessage: showMessage,
+                                          )
+                                        : ServerPostCard(
+                                            post: post,
+                                            onMessage: showMessage,
+                                          ),
+                                  ),
+                                if (store.nextCursor != null)
+                                  TextButton(
+                                    onPressed: () => store.load(),
+                                    child: const AppText('Load more'),
+                                  ),
+                              ],
+                            );
                           },
-                          onMessage: showMessage,
-                        ),
-                        const SizedBox(height: 16),
-                        ProjectPost(
-                          onHire: widget.onHire,
-                          onMessage: showMessage,
                         ),
                       ],
                     ),
