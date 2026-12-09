@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api_client.dart';
+import 'feed_store.dart';
+import 'post_comment_store.dart';
+import 'profile_content_store.dart';
 
 class AccountStore extends ChangeNotifier {
   AccountStore._();
@@ -76,8 +79,11 @@ class AccountStore extends ChangeNotifier {
         profileStatus == 'verified' || orgStatuses.contains('verified');
     verificationSubmitted =
         profileStatus == 'pending' || orgStatuses.contains('pending');
-    verificationStatus = profileStatus ??
-        (isVerified ? 'verified' : 'unverified');
+    verificationStatus = orgStatuses.contains('verified')
+        ? 'verified'
+        : orgStatuses.contains('pending')
+        ? 'pending'
+        : profileStatus ?? 'unverified';
 
     final firstCompany = organizations
         .where((org) => org['legalName'] != null)
@@ -94,7 +100,44 @@ class AccountStore extends ChangeNotifier {
           profile['hirerPreference'] as String? ?? hirerPreference;
     }
 
+    final settings = me['settings'] as Map<String, dynamic>?;
     final prefs = await SharedPreferences.getInstance();
+    if (profile != null) {
+      await prefs.setString(
+        'profile_role',
+        profile['headline'] as String? ?? '',
+      );
+      await prefs.setString(
+        'profile_location',
+        profile['location'] as String? ?? '',
+      );
+      await prefs.setString(
+        'profile_bio',
+        profile['bio'] as String? ?? '',
+      );
+    }
+    if (settings != null) {
+      await prefs.setBool(
+        'settings_push_notifications',
+        settings['pushNotifications'] as bool? ?? true,
+      );
+      await prefs.setBool(
+        'settings_email_updates',
+        settings['emailUpdates'] as bool? ?? true,
+      );
+      await prefs.setBool(
+        'settings_messages_only',
+        settings['messagesOnly'] as bool? ?? false,
+      );
+      await prefs.setBool(
+        'settings_profile_visible',
+        settings['profileVisible'] as bool? ?? true,
+      );
+      await prefs.setBool(
+        'settings_show_availability',
+        settings['showAvailability'] as bool? ?? true,
+      );
+    }
     await prefs.setString('account_type', accountType);
     await prefs.setString('hirer_preference', hirerPreference);
     await prefs.setString('company_name', companyName);
@@ -109,8 +152,13 @@ class AccountStore extends ChangeNotifier {
   Future<void> signIn({
     required String email,
     required String password,
+    bool remember = true,
   }) async {
-    await ApiClient.instance.signIn(email: email, password: password);
+    await ApiClient.instance.signIn(
+      email: email,
+      password: password,
+      remember: remember,
+    );
     await refreshFromServer();
   }
 
@@ -144,7 +192,16 @@ class AccountStore extends ChangeNotifier {
           'registrationNumber': registrationNumber,
         },
     };
-    await api.onboarding(body);
+    try {
+      await api.onboarding(body);
+    } catch (_) {
+      await ApiClient.instance.signOut();
+      throw ApiException(
+        400,
+        'onboarding_failed',
+        'Account created but setup failed. Sign in to finish setup.',
+      );
+    }
 
     accountType = type;
     freelancerCategories = List.unmodifiable(categories);
@@ -153,7 +210,7 @@ class AccountStore extends ChangeNotifier {
     companyRegistration = registrationNumber;
     verificationFiles = List.unmodifiable(documents);
     isVerified = false;
-    verificationSubmitted = type == 'Company' && documents.isNotEmpty;
+    verificationSubmitted = false;
     identityPhotoBytes = null;
     selfiePhotoBytes = null;
 
@@ -178,10 +235,51 @@ class AccountStore extends ChangeNotifier {
 
   Future<void> signOut() async {
     await ApiClient.instance.signOut();
+    FeedStore.instance.clear();
+    await PostCommentStore.instance.clear();
+    await ProfileContentStore.instance.clear();
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in _accountKeys) {
+      await prefs.remove(key);
+    }
+    accountType = 'Freelancer';
+    hirerPreference = 'Freelancers';
+    companyName = '';
+    companyRegistration = '';
+    freelancerCategories = const [];
+    verificationFiles = const [];
+    identityPhotoBytes = null;
+    selfiePhotoBytes = null;
+    profilePhotoBytes = null;
     isVerified = false;
     verificationSubmitted = false;
+    verificationStatus = 'unverified';
     notifyListeners();
   }
+
+  static const _accountKeys = [
+    'profile_name',
+    'profile_role',
+    'profile_location',
+    'profile_bio',
+    'profile_photo_base64',
+    'identity_photo_base64',
+    'verification_selfie_base64',
+    'verification_files',
+    'account_verified',
+    'verification_submitted',
+    'verification_status',
+    'account_type',
+    'hirer_preference',
+    'company_name',
+    'company_registration',
+    'freelancer_categories',
+    'settings_push_notifications',
+    'settings_email_updates',
+    'settings_messages_only',
+    'settings_profile_visible',
+    'settings_show_availability',
+  ];
 
   Future<void> saveVerificationFiles(List<String> documents) async {
     verificationFiles = List.unmodifiable({...verificationFiles, ...documents});
@@ -225,14 +323,14 @@ class AccountStore extends ChangeNotifier {
     if (identityPhotoBytes != null) {
       idKey = await api.uploadBytes(
         area: 'verification',
-        contentType: 'image/jpeg',
+        contentType: contentTypeForImage(identityPhotoBytes!),
         bytes: identityPhotoBytes!,
       );
     }
     if (selfiePhotoBytes != null) {
       selfieKey = await api.uploadBytes(
         area: 'verification',
-        contentType: 'image/jpeg',
+        contentType: contentTypeForImage(selfiePhotoBytes!),
         bytes: selfiePhotoBytes!,
       );
     }
@@ -243,6 +341,8 @@ class AccountStore extends ChangeNotifier {
         'selfieKey': selfieKey,
         'documents': const <String>[],
       });
+    } else {
+      return;
     }
     verificationSubmitted = true;
     isVerified = false;
@@ -258,7 +358,7 @@ class AccountStore extends ChangeNotifier {
     if (bytes != null) {
       avatarKey = await ApiClient.instance.uploadBytes(
         area: 'avatar',
-        contentType: 'image/jpeg',
+        contentType: contentTypeForImage(bytes),
         bytes: bytes,
       );
     }

@@ -15,7 +15,7 @@ class SettingsPage extends StatefulWidget {
     required this.onLanguageChanged,
     required this.darkMode,
     required this.onDarkModeChanged,
-    this.onLoggedOut,
+    required this.onLoggedOut,
   });
 
   final double textScale;
@@ -25,7 +25,7 @@ class SettingsPage extends StatefulWidget {
   final ValueChanged<String> onLanguageChanged;
   final bool darkMode;
   final ValueChanged<bool> onDarkModeChanged;
-  final VoidCallback? onLoggedOut;
+  final VoidCallback onLoggedOut;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -89,7 +89,7 @@ class _SettingsPageState extends State<SettingsPage> {
     try {
       await ApiClient.instance.updateSettings({field: value});
     } catch (_) {
-      // Local value stays; the server syncs on the next successful save.
+      // Local value stays; only the toggled field is synced.
     }
   }
 
@@ -435,7 +435,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         confirm: labels.logout,
                         action: () async {
                           await AccountStore.instance.signOut();
-                          widget.onLoggedOut?.call();
+                          widget.onLoggedOut();
                         },
                       ),
                       icon: Icon(

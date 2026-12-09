@@ -243,10 +243,15 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   @override
   void initState() {
     super.initState();
+    ApiClient.instance.onUnauthorized = () {
+      if (mounted) setState(() => authenticated = false);
+    };
     if (authenticated) {
       AccountStore.instance.refreshFromServer().then((_) {
         if (mounted) setState(() {});
-      }).catchError((_) {});
+      }).catchError((Object error) {
+        debugPrint('Session refresh failed: $error');
+      });
     }
   }
 
@@ -390,7 +395,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
                           ),
                           const SizedBox(height: 12),
                           const AppText(
-                            'Photos are saved locally in this demo; secure upload and admin review are not connected.',
+                            'Photos are uploaded securely and reviewed by the Workfolio team.',
                             style: TextStyle(fontSize: 12),
                           ),
                         ],

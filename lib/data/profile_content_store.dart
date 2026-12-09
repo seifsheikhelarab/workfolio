@@ -153,6 +153,13 @@ class ProfileContentStore extends ChangeNotifier {
     ]);
   }
 
+  Future<void> clear() async {
+    entries = const [];
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
+  }
+
   Future<void> _add(ProfileContentEntry entry) => _replace([entry, ...entries]);
 
   Future<void> _replace(List<ProfileContentEntry> next) async {

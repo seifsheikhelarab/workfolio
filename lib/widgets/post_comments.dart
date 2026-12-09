@@ -89,7 +89,6 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
     _controller.clear();
     await PostCommentStore.instance.addComment(
       postId: widget.postId,
-      postAuthor: widget.postAuthor,
       text: text,
     );
   }
@@ -291,7 +290,6 @@ class _CommentTile extends StatelessWidget {
             ],
             onSelected: (reaction) => store.setReaction(
               postId: postId,
-              postAuthor: postAuthor,
               commentId: comment.id,
               reaction: reaction,
             ),

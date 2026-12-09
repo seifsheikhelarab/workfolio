@@ -111,9 +111,15 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _submitVerification() async {
-    await AccountStore.instance.submitVerification();
-    if (mounted) {
-      _showMessage('Verification submitted. Your status is Pending.');
+    try {
+      await AccountStore.instance.submitVerification();
+      if (mounted) {
+        _showMessage('Verification submitted. Your status is Pending.');
+      }
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } catch (_) {
+      if (mounted) _showMessage('Could not submit verification.');
     }
   }
 
@@ -289,7 +295,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (imageBytes != null) {
         imageKey = await ApiClient.instance.uploadBytes(
           area: 'portfolio',
-          contentType: 'image/jpeg',
+          contentType: contentTypeForImage(imageBytes!),
           bytes: imageBytes!,
         );
       }

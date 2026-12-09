@@ -972,6 +972,7 @@ class _LoginScreenState extends State<LoginScreen>
         await AccountStore.instance.signIn(
           email: _email.text.trim(),
           password: _password.text,
+          remember: _rememberMe,
         );
       }
       if (mounted) widget.onAuthenticated();

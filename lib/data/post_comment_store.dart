@@ -101,7 +101,6 @@ class PostCommentStore extends ChangeNotifier {
 
   Future<void> addComment({
     required String postId,
-    required String postAuthor,
     required String text,
   }) async {
     final data = await ApiClient.instance.addComment(postId, text);
@@ -112,7 +111,6 @@ class PostCommentStore extends ChangeNotifier {
 
   Future<void> setReaction({
     required String postId,
-    required String postAuthor,
     required String commentId,
     required String reaction,
   }) async {
@@ -153,6 +151,14 @@ class PostCommentStore extends ChangeNotifier {
 
   String _label(String value) =>
       value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);
+
+  Future<void> clear() async {
+    _comments.clear();
+    _loaded.clear();
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_storageKey);
+  }
 
   Future<void> _persist() async {
     final prefs = await SharedPreferences.getInstance();

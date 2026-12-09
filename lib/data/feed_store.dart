@@ -204,4 +204,12 @@ class FeedStore extends ChangeNotifier {
   Future<void> report(FeedPost post, String reason) async {
     await ApiClient.instance.reportPost(post.id, reason);
   }
+
+  void clear() {
+    posts = const [];
+    nextCursor = null;
+    error = null;
+    loading = false;
+    notifyListeners();
+  }
 }

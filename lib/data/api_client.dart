@@ -3,8 +3,36 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-class ApiException implements Exception {
-  ApiException(this.statusCode, this.code, this.message);
+String contentTypeForImage(List<int> bytes) {
+  if (bytes.length >= 4 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4e &&
+      bytes[3] == 0x47) {
+    return 'image/png';
+  }
+  if (bytes.length >= 4 &&
+      bytes[0] == 0x47 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x38) {
+    return 'image/gif';
+  }
+  if (bytes.length >= 12 &&
+      bytes[0] == 0x52 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x46 &&
+      bytes[8] == 0x57 &&
+      bytes[9] == 0x45 &&
+      bytes[10] == 0x42 &&
+      bytes[11] == 0x50) {
+    return 'image/webp';
+  }
+  return 'image/jpeg';
+}
+
+class ApiException implements Exception {  ApiException(this.statusCode, this.code, this.message);
 
   final int statusCode;
   final String code;
@@ -16,7 +44,6 @@ class ApiException implements Exception {
 
 class ApiClient {
   ApiClient._();
-
   static final ApiClient instance = ApiClient._();
 
   static const String baseUrl = String.fromEnvironment(
@@ -28,6 +55,8 @@ class ApiClient {
   final http.Client _client = http.Client();
   String? _token;
 
+  void Function()? onUnauthorized;
+
   bool get isAuthenticated => _token != null;
 
   Future<void> restoreSession() async {
@@ -35,10 +64,10 @@ class ApiClient {
     _token = prefs.getString(_tokenKey);
   }
 
-  Future<void> _storeToken(String? token) async {
+  Future<void> _storeToken(String? token, {bool persist = true}) async {
     _token = token;
     final prefs = await SharedPreferences.getInstance();
-    if (token == null) {
+    if (token == null || !persist) {
       await prefs.remove(_tokenKey);
     } else {
       await prefs.setString(_tokenKey, token);
@@ -82,6 +111,7 @@ class ApiClient {
           : map['message'] as String?;
       if (response.statusCode == 401 && authenticated) {
         await _storeToken(null);
+        onUnauthorized?.call();
       }
       throw ApiException(
         response.statusCode,
@@ -95,6 +125,7 @@ class ApiClient {
   Future<Map<String, dynamic>> signIn({
     required String email,
     required String password,
+    bool remember = true,
   }) async {
     final data = await _request(
       'POST',
@@ -102,7 +133,7 @@ class ApiClient {
       body: {'email': email, 'password': password},
       authenticated: false,
     );
-    await _storeToken(data['token'] as String?);
+    await _storeToken(data['token'] as String?, persist: remember);
     return data;
   }
 
@@ -220,9 +251,6 @@ class ApiClient {
   Future<Map<String, dynamic>> submitVerification(
     Map<String, dynamic> body,
   ) => _request('POST', '/api/v1/me/verification', body: body);
-
-  Future<Map<String, dynamic>> myVerification() =>
-      _request('GET', '/api/v1/me/verification');
 
   Future<String> uploadBytes({
     required String area,
