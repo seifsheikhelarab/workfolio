@@ -89,9 +89,6 @@ class _MessagesPageState extends State<MessagesPage> {
         _loading = false;
         if (_selectedIndex >= _conversations.length) _selectedIndex = 0;
       });
-      if (_conversations.isNotEmpty) {
-        await _openConversation(_selectedIndex);
-      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -133,8 +130,12 @@ class _MessagesPageState extends State<MessagesPage> {
             ),
           ),
         );
-      await ApiClient.instance.readConversation(conversation.id);
-      if (mounted) setState(() {});
+      try {
+        await ApiClient.instance.readConversation(conversation.id);
+      } catch (_) {
+        // Thread is readable even if marking it read fails.
+      }
+      if (mounted) setState(() => _error = null);
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Could not load this conversation.');
@@ -175,6 +176,11 @@ class _MessagesPageState extends State<MessagesPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: AppText(error.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Could not send the message.')),
       );
     }
   }
@@ -273,7 +279,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     _conversations.isNotEmpty)
                   Expanded(
                     child: _ChatThread(
-                      key: ValueKey(_selectedIndex),
+                      key: ValueKey(_conversations[_selectedIndex].id),
                       conversation: _conversations[_selectedIndex],
                       dark: dark,
                       panel: panel,

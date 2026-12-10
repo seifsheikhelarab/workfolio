@@ -64,6 +64,7 @@ class _HiringPageState extends State<HiringPage> {
           ..clear()
           ..addAll(people);
         _loadingFreelancers = false;
+        _freelancersError = null;
       });
     } catch (_) {
       if (!mounted) return;

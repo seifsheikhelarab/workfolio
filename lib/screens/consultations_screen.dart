@@ -31,6 +31,7 @@ class ConsultationsPage extends StatefulWidget {
 class _ConsultationsPageState extends State<ConsultationsPage> {
   List<Consultation> items = [];
   bool _loading = true;
+  String? _error;
   bool admin = false;
   bool? filter;
   Consultation? selected;
@@ -42,7 +43,10 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
   }
 
   Future<void> _loadMine() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final data = await ApiClient.instance.consultations();
       final list = (data['data'] as List<dynamic>? ?? const [])
@@ -55,12 +59,20 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = 'Could not load consultations.';
+        });
+      }
     }
   }
 
   Future<void> _loadAdmin() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final data = await ApiClient.instance.adminConsultations();
       final list = (data['data'] as List<dynamic>? ?? const [])
@@ -73,7 +85,12 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
         _loading = false;
       });
     } catch (_) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = 'Could not load the consultation dashboard.';
+        });
+      }
     }
   }
 
@@ -207,6 +224,19 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                   ],
                 ),
               const SizedBox(height: 14),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Row(
+                    children: [
+                      Expanded(child: AppText(_error!)),
+                      TextButton(
+                        onPressed: admin ? _loadAdmin : _loadMine,
+                        child: const AppText('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.all(28),
@@ -439,6 +469,12 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                               messenger.showSnackBar(
                                 SnackBar(content: AppText(error.message)),
                               );
+                            } catch (_) {
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: AppText('Could not reach the server.'),
+                                ),
+                              );
                             }
                           },
                           icon: const Icon(Icons.send),
@@ -510,6 +546,11 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: AppText(error.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Could not reach the server.')),
       );
     }
   }
@@ -583,15 +624,9 @@ class _NewDialogState extends State<_NewDialog> {
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
-                onPressed: () => setState(
-                  () => attachment = attachment == null
-                      ? 'Attached document'
-                      : null,
-                ),
-                icon: Icon(
-                  attachment == null ? Icons.attach_file : Icons.close,
-                ),
-                label: AppText(attachment ?? 'Add attachment'),
+                onPressed: null,
+                icon: const Icon(Icons.attach_file),
+                label: const AppText('Attachments coming soon'),
               ),
             ),
           ],

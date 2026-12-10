@@ -40,7 +40,13 @@ class _JobsPageState extends State<JobsPage> {
       _jobsError = null;
     });
     try {
+      _serverJobs.clear();
+      _serverIdByTuple.clear();
+      _workModes.clear();
+      savedJobs.clear();
+      _appliedJobs.clear();
       final items = <Map<String, dynamic>>[];
+      final seenCursors = <String>{};
       String? cursor;
       do {
         final data = await ApiClient.instance.jobs(cursor: cursor);
@@ -49,6 +55,7 @@ class _JobsPageState extends State<JobsPage> {
               .cast<Map<String, dynamic>>(),
         );
         cursor = data['nextCursor'] as String?;
+        if (cursor != null && !seenCursors.add(cursor)) break;
       } while (cursor != null);
       final tuples = <(String, String, String, String, String, String)>[];
       for (final item in items) {

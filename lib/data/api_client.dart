@@ -238,10 +238,8 @@ class ApiClient {
     'question': question,
   });
 
-  Future<Map<String, dynamic>> adminConsultations({String? status}) {
-    final suffix = status == null ? '' : '?status=$status';
-    return _request('GET', '/api/v1/admin/consultations$suffix');
-  }
+  Future<Map<String, dynamic>> adminConsultations() =>
+      _request('GET', '/api/v1/admin/consultations');
 
   Future<Map<String, dynamic>> answerConsultation(
     String id,
