@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:image_picker/image_picker.dart';
 import '../data/account_store.dart';
 import '../data/api_client.dart';
@@ -23,6 +24,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen>
     with TickerProviderStateMixin {
+  static bool _googleInitialized = false;
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
@@ -768,7 +770,7 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: () => _message('Google sign in is not connected yet.'),
+            onPressed: _submitting ? null : _googleSignIn,
             icon: const Icon(Icons.g_mobiledata_rounded, size: 25, color: navy),
             label: const AppText(
               'Google',
@@ -927,6 +929,41 @@ class _LoginScreenState extends State<LoginScreen>
               _signupError = 'Camera access is required to capture documents.',
         );
       }
+    }
+  }
+
+  Future<void> _googleSignIn() async {
+    const clientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
+    if (clientId.isEmpty) {
+      _message('Google sign in needs GOOGLE_CLIENT_ID at build time.');
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      final signIn = GoogleSignIn.instance;
+      if (!_googleInitialized) {
+        await signIn.initialize(clientId: clientId);
+        _googleInitialized = true;
+      }
+      final account = await signIn.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw StateError('Google did not return an ID token');
+      }
+      await ApiClient.instance.socialSignInWithIdToken(
+        provider: 'google',
+        idToken: idToken,
+      );
+      await AccountStore.instance.refreshFromServer();
+      if (mounted) widget.onAuthenticated();
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _signupError = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _signupError = 'Google sign in failed. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _submitting = false);
     }
   }
 

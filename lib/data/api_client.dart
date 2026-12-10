@@ -137,6 +137,23 @@ class ApiClient {
     return data;
   }
 
+  Future<Map<String, dynamic>> socialSignInWithIdToken({
+    required String provider,
+    required String idToken,
+  }) async {
+    final data = await _request(
+      'POST',
+      '/api/auth/sign-in/social',
+      body: {
+        'provider': provider,
+        'idToken': {'token': idToken},
+      },
+      authenticated: false,
+    );
+    await _storeToken(data['token'] as String?);
+    return data;
+  }
+
   Future<Map<String, dynamic>> signUp({
     required String email,
     required String password,
