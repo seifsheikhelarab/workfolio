@@ -14,6 +14,8 @@ class AccountStore extends ChangeNotifier {
   static final AccountStore instance = AccountStore._();
 
   String accountType = 'Freelancer';
+  String name = '';
+  List<String> skills = const [];
   String hirerPreference = 'Freelancers';
   String companyName = '';
   String companyRegistration = '';
@@ -41,6 +43,8 @@ class AccountStore extends ChangeNotifier {
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
     accountType = prefs.getString('account_type') ?? accountType;
+    name = prefs.getString('profile_name') ?? name;
+    skills = prefs.getStringList('profile_skills') ?? skills;
     hirerPreference = prefs.getString('hirer_preference') ?? hirerPreference;
     companyName = prefs.getString('company_name') ?? '';
     companyRegistration = prefs.getString('company_registration') ?? '';
@@ -65,6 +69,11 @@ class AccountStore extends ChangeNotifier {
   Future<void> applyMe(Map<String, dynamic> me) async {
     final user = (me['user'] as Map<String, dynamic>?) ?? const {};
     final profile = me['profile'] as Map<String, dynamic>?;
+    name = user['name'] as String? ?? name;
+    if (profile != null) {
+      skills = (profile['skills'] as List<dynamic>? ?? const [])
+          .cast<String>();
+    }
     final organizations = (me['organizations'] as List<dynamic>? ?? const [])
         .cast<Map<String, dynamic>>();
 
@@ -146,6 +155,7 @@ class AccountStore extends ChangeNotifier {
     await prefs.setBool('verification_submitted', verificationSubmitted);
     await prefs.setString('verification_status', verificationStatus);
     await prefs.setString('profile_name', user['name'] as String? ?? '');
+    await prefs.setStringList('profile_skills', skills);
     notifyListeners();
   }
 
@@ -243,6 +253,8 @@ class AccountStore extends ChangeNotifier {
       await prefs.remove(key);
     }
     accountType = 'Freelancer';
+    name = '';
+    skills = const [];
     hirerPreference = 'Freelancers';
     companyName = '';
     companyRegistration = '';
@@ -259,6 +271,7 @@ class AccountStore extends ChangeNotifier {
 
   static const _accountKeys = [
     'profile_name',
+    'profile_skills',
     'profile_role',
     'profile_location',
     'profile_bio',

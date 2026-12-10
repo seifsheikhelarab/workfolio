@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../data/account_store.dart';
 import '../data/activity_store.dart';
 import 'common.dart';
 
@@ -248,7 +249,16 @@ class TopBar extends StatelessWidget {
           child: InkWell(
             onTap: () => onSelect(Section.profile),
             customBorder: const CircleBorder(),
-            child: Avatar(initials: 'HN', size: size),
+            child: Avatar(
+              initials: AccountStore.instance.name
+                  .trim()
+                  .split(RegExp(r'\s+'))
+                  .where((part) => part.isNotEmpty)
+                  .take(2)
+                  .map((part) => part[0].toUpperCase())
+                  .join(),
+              size: size,
+            ),
           ),
         ),
       );

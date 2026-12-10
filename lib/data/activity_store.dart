@@ -55,15 +55,12 @@ class ActivityStore {
 
   static final instance = ActivityStore._();
   static const _notificationsKey = 'activity_notifications_v1';
-  static const _followsKey = 'followed_profiles';
 
   final ValueNotifier<List<ActivityNotification>> notifications =
       ValueNotifier(const []);
-  Set<String> _followedProfiles = {};
 
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
-    _followedProfiles = (prefs.getStringList(_followsKey) ?? []).toSet();
     final stored = prefs.getStringList(_notificationsKey);
     if (stored == null) return;
     notifications.value = stored
@@ -71,26 +68,6 @@ class ActivityStore {
             jsonDecode(entry) as Map<String, dynamic>))
         .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-  }
-
-  bool isFollowing(String profileName) =>
-      _followedProfiles.contains(profileName);
-
-  Future<void> setFollowing(String profileName, bool following) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (following) {
-      _followedProfiles.add(profileName);
-      add(
-        id: 'follow-$profileName',
-        actor: 'Hanna N.',
-        message: 'started following $profileName.',
-        kind: 'follow',
-      );
-    } else {
-      _followedProfiles.remove(profileName);
-      remove('follow-$profileName');
-    }
-    await prefs.setStringList(_followsKey, _followedProfiles.toList());
   }
 
   bool contains(String id) => notifications.value.any((item) => item.id == id);

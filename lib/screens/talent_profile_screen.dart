@@ -251,10 +251,11 @@ class _TalentProfileState extends State<TalentProfile> {
                         icon: const Icon(Icons.chat_bubble_outline),
                         label: const AppText('Message'),
                       ),
-                      FollowButton(
-                        userId: _person?['id'] as String? ?? '',
-                        initiallyFollowing: _isFollowing,
-                      ),
+                      if ((_person?['id'] as String? ?? '').isNotEmpty)
+                        FollowButton(
+                          userId: _person?['id'] as String? ?? '',
+                          initiallyFollowing: _isFollowing,
+                        ),
                       OutlinedButton.icon(
                         onPressed: null,
                         icon: const Icon(Icons.bookmark_border),

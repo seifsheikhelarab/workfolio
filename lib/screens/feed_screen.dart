@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../data/feed_store.dart';
 import '../widgets/feed_cards.dart';
@@ -83,7 +84,7 @@ class _FeedPageState extends State<FeedPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppText(
-                'Friday, October 23, 2026',
+                _todayLabel(),
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? orange
@@ -93,7 +94,7 @@ class _FeedPageState extends State<FeedPage> {
               ),
               const SizedBox(height: 7),
               AppText(
-                'Good morning, Hanna 👋',
+                _greeting(),
                 style: TextStyle(
                   fontSize: 29,
                   fontWeight: FontWeight.w800,
@@ -315,7 +316,7 @@ class Composer extends StatelessWidget {
     return CardBox(
       child: Row(
         children: [
-          const Avatar(initials: 'HN', size: 42),
+          Avatar(initials: _initialsFor(AccountStore.instance.name), size: 42),
           const SizedBox(width: 13),
           Expanded(
             child: InkWell(
@@ -593,4 +594,55 @@ class TrendingCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _todayLabel() {
+  const weekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  const months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  final now = DateTime.now();
+  return '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}, ${now.year}';
+}
+
+String _greeting() {
+  final hour = DateTime.now().hour;
+  final prefix = hour < 12
+      ? 'Good morning'
+      : hour < 17
+      ? 'Good afternoon'
+      : 'Good evening';
+  final parts = AccountStore.instance.name.trim().split(RegExp(r'\s+'));
+  final first = parts.isEmpty ? '' : parts.first;
+  return '$prefix, ${first.isEmpty ? 'there' : first} 👋';
+}
+
+String _initialsFor(String name) {
+  final initials = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .take(2)
+      .map((part) => part[0].toUpperCase())
+      .join();
+  return initials.isEmpty ? 'WF' : initials;
 }

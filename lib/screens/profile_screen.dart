@@ -68,7 +68,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ];
       });
     } catch (_) {
-      // Keep whatever is cached in the local content store.
+      // Offline: the portfolio section stays empty until the next load.
     }
   }
 
@@ -708,19 +708,13 @@ Shared from Workfolio.
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
-                        children:
-                            [
-                              'Product design',
-                              'Figma',
-                              'Prototyping',
-                              'Design systems',
-                            ].map((skill) {
-                              return InkWell(
-                                borderRadius: BorderRadius.circular(20),
-                                onTap: () => _showSkill(skill),
-                                child: Tag(skill),
-                              );
-                            }).toList(),
+                        children: AccountStore.instance.skills.map((skill) {
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => _showSkill(skill),
+                            child: Tag(skill),
+                          );
+                        }).toList(),
                       ),
                       const SizedBox(height: 16),
                       Wrap(
@@ -1031,7 +1025,7 @@ Shared from Workfolio.
       onTap: () => _showProject(index),
       child: PortfolioTile(
         title: projects[index]['title']!,
-        color: projectColors[index],
+        color: projectColors[index % projectColors.length],
       ),
     );
   }
