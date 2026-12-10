@@ -245,6 +245,10 @@ class AccountStore extends ChangeNotifier {
 
   Future<void> signOut() async {
     await ApiClient.instance.signOut();
+    await clearLocalData();
+  }
+
+  Future<void> clearLocalData() async {
     FeedStore.instance.clear();
     await PostCommentStore.instance.clear();
     await ProfileContentStore.instance.clear();

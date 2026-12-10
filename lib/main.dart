@@ -244,6 +244,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void initState() {
     super.initState();
     ApiClient.instance.onUnauthorized = () {
+      AccountStore.instance.clearLocalData();
       if (mounted) setState(() => authenticated = false);
     };
     if (authenticated) {
