@@ -228,14 +228,13 @@ class _CommentTile extends StatelessWidget {
         child: ListTile(
           tileColor: Colors.transparent,
           leading: Avatar(
-            initials: comment.author == 'Hanna N.'
-                ? 'HN'
-                : comment.author
-                    .split(' ')
-                    .take(2)
-                    .map((part) => part[0])
-                    .join()
-                    .toUpperCase(),
+            initials: comment.author
+                .trim()
+                .split(RegExp(r'\s+'))
+                .where((part) => part.isNotEmpty)
+                .take(2)
+                .map((part) => part[0].toUpperCase())
+                .join(),
             size: 38,
           ),
           title: Text(comment.author,

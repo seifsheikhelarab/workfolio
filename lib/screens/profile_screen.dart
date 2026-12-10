@@ -20,35 +20,12 @@ class _ProfilePageState extends State<ProfilePage> {
   final _portfolioTitleController = TextEditingController();
   final _portfolioDescriptionController = TextEditingController();
 
-  String name = 'Hanna N.';
-  String role = 'Product designer';
-  String location = 'Cairo, Egypt';
-  String bio =
-      'I create clear, human-centered digital experiences. Currently exploring product design, visual storytelling, and the little details that make a product feel right.';
+  String name = '';
+  String role = '';
+  String location = '';
+  String bio = '';
 
-  final List<Map<String, String>> projects = [
-    {
-      'title': 'Everyday banking',
-      'category': 'Finance app',
-      'description':
-          'A simple banking experience designed to make everyday money management easier.',
-      'tools': 'Figma · UI Design · Prototyping',
-    },
-    {
-      'title': 'A little more local',
-      'category': 'Community platform',
-      'description':
-          'A concept that helps people discover local places, shops, and experiences.',
-      'tools': 'Figma · UX Research · Visual Design',
-    },
-    {
-      'title': 'Calm health',
-      'category': 'Healthcare app',
-      'description':
-          'A calm and accessible health experience focused on daily wellbeing.',
-      'tools': 'Figma · Design Systems · UI Design',
-    },
-  ];
+  List<Map<String, String>> projects = [];
 
   final List<Color> projectColors = [
     const Color(0xffaad0d4),
@@ -59,7 +36,40 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    _prefs.then(_loadProfile);
+    _refreshAccount();
+    _loadPortfolio();
+  }
+
+  Future<void> _refreshAccount() async {
+    try {
+      await AccountStore.instance.refreshFromServer();
+    } catch (_) {
+      // Offline: fall back to the cached values.
+    }
+    final prefs = await _prefs;
+    await _loadProfile(prefs);
+  }
+
+  Future<void> _loadPortfolio() async {
+    try {
+      final data = await ApiClient.instance.myPortfolio();
+      final items = (data['data'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      if (!mounted) return;
+      setState(() {
+        projects = [
+          for (final item in items)
+            {
+              'title': item['title'] as String? ?? 'Untitled',
+              'category': 'Portfolio',
+              'description': item['description'] as String? ?? '',
+              'tools': '',
+            },
+        ];
+      });
+    } catch (_) {
+      // Keep whatever is cached in the local content store.
+    }
   }
 
   @override
@@ -72,7 +82,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return 'HN';
+    if (parts.isEmpty || parts.first.isEmpty) return 'WF';
 
     return parts.take(2).map((part) => part[0].toUpperCase()).join();
   }
@@ -316,6 +326,7 @@ class _ProfilePageState extends State<ProfilePage> {
       description: item['description']! as String,
       imageBytes: imageBytes,
     );
+    await _loadPortfolio();
     if (mounted) _showMessage('Portfolio work added.');
   }
 
@@ -522,7 +533,7 @@ Shared from Workfolio.
               height: 150,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: projectColors[index],
+                color: projectColors[index % projectColors.length],
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Center(

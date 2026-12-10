@@ -331,6 +331,9 @@ class ApiClient {
     'tags': tags,
   });
 
+  Future<Map<String, dynamic>> myPortfolio() =>
+      _request('GET', '/api/v1/me/portfolio');
+
   Future<Map<String, dynamic>> addPortfolio({
     required String title,
     required String description,

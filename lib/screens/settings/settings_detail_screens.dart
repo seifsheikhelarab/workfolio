@@ -55,7 +55,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
   Future<void> _load() async {
     final p = await SharedPreferences.getInstance();
-    _name.text = p.getString('profile_name') ?? 'Hanna N.';
+    _name.text = p.getString('profile_name') ?? '';
     _role.text = p.getString('profile_role') ?? 'Product designer';
     _location.text = p.getString('profile_location') ?? '';
     _bio.text = p.getString('profile_bio') ?? '';
