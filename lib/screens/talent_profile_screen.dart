@@ -6,12 +6,12 @@ import '../widgets/follow_button.dart';
 class TalentProfile extends StatefulWidget {
   const TalentProfile({
     super.key,
-    required this.name,
+    required this.userId,
     required this.onMessage,
     required this.onBack,
   });
 
-  final String name;
+  final String userId;
   final VoidCallback onMessage;
   final VoidCallback onBack;
 
@@ -35,25 +35,7 @@ class _TalentProfileState extends State<TalentProfile> {
 
   Future<void> _load() async {
     try {
-      final search = await ApiClient.instance.freelancers(q: widget.name);
-      final items = (search['data'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
-      if (items.isEmpty) {
-        if (mounted) {
-          setState(() {
-            _loading = false;
-            _error = 'This profile could not be found.';
-          });
-        }
-        return;
-      }
-      final match = items.firstWhere(
-        (item) =>
-            (item['user'] as Map<String, dynamic>?)?['name'] == widget.name,
-        orElse: () => items.first,
-      );
-      final id = (match['user'] as Map<String, dynamic>)['id'] as String;
-      final detail = await ApiClient.instance.publicProfile(id);
+      final detail = await ApiClient.instance.publicProfile(widget.userId);
       if (!mounted) return;
       setState(() {
         _person = detail['user'] as Map<String, dynamic>?;
@@ -82,7 +64,7 @@ class _TalentProfileState extends State<TalentProfile> {
 
   @override
   Widget build(BuildContext context) {
-    final name = _person?['name'] as String? ?? widget.name;
+    final name = _person?['name'] as String? ?? 'Profile';
     final headline = _profile?['headline'] as String? ?? '';
     final location = _profile?['location'] as String? ?? '';
     final availability = _profile?['availability'] as String? ?? '';

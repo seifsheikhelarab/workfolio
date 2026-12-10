@@ -238,7 +238,7 @@ class WorkfolioHome extends StatefulWidget {
 class WorkfolioHomeState extends State<WorkfolioHome> {
   bool authenticated = ApiClient.instance.isAuthenticated;
   Section current = Section.feed;
-  String? selectedTalent;
+  String? selectedTalentId;
 
   @override
   void initState() {
@@ -260,7 +260,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void navigate(Section section) {
     setState(() {
       current = section;
-      selectedTalent = null;
+      selectedTalentId = null;
     });
   }
 
@@ -456,7 +456,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void searchForSkill(String skill) {
     setState(() {
       current = Section.jobs;
-      selectedTalent = null;
+      selectedTalentId = null;
       searchController.text = skill;
     });
   }
@@ -511,7 +511,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
                       ),
                       child: KeyedSubtree(
                         key: ValueKey(
-                          '${current.name}:${selectedTalent ?? ''}',
+                          '${current.name}:${selectedTalentId ?? ''}',
                         ),
                         child: _body(width),
                       ),
@@ -527,11 +527,11 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   }
 
   Widget _body(double width) {
-    if (selectedTalent != null) {
+    if (selectedTalentId != null) {
       return TalentProfile(
-        name: selectedTalent!,
+        userId: selectedTalentId!,
         onMessage: () => navigate(Section.messages),
-        onBack: () => setState(() => selectedTalent = null),
+        onBack: () => setState(() => selectedTalentId = null),
       );
     }
 
@@ -541,7 +541,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
           foldableOpen: FoldableLayout.isOpen(context),
           canPost: AccountStore.instance.isVerified,
           onHire: (name) {
-            setState(() => selectedTalent = name);
+            setState(() => selectedTalentId = name);
           },
           onJobs: () => navigate(Section.jobs),
           onSkillTap: searchForSkill,
@@ -556,7 +556,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
       case Section.hiring:
         return HiringPage(
           onChoose: (name) {
-            setState(() => selectedTalent = name);
+            setState(() => selectedTalentId = name);
           },
         );
 

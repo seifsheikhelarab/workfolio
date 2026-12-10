@@ -319,7 +319,7 @@ class ServerProjectPost extends StatelessWidget {
                 ),
               ),
               OutlinedButton(
-                onPressed: () => onHire(post.authorName),
+                onPressed: () => onHire(post.authorId),
                 child: const AppText('Explore talent'),
               ),
             ],

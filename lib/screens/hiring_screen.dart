@@ -24,7 +24,7 @@ class _HiringPageState extends State<HiringPage> {
     'Writing',
   ];
 
-  final List<(String, String, String, String)> freelancers = [];
+  final List<(String, String, String, String, String)> freelancers = [];
   bool _loadingFreelancers = true;
   String? _freelancersError;
 
@@ -39,7 +39,7 @@ class _HiringPageState extends State<HiringPage> {
       final data = await ApiClient.instance.freelancers();
       final items = (data['data'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>();
-      final people = <(String, String, String, String)>[];
+      final people = <(String, String, String, String, String)>[];
       for (final item in items) {
         final person = item['user'] as Map<String, dynamic>? ?? const {};
         final profile = item['profile'] as Map<String, dynamic>? ?? const {};
@@ -52,6 +52,7 @@ class _HiringPageState extends State<HiringPage> {
             .map((part) => part[0].toUpperCase())
             .join();
         people.add((
+          person['id'] as String? ?? '',
           name,
           profile['headline'] as String? ?? 'Creative',
           '',
@@ -75,11 +76,11 @@ class _HiringPageState extends State<HiringPage> {
     }
   }
 
-  List<(String, String, String, String)> get filteredFreelancers {
+  List<(String, String, String, String, String)> get filteredFreelancers {
     if (selectedSpecialty == 'All') return freelancers;
 
     return freelancers.where((person) {
-      final role = person.$2.toLowerCase();
+      final role = person.$3.toLowerCase();
 
       switch (selectedSpecialty) {
         case 'Graphic design':
@@ -659,7 +660,7 @@ class _HiringPageState extends State<HiringPage> {
 class FreelancerCard extends StatelessWidget {
   const FreelancerCard({super.key, required this.person, required this.onTap});
 
-  final (String, String, String, String) person;
+  final (String, String, String, String, String) person;
   final VoidCallback onTap;
 
   @override
@@ -670,14 +671,14 @@ class FreelancerCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Avatar(initials: person.$4, size: 50),
+              Avatar(initials: person.$5, size: 50),
               const Spacer(),
               const Icon(Icons.verified_rounded, size: 18, color: sky),
             ],
           ),
           const SizedBox(height: 15),
           AppText(
-            person.$1,
+            person.$2,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? canvas
@@ -690,7 +691,7 @@ class FreelancerCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           AppText(
-            person.$2,
+            person.$3,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? orange
@@ -710,7 +711,7 @@ class FreelancerCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               AppText(
-                person.$3.isEmpty ? 'New' : person.$3,
+                person.$4.isEmpty ? 'New' : person.$4,
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? canvas
@@ -730,7 +731,7 @@ class FreelancerCard extends StatelessWidget {
               ),
               const SizedBox(width: 7),
               AppText(
-                person.$3.isEmpty ? 'Available' : 'Top rated',
+                person.$4.isEmpty ? 'Available' : 'Top rated',
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? orange

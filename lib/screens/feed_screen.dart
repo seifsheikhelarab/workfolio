@@ -421,7 +421,7 @@ class TalentCard extends StatefulWidget {
 }
 
 class _TalentCardState extends State<TalentCard> {
-  List<(String, String, String)> _people = const [];
+  List<(String, String, String, String)> _people = const [];
 
   @override
   void initState() {
@@ -434,7 +434,7 @@ class _TalentCardState extends State<TalentCard> {
       final data = await ApiClient.instance.freelancers();
       final items = (data['data'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>();
-      final people = <(String, String, String)>[];
+      final people = <(String, String, String, String)>[];
       for (final item in items.take(3)) {
         final person = item['user'] as Map<String, dynamic>? ?? const {};
         final profile = item['profile'] as Map<String, dynamic>? ?? const {};
@@ -447,6 +447,7 @@ class _TalentCardState extends State<TalentCard> {
             .map((part) => part[0].toUpperCase())
             .join();
         people.add((
+          person['id'] as String? ?? '',
           initials.isEmpty ? 'WF' : initials,
           name,
           profile['headline'] as String? ?? 'Creative',
@@ -494,20 +495,20 @@ class _TalentCardState extends State<TalentCard> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: InkWell(
-                  onTap: () => widget.onHire(p.$2),
+                  onTap: () => widget.onHire(p.$1),
                   borderRadius: BorderRadius.circular(10),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(
                       children: [
-                        Avatar(initials: p.$1, size: 38),
+                        Avatar(initials: p.$2, size: 38),
                         const SizedBox(width: 9),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               AppText(
-                                p.$2,
+                                p.$3,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontFamily: displayFont,
@@ -515,7 +516,7 @@ class _TalentCardState extends State<TalentCard> {
                                 ),
                               ),
                               AppText(
-                                p.$3,
+                                p.$4,
                                 style: TextStyle(
                                   color:
                                       (Theme.of(context).brightness ==
@@ -544,7 +545,7 @@ class _TalentCardState extends State<TalentCard> {
           TextButton(
             onPressed: _people.isEmpty
                 ? null
-                : () => widget.onHire(_people.first.$2),
+                : () => widget.onHire(_people.first.$1),
             child: const AppText('See all talent →'),
           ),
         ],
@@ -555,15 +556,51 @@ class _TalentCardState extends State<TalentCard> {
 
 // TRENDING CARD
 
-class TrendingCard extends StatelessWidget {
+class TrendingCard extends StatefulWidget {
   const TrendingCard({super.key, required this.onSkillTap});
 
   final ValueChanged<String> onSkillTap;
 
   @override
-  Widget build(BuildContext context) {
-    final skills = ['UI design', 'Illustration', 'Figma', 'Branding'];
+  State<TrendingCard> createState() => _TrendingCardState();
+}
 
+class _TrendingCardState extends State<TrendingCard> {
+  List<String> _skills = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await ApiClient.instance.freelancers();
+      final items = (data['data'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      final counts = <String, int>{};
+      for (final item in items) {
+        final profile = item['profile'] as Map<String, dynamic>? ?? const {};
+        for (final skill in (profile['skills'] as List<dynamic>? ?? const [])
+            .cast<String>()) {
+          counts[skill] = (counts[skill] ?? 0) + 1;
+        }
+      }
+      final ranked = counts.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      if (mounted) {
+        setState(() {
+          _skills = ranked.take(6).map((entry) => entry.key).toList();
+        });
+      }
+    } catch (_) {
+      // Leave the card empty when the directory is unavailable.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -580,16 +617,27 @@ class TrendingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 13),
-          Wrap(
-            spacing: 7,
-            runSpacing: 8,
-            children: skills.map((skill) {
-              return ActionChip(
-                label: AppText(skill),
-                onPressed: () => onSkillTap(skill),
-              );
-            }).toList(),
-          ),
+          if (_skills.isEmpty)
+            AppText(
+              'No skills yet.',
+              style: TextStyle(
+                color: (Theme.of(context).brightness == Brightness.dark
+                    ? orange
+                    : Colors.black45),
+                fontSize: 12,
+              ),
+            )
+          else
+            Wrap(
+              spacing: 7,
+              runSpacing: 8,
+              children: _skills.map((skill) {
+                return ActionChip(
+                  label: AppText(skill),
+                  onPressed: () => widget.onSkillTap(skill),
+                );
+              }).toList(),
+            ),
         ],
       ),
     );
