@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
+import '../data/api_client.dart';
 import '../widgets/common.dart';
 
 class _Conversation {
   _Conversation({
+    required this.id,
     required this.name,
     required this.initials,
     required this.lastActive,
     required this.messages,
+    this.lastMessageText,
   });
 
+  final String id;
   final String name;
   final String initials;
   final String lastActive;
   final List<_ChatMessage> messages;
+  String? lastMessageText;
 
   String get preview =>
-      messages.isEmpty ? 'Start a conversation' : messages.last.text;
+      lastMessageText ??
+      (messages.isEmpty ? 'Start a conversation' : messages.last.text);
 }
 
 class _ChatMessage {
@@ -35,47 +41,106 @@ class _MessagesPageState extends State<MessagesPage> {
   final _searchController = TextEditingController();
   final _messageController = TextEditingController();
   final _messagesScrollController = ScrollController();
-  late final List<_Conversation> _conversations = [
-    _Conversation(
-      name: 'Mariam Hassan',
-      initials: 'MK',
-      lastActive: '2m',
-      messages: [
-        const _ChatMessage(
-          'Hi Hanna! I saw your latest project in the feed. I’d love to hear more about the product you’re working on.',
-          mine: false,
-        ),
-        const _ChatMessage(
-          'Hey Mariam! Thanks for reaching out. I’m looking for someone to help with a few screens and a small design system.',
-          mine: true,
-        ),
-        const _ChatMessage(
-          'That sounds right up my alley ✨ Want to send over a little more detail?',
-          mine: false,
-        ),
-      ],
-    ),
-    _Conversation(
-      name: 'Omar Samir',
-      initials: 'OS',
-      lastActive: '1h',
-      messages: [
-        const _ChatMessage('Thanks for sharing the brief.', mine: false),
-        const _ChatMessage('Of course! Let me know what you think.',
-            mine: true),
-      ],
-    ),
-    _Conversation(
-      name: 'Layla Nabil',
-      initials: 'LN',
-      lastActive: '1d',
-      messages: [
-        const _ChatMessage('That sounds like a fun project!', mine: false),
-      ],
-    ),
-  ];
+  List<_Conversation> _conversations = [];
   int _selectedIndex = 0;
   bool _showThreadOnSmallScreen = false;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadConversations();
+  }
+
+  Future<void> _loadConversations() async {
+    try {
+      final data = await ApiClient.instance.conversations();
+      final items = (data['data'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      final conversations = <_Conversation>[];
+      for (final item in items) {
+        final other = item['otherUser'] as Map<String, dynamic>?;
+        final last = item['lastMessage'] as Map<String, dynamic>?;
+        final name = other?['name'] as String? ?? 'Workfolio user';
+        final initials = name
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((part) => part.isNotEmpty)
+            .take(2)
+            .map((part) => part[0].toUpperCase())
+            .join();
+        conversations.add(
+          _Conversation(
+            id: item['id'] as String,
+            name: name,
+            initials: initials.isEmpty ? 'WF' : initials,
+            lastActive: _shortTime(
+              DateTime.tryParse(item['updatedAt'] as String? ?? ''),
+            ),
+            messages: [],
+            lastMessageText: last?['body'] as String?,
+          ),
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _conversations = conversations;
+        _loading = false;
+        if (_selectedIndex >= _conversations.length) _selectedIndex = 0;
+      });
+      if (_conversations.isNotEmpty) {
+        await _openConversation(_selectedIndex);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load conversations.';
+      });
+    }
+  }
+
+  String _shortTime(DateTime? time) {
+    if (time == null) return '';
+    final elapsed = DateTime.now().difference(time);
+    if (elapsed.inMinutes < 1) return 'now';
+    if (elapsed.inHours < 1) return '${elapsed.inMinutes}m';
+    if (elapsed.inDays < 1) return '${elapsed.inHours}h';
+    return '${elapsed.inDays}d';
+  }
+
+  Future<void> _openConversation(int index) async {
+    if (index < 0 || index >= _conversations.length) return;
+    final conversation = _conversations[index];
+    setState(() {
+      _selectedIndex = index;
+      _showThreadOnSmallScreen = true;
+    });
+    try {
+      final data = await ApiClient.instance.conversationMessages(
+        conversation.id,
+      );
+      final items = (data['items'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      conversation.messages
+        ..clear()
+        ..addAll(
+          items.map(
+            (item) => _ChatMessage(
+              item['body'] as String? ?? '',
+              mine: item['mine'] as bool? ?? false,
+            ),
+          ),
+        );
+      await ApiClient.instance.readConversation(conversation.id);
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Could not load this conversation.');
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -85,24 +150,33 @@ class _MessagesPageState extends State<MessagesPage> {
     super.dispose();
   }
 
-  void _sendMessage() {
+  Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty) return;
-    setState(() {
-      _conversations[_selectedIndex]
-          .messages
-          .add(_ChatMessage(text, mine: true));
-      _messageController.clear();
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_messagesScrollController.hasClients) {
-        _messagesScrollController.animateTo(
-          _messagesScrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+    if (text.isEmpty || _conversations.isEmpty) return;
+    final conversation = _conversations[_selectedIndex];
+    try {
+      await ApiClient.instance.sendMessage(conversation.id, text);
+      if (!mounted) return;
+      setState(() {
+        conversation.messages.add(_ChatMessage(text, mine: true));
+        conversation.lastMessageText = text;
+        _messageController.clear();
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_messagesScrollController.hasClients) {
+          _messagesScrollController.animateTo(
+            _messagesScrollController.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+          );
+        }
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: AppText(error.message)),
+      );
+    }
   }
 
   @override
@@ -159,6 +233,25 @@ class _MessagesPageState extends State<MessagesPage> {
                         child: ListView(
                           padding: EdgeInsets.zero,
                           children: [
+                            if (_loading)
+                              const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            else if (_error != null)
+                              Padding(
+                                padding: const EdgeInsets.all(18),
+                                child: AppText(_error!),
+                              )
+                            else if (_conversations.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: Center(
+                                  child: AppText('No conversations yet.'),
+                                ),
+                              ),
                             for (var i = 0; i < _conversations.length; i++)
                               if (_conversations[i].name.toLowerCase().contains(
                                   _searchController.text.trim().toLowerCase()))
@@ -166,10 +259,7 @@ class _MessagesPageState extends State<MessagesPage> {
                                   conversation: _conversations[i],
                                   selected: i == _selectedIndex,
                                   dark: dark,
-                                  onTap: () => setState(() {
-                                    _selectedIndex = i;
-                                    _showThreadOnSmallScreen = true;
-                                  }),
+                                  onTap: () => _openConversation(i),
                                 ),
                           ],
                         ),
@@ -179,7 +269,8 @@ class _MessagesPageState extends State<MessagesPage> {
                 if (!compact)
                   VerticalDivider(
                       width: 1, color: dark ? Colors.white24 : null),
-                if (!compact || _showThreadOnSmallScreen)
+                if ((!compact || _showThreadOnSmallScreen) &&
+                    _conversations.isNotEmpty)
                   Expanded(
                     child: _ChatThread(
                       key: ValueKey(_selectedIndex),

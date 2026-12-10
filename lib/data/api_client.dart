@@ -210,6 +210,21 @@ class ApiClient {
     'type': type,
   });
 
+  Future<Map<String, dynamic>> conversations() =>
+      _request('GET', '/api/v1/messages/conversations');
+
+  Future<Map<String, dynamic>> conversationMessages(String id) =>
+      _request('GET', '/api/v1/messages/conversations/$id/messages');
+
+  Future<Map<String, dynamic>> sendMessage(String id, String body) =>
+      _request('POST', '/api/v1/messages/conversations/$id/messages', body: {
+        'body': body,
+      });
+
+  Future<void> readConversation(String id) async {
+    await _request('POST', '/api/v1/messages/conversations/$id/read');
+  }
+
   Future<Map<String, dynamic>> freelancers({String? specialty, String? q}) {
     final query = <String, String>{
       if (specialty != null) 'specialty': specialty,
