@@ -318,6 +318,9 @@ class ApiClient {
     await _request('POST', '/api/v1/notifications/read-all');
   }
 
+  Future<Map<String, dynamic>> publicProfile(String id) =>
+      _request('GET', '/api/v1/profiles/$id');
+
   Future<Map<String, dynamic>> createPost({
     required String body,
     String kind = 'text',

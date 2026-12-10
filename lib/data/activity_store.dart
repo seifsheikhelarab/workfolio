@@ -65,40 +65,12 @@ class ActivityStore {
     final prefs = await SharedPreferences.getInstance();
     _followedProfiles = (prefs.getStringList(_followsKey) ?? []).toSet();
     final stored = prefs.getStringList(_notificationsKey);
-    if (stored != null) {
-      notifications.value = stored
-          .map((entry) => ActivityNotification.fromJson(
-              jsonDecode(entry) as Map<String, dynamic>))
-          .toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return;
-    }
-
-    final now = DateTime.now();
-    notifications.value = [
-      ActivityNotification(
-        id: 'demo-mariam-like',
-        actor: 'Mariam Hassan',
-        message: 'liked your recent portfolio post.',
-        kind: 'like',
-        createdAt: now.subtract(const Duration(minutes: 2)),
-      ),
-      ActivityNotification(
-        id: 'demo-omar-repost',
-        actor: 'Omar Samir',
-        message: 'reposted your project.',
-        kind: 'repost',
-        createdAt: now.subtract(const Duration(hours: 1)),
-      ),
-      ActivityNotification(
-        id: 'demo-layla-follow',
-        actor: 'Layla Nabil',
-        message: 'started following you.',
-        kind: 'follow',
-        createdAt: now.subtract(const Duration(days: 1)),
-      ),
-    ];
-    await _persist();
+    if (stored == null) return;
+    notifications.value = stored
+        .map((entry) => ActivityNotification.fromJson(
+            jsonDecode(entry) as Map<String, dynamic>))
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
   bool isFollowing(String profileName) =>
