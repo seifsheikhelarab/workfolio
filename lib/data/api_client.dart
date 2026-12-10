@@ -210,6 +210,53 @@ class ApiClient {
     'type': type,
   });
 
+  Future<Map<String, dynamic>> freelancers({String? specialty, String? q}) {
+    final query = <String, String>{
+      if (specialty != null) 'specialty': specialty,
+      if (q != null && q.isNotEmpty) 'q': q,
+    };
+    final suffix = query.isEmpty
+        ? ''
+        : '?${query.entries.map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}').join('&')}';
+    return _request('GET', '/api/v1/freelancers$suffix');
+  }
+
+  Future<Map<String, dynamic>> createProject({
+    required String title,
+    required String specialty,
+    required String description,
+    String budgetText = '',
+  }) => _request('POST', '/api/v1/projects', body: {
+    'title': title,
+    'specialty': specialty,
+    'description': description,
+    'budgetText': budgetText,
+  });
+
+  Future<Map<String, dynamic>> jobs({
+    String? q,
+    String? workMode,
+    String? employmentType,
+    String? cursor,
+  }) {
+    final query = <String, String>{
+      if (q != null && q.isNotEmpty) 'q': q,
+      if (workMode != null) 'workMode': workMode,
+      if (employmentType != null) 'employmentType': employmentType,
+      if (cursor != null) 'cursor': cursor,
+    };
+    final suffix = query.isEmpty
+        ? ''
+        : '?${query.entries.map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}').join('&')}';
+    return _request('GET', '/api/v1/jobs$suffix');
+  }
+
+  Future<Map<String, dynamic>> toggleJobSave(String jobId) =>
+      _request('POST', '/api/v1/jobs/$jobId/save');
+
+  Future<Map<String, dynamic>> applyToJob(String jobId, {String note = ''}) =>
+      _request('POST', '/api/v1/jobs/$jobId/apply', body: {'note': note});
+
   Future<Map<String, dynamic>> notifications() =>
       _request('GET', '/api/v1/notifications');
 

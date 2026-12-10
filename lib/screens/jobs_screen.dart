@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/common.dart';
-import '../data/app_data.dart';
+import '../data/api_client.dart';
 
 class JobsPage extends StatefulWidget {
   const JobsPage({super.key, this.search = ''});
@@ -16,12 +16,84 @@ class _JobsPageState extends State<JobsPage> {
 
   final Set<String> savedJobs = {};
 
+  List<(String, String, String, String, String, String)> _jobs = const [];
+  final Map<String, Map<String, dynamic>> _serverJobs = {};
+  final Map<String, String> _workModes = {};
+  bool _loadingJobs = true;
+  String? _jobsError;
+
   String selectedMode = 'All';
 
   @override
   void initState() {
     super.initState();
     searchController = TextEditingController(text: widget.search);
+    _loadJobs();
+  }
+
+  Future<void> _loadJobs() async {
+    setState(() {
+      _loadingJobs = true;
+      _jobsError = null;
+    });
+    try {
+      final data = await ApiClient.instance.jobs();
+      final items = (data['items'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      final tuples = <(String, String, String, String, String, String)>[];
+      for (final item in items) {
+        final tuple = _toTuple(item);
+        final id = jobId(tuple);
+        _serverJobs[id] = item;
+        _workModes[id] = switch (item['workMode'] as String?) {
+          'remote' => 'Remote',
+          'hybrid' => 'Hybrid',
+          _ => 'On-site',
+        };
+        final viewer = item['viewer'] as Map<String, dynamic>?;
+        if (viewer?['saved'] == true) savedJobs.add(id);
+        tuples.add(tuple);
+      }
+      if (!mounted) return;
+      setState(() {
+        _jobs = tuples;
+        _loadingJobs = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _jobsError = 'Could not load jobs. Pull to retry.';
+        _loadingJobs = false;
+      });
+    }
+  }
+
+  static const _employmentLabels = {
+    'full_time': 'Full time',
+    'part_time': 'Part time',
+    'freelance': 'Freelance',
+    'contract': 'Contract',
+  };
+
+  (String, String, String, String, String, String) _toTuple(
+    Map<String, dynamic> job,
+  ) {
+    final company = job['companyName'] as String? ?? '';
+    final initials = company
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
+    return (
+      job['title'] as String? ?? '',
+      company,
+      job['location'] as String? ?? '',
+      _employmentLabels[job['employmentType']] ?? 'Full time',
+      job['salaryText'] as String? ?? '',
+      initials.isEmpty ? 'WF' : initials,
+    );
   }
 
   @override
@@ -50,35 +122,49 @@ class _JobsPageState extends State<JobsPage> {
 
       final matchesSearch = query.isEmpty || searchable.contains(query);
 
+      final mode = _workModes[jobId(job)]?.toLowerCase() ?? '';
       final matchesMode =
           selectedMode == 'All' ||
+          mode == selectedMode.toLowerCase() ||
           searchable.contains(selectedMode.toLowerCase());
 
       return matchesSearch && matchesMode;
     }).toList();
   }
 
-  void toggleBookmark((String, String, String, String, String, String) job) {
-    setState(() {
-      final id = jobId(job);
-
-      if (savedJobs.contains(id)) {
-        savedJobs.remove(id);
-      } else {
-        savedJobs.add(id);
-      }
-    });
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: AppText(
-          savedJobs.contains(jobId(job))
-              ? 'Job added to saved jobs'
-              : 'Job removed from saved jobs',
+  Future<void> toggleBookmark(
+    (String, String, String, String, String, String) job,
+  ) async {
+    final id = jobId(job);
+    final server = _serverJobs[id];
+    if (server == null) return;
+    try {
+      final data = await ApiClient.instance.toggleJobSave(
+        server['id'] as String,
+      );
+      final saved = data['saved'] as bool? ?? !savedJobs.contains(id);
+      setState(() {
+        if (saved) {
+          savedJobs.add(id);
+        } else {
+          savedJobs.remove(id);
+        }
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText(
+            saved ? 'Job added to saved jobs' : 'Job removed from saved jobs',
+          ),
+          duration: const Duration(seconds: 1),
         ),
-        duration: const Duration(seconds: 1),
-      ),
-    );
+      );
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: AppText(error.message)),
+      );
+    }
   }
 
   Future<void> showFilters() async {
@@ -433,14 +519,25 @@ class _JobsPageState extends State<JobsPage> {
                   ? canvas
                   : Colors.white),
             ),
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
-
-              ScaffoldMessenger.of(this.context).showSnackBar(
-                const SnackBar(
-                  content: AppText('Application flow is not connected yet.'),
-                ),
-              );
+              final server = _serverJobs[jobId(job)];
+              if (server == null) return;
+              final messenger = ScaffoldMessenger.of(this.context);
+              try {
+                await ApiClient.instance.applyToJob(server['id'] as String);
+                messenger.showSnackBar(
+                  const SnackBar(content: AppText('Application submitted.')),
+                );
+              } on ApiException catch (error) {
+                messenger.showSnackBar(
+                  SnackBar(content: AppText(error.message)),
+                );
+              } catch (_) {
+                messenger.showSnackBar(
+                  const SnackBar(content: AppText('Could not reach the server.')),
+                );
+              }
             },
             child: const AppText('Continue'),
           ),
@@ -506,8 +603,8 @@ class _JobsPageState extends State<JobsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final recommended = getFilteredJobs(jobsData);
-    final recent = getFilteredJobs(recentJobs);
+    final recommended = getFilteredJobs(_jobs.take(3).toList());
+    final recent = getFilteredJobs(_jobs.skip(3).toList());
 
     return PageFrame(
       child: Column(
@@ -625,6 +722,16 @@ class _JobsPageState extends State<JobsPage> {
           ],
 
           const SizedBox(height: 24),
+
+          if (_loadingJobs || _jobsError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: _loadingJobs
+                    ? const CircularProgressIndicator()
+                    : AppText(_jobsError!),
+              ),
+            ),
 
           // Recommended
           AppText(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/common.dart';
+import '../data/api_client.dart';
 
 class HiringPage extends StatefulWidget {
   const HiringPage({super.key, required this.onChoose});
@@ -23,12 +24,51 @@ class _HiringPageState extends State<HiringPage> {
     'Writing',
   ];
 
-  final List<(String, String, String, String)> freelancers = const [
-    ('Mariam Hassan', 'UI/UX Designer', '4.9', 'MK'),
-    ('Youssef Khaled', 'Illustrator', '5.0', 'YK'),
-    ('Layla Nabil', 'Motion Designer', '4.8', 'LN'),
-    ('Omar Samir', 'Brand Designer', '5.0', 'OS'),
-  ];
+  final List<(String, String, String, String)> freelancers = [];
+  bool _loadingFreelancers = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFreelancers();
+  }
+
+  Future<void> _loadFreelancers() async {
+    try {
+      final data = await ApiClient.instance.freelancers();
+      final items = (data['data'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      final people = <(String, String, String, String)>[];
+      for (final item in items) {
+        final person = item['user'] as Map<String, dynamic>? ?? const {};
+        final profile = item['profile'] as Map<String, dynamic>? ?? const {};
+        final name = person['name'] as String? ?? 'Freelancer';
+        final initials = name
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((part) => part.isNotEmpty)
+            .take(2)
+            .map((part) => part[0].toUpperCase())
+            .join();
+        people.add((
+          name,
+          profile['headline'] as String? ?? 'Creative',
+          '',
+          initials.isEmpty ? 'WF' : initials,
+        ));
+      }
+      if (!mounted) return;
+      setState(() {
+        freelancers
+          ..clear()
+          ..addAll(people);
+        _loadingFreelancers = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingFreelancers = false);
+    }
+  }
 
   List<(String, String, String, String)> get filteredFreelancers {
     if (selectedSpecialty == 'All') return freelancers;
@@ -270,6 +310,11 @@ class _HiringPageState extends State<HiringPage> {
       },
     );
 
+    final projectTitle = titleController.text.trim();
+    final projectDescription = descriptionController.text.trim();
+    final projectBudget = budgetController.text.trim();
+    final projectCategory = category;
+
     titleController.dispose();
     descriptionController.dispose();
     budgetController.dispose();
@@ -277,14 +322,31 @@ class _HiringPageState extends State<HiringPage> {
     if (!mounted) return;
 
     if (submitted == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: AppText(
-            'Project details submitted! Backend publishing is not connected yet.',
+      try {
+        await ApiClient.instance.createProject(
+          title: projectTitle,
+          specialty: projectCategory,
+          description: projectDescription,
+          budgetText: projectBudget,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: AppText('Project published!'),
+            behavior: SnackBarBehavior.floating,
           ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+        );
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppText(error.message)),
+        );
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('Could not reach the server.')),
+        );
+      }
     }
   }
 
@@ -522,7 +584,12 @@ class _HiringPageState extends State<HiringPage> {
           ),
           const SizedBox(height: 15),
 
-          if (filteredFreelancers.isEmpty)
+          if (_loadingFreelancers)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 30),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (filteredFreelancers.isEmpty)
             _EmptyFreelancers(
               specialty: selectedSpecialty,
               onReset: () => selectSpecialty('All'),
@@ -618,7 +685,7 @@ class FreelancerCard extends StatelessWidget {
               ),
               const SizedBox(width: 4),
               AppText(
-                person.$3,
+                person.$3.isEmpty ? 'New' : person.$3,
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? canvas
@@ -638,7 +705,7 @@ class FreelancerCard extends StatelessWidget {
               ),
               const SizedBox(width: 7),
               AppText(
-                'Top rated',
+                person.$3.isEmpty ? 'Available' : 'Top rated',
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? orange
