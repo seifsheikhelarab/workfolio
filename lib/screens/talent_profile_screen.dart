@@ -23,6 +23,7 @@ class _TalentProfileState extends State<TalentProfile> {
   Map<String, dynamic>? _person;
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _portfolio = [];
+  bool _isFollowing = false;
   bool _loading = true;
   String? _error;
 
@@ -59,6 +60,7 @@ class _TalentProfileState extends State<TalentProfile> {
         _profile = detail['profile'] as Map<String, dynamic>?;
         _portfolio = (detail['portfolio'] as List<dynamic>? ?? const [])
             .cast<Map<String, dynamic>>();
+        _isFollowing = detail['isFollowing'] as bool? ?? false;
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -249,7 +251,10 @@ class _TalentProfileState extends State<TalentProfile> {
                         icon: const Icon(Icons.chat_bubble_outline),
                         label: const AppText('Message'),
                       ),
-                      FollowButton(profileName: name),
+                      FollowButton(
+                        userId: _person?['id'] as String? ?? '',
+                        initiallyFollowing: _isFollowing,
+                      ),
                       OutlinedButton.icon(
                         onPressed: null,
                         icon: const Icon(Icons.bookmark_border),
