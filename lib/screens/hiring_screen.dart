@@ -26,6 +26,7 @@ class _HiringPageState extends State<HiringPage> {
 
   final List<(String, String, String, String)> freelancers = [];
   bool _loadingFreelancers = true;
+  String? _freelancersError;
 
   @override
   void initState() {
@@ -66,7 +67,10 @@ class _HiringPageState extends State<HiringPage> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loadingFreelancers = false);
+      setState(() {
+        _loadingFreelancers = false;
+        _freelancersError = 'Could not load freelancers.';
+      });
     }
   }
 
@@ -588,6 +592,26 @@ class _HiringPageState extends State<HiringPage> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 30),
               child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_freelancersError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Column(
+                children: [
+                  AppText(_freelancersError!),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () {
+                      setState(() {
+                        _loadingFreelancers = true;
+                        _freelancersError = null;
+                      });
+                      _loadFreelancers();
+                    },
+                    child: const AppText('Retry'),
+                  ),
+                ],
+              ),
             )
           else if (filteredFreelancers.isEmpty)
             _EmptyFreelancers(

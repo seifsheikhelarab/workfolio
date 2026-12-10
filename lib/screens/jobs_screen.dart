@@ -18,6 +18,9 @@ class _JobsPageState extends State<JobsPage> {
 
   List<(String, String, String, String, String, String)> _jobs = const [];
   final Map<String, Map<String, dynamic>> _serverJobs = {};
+  final Map<(String, String, String, String, String, String), String>
+  _serverIdByTuple = {};
+  final Set<String> _appliedJobs = {};
   final Map<String, String> _workModes = {};
   bool _loadingJobs = true;
   String? _jobsError;
@@ -37,13 +40,21 @@ class _JobsPageState extends State<JobsPage> {
       _jobsError = null;
     });
     try {
-      final data = await ApiClient.instance.jobs();
-      final items = (data['items'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
+      final items = <Map<String, dynamic>>[];
+      String? cursor;
+      do {
+        final data = await ApiClient.instance.jobs(cursor: cursor);
+        items.addAll(
+          (data['items'] as List<dynamic>? ?? const [])
+              .cast<Map<String, dynamic>>(),
+        );
+        cursor = data['nextCursor'] as String?;
+      } while (cursor != null);
       final tuples = <(String, String, String, String, String, String)>[];
       for (final item in items) {
         final tuple = _toTuple(item);
-        final id = jobId(tuple);
+        final id = item['id'] as String;
+        _serverIdByTuple[tuple] = id;
         _serverJobs[id] = item;
         _workModes[id] = switch (item['workMode'] as String?) {
           'remote' => 'Remote',
@@ -52,6 +63,7 @@ class _JobsPageState extends State<JobsPage> {
         };
         final viewer = item['viewer'] as Map<String, dynamic>?;
         if (viewer?['saved'] == true) savedJobs.add(id);
+        if (viewer?['applied'] == true) _appliedJobs.add(id);
         tuples.add(tuple);
       }
       if (!mounted) return;
@@ -62,7 +74,7 @@ class _JobsPageState extends State<JobsPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _jobsError = 'Could not load jobs. Pull to retry.';
+        _jobsError = 'Could not load jobs.';
         _loadingJobs = false;
       });
     }
@@ -103,7 +115,7 @@ class _JobsPageState extends State<JobsPage> {
   }
 
   String jobId((String, String, String, String, String, String) job) {
-    return '${job.$1}_${job.$2}';
+    return _serverIdByTuple[job] ?? '${job.$1}_${job.$2}';
   }
 
   List<(String, String, String, String, String, String)> getFilteredJobs(
@@ -124,9 +136,7 @@ class _JobsPageState extends State<JobsPage> {
 
       final mode = _workModes[jobId(job)]?.toLowerCase() ?? '';
       final matchesMode =
-          selectedMode == 'All' ||
-          mode == selectedMode.toLowerCase() ||
-          searchable.contains(selectedMode.toLowerCase());
+          selectedMode == 'All' || mode == selectedMode.toLowerCase();
 
       return matchesSearch && matchesMode;
     }).toList();
@@ -163,6 +173,11 @@ class _JobsPageState extends State<JobsPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: AppText(error.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Could not reach the server.')),
       );
     }
   }
@@ -387,8 +402,8 @@ class _JobsPageState extends State<JobsPage> {
                             ),
                           ),
                           IconButton(
-                            onPressed: () {
-                              toggleBookmark(job);
+                            onPressed: () async {
+                              await toggleBookmark(job);
                               setSheetState(() {});
                             },
                             icon: Icon(
@@ -502,6 +517,12 @@ class _JobsPageState extends State<JobsPage> {
   }
 
   void showApplyMessage((String, String, String, String, String, String) job) {
+    if (_appliedJobs.contains(jobId(job))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('You already applied to this job.')),
+      );
+      return;
+    }
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -526,6 +547,7 @@ class _JobsPageState extends State<JobsPage> {
               final messenger = ScaffoldMessenger.of(this.context);
               try {
                 await ApiClient.instance.applyToJob(server['id'] as String);
+                _appliedJobs.add(server['id'] as String);
                 messenger.showSnackBar(
                   const SnackBar(content: AppText('Application submitted.')),
                 );
@@ -729,7 +751,17 @@ class _JobsPageState extends State<JobsPage> {
               child: Center(
                 child: _loadingJobs
                     ? const CircularProgressIndicator()
-                    : AppText(_jobsError!),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppText(_jobsError!),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: _loadJobs,
+                            child: const AppText('Retry'),
+                          ),
+                        ],
+                      ),
               ),
             ),
 
