@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../data/api_client.dart';
 import '../widgets/common.dart';
 
 class Consultation {
   Consultation({
+    this.id = '',
     required this.subject,
     required this.category,
     required this.question,
@@ -11,6 +13,7 @@ class Consultation {
     this.response,
     this.responded,
   });
+  final String id;
   final String subject, category, question;
   final DateTime submitted;
   final String? attachment;
@@ -26,27 +29,82 @@ class ConsultationsPage extends StatefulWidget {
 }
 
 class _ConsultationsPageState extends State<ConsultationsPage> {
-  final List<Consultation> items = [
-    Consultation(
-      subject: 'Updating my portfolio',
-      category: 'Career guidance',
-      question: 'What should I prioritize when refreshing my design portfolio?',
-      submitted: DateTime(2026, 11, 26),
-      response:
-          'Lead with your strongest case study. Show the problem, your process, and the outcome, then keep the supporting work concise.',
-      responded: DateTime(2026, 11, 28),
-    ),
-    Consultation(
-      subject: 'Freelance contract question',
-      category: 'Contracts & payments',
-      question:
-          'What details should I confirm before starting a freelance project?',
-      submitted: DateTime(2026, 12, 2),
-    ),
-  ];
+  List<Consultation> items = [];
+  bool _loading = true;
   bool admin = false;
   bool? filter;
   Consultation? selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMine();
+  }
+
+  Future<void> _loadMine() async {
+    setState(() => _loading = true);
+    try {
+      final data = await ApiClient.instance.consultations();
+      final list = (data['data'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      if (!mounted) return;
+      setState(() {
+        items
+          ..clear()
+          ..addAll(list.map(_fromServer));
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadAdmin() async {
+    setState(() => _loading = true);
+    try {
+      final data = await ApiClient.instance.adminConsultations();
+      final list = (data['data'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      if (!mounted) return;
+      setState(() {
+        items
+          ..clear()
+          ..addAll(list.map(_fromServer));
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Consultation _fromServer(Map<String, dynamic> json) => Consultation(
+    id: json['id'] as String? ?? '',
+    subject: json['subject'] as String? ?? '',
+    category: _displayCategory(json['category'] as String? ?? 'other'),
+    question: json['question'] as String? ?? '',
+    submitted:
+        DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+        DateTime.now(),
+    attachment: json['attachmentKey'] as String?,
+    response: json['response'] as String?,
+    responded: DateTime.tryParse(json['respondedAt'] as String? ?? ''),
+  );
+
+  String _displayCategory(String value) => switch (value) {
+    'career_guidance' => 'Career guidance',
+    'contracts_payments' => 'Contracts & payments',
+    'profile_portfolio' => 'Profile & portfolio',
+    'platform_support' => 'Platform support',
+    _ => 'Other',
+  };
+
+  String _serverCategory(String value) => switch (value) {
+    'Career guidance' => 'career_guidance',
+    'Contracts & payments' => 'contracts_payments',
+    'Profile & portfolio' => 'profile_portfolio',
+    'Platform support' => 'platform_support',
+    _ => 'other',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -95,10 +153,17 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                     ),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () => setState(() {
-                      admin = !admin;
-                      filter = null;
-                    }),
+                    onPressed: () {
+                      setState(() {
+                        admin = !admin;
+                        filter = null;
+                      });
+                      if (admin) {
+                        _loadAdmin();
+                      } else {
+                        _loadMine();
+                      }
+                    },
                     icon: Icon(
                       admin
                           ? Icons.person_outline
@@ -142,13 +207,19 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                   ],
                 ),
               const SizedBox(height: 14),
-              ...items
-                  .where(
-                    (i) => !admin || filter == null || i.answered == filter,
-                  )
-                  .toList()
-                  .reversed
-                  .map(_card),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.all(28),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else
+                for (final item in items
+                    .where(
+                      (i) => !admin || filter == null || i.answered == filter,
+                    )
+                    .toList()
+                    .reversed)
+                  _card(item),
             ],
           ),
         ),
@@ -348,14 +419,27 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: FilledButton.icon(
-                          onPressed: () {
-                            if (response.text.trim().isEmpty) {
-                              return;
+                          onPressed: () async {
+                            final text = response.text.trim();
+                            if (text.isEmpty) return;
+                            final messenger = ScaffoldMessenger.of(context);
+                            try {
+                              final data = await ApiClient.instance
+                                  .answerConsultation(item.id, text);
+                              setState(() {
+                                item.response =
+                                    data['response'] as String? ?? text;
+                                item.responded =
+                                    DateTime.tryParse(
+                                      data['respondedAt'] as String? ?? '',
+                                    ) ??
+                                    DateTime.now();
+                              });
+                            } on ApiException catch (error) {
+                              messenger.showSnackBar(
+                                SnackBar(content: AppText(error.message)),
+                              );
                             }
-                            setState(() {
-                              item.response = response.text.trim();
-                              item.responded = DateTime.now();
-                            });
                           },
                           icon: const Icon(Icons.send),
                           label: const AppText('Submit response'),
@@ -414,7 +498,20 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
       context: context,
       builder: (_) => const _NewDialog(),
     );
-    if (result != null) setState(() => items.add(result));
+    if (result == null) return;
+    try {
+      await ApiClient.instance.createConsultation(
+        category: _serverCategory(result.category),
+        subject: result.subject,
+        question: result.question,
+      );
+      await _loadMine();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: AppText(error.message)),
+      );
+    }
   }
 
   String _date(DateTime d) =>

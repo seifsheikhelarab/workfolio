@@ -225,6 +225,30 @@ class ApiClient {
     await _request('POST', '/api/v1/messages/conversations/$id/read');
   }
 
+  Future<Map<String, dynamic>> consultations() =>
+      _request('GET', '/api/v1/consultations');
+
+  Future<Map<String, dynamic>> createConsultation({
+    required String category,
+    required String subject,
+    required String question,
+  }) => _request('POST', '/api/v1/consultations', body: {
+    'category': category,
+    'subject': subject,
+    'question': question,
+  });
+
+  Future<Map<String, dynamic>> adminConsultations({String? status}) {
+    final suffix = status == null ? '' : '?status=$status';
+    return _request('GET', '/api/v1/admin/consultations$suffix');
+  }
+
+  Future<Map<String, dynamic>> answerConsultation(
+    String id,
+    String response,
+  ) => _request('PATCH', '/api/v1/admin/consultations/$id', body: {
+    'response': response,
+  });
   Future<Map<String, dynamic>> freelancers({String? specialty, String? q}) {
     final query = <String, String>{
       if (specialty != null) 'specialty': specialty,
