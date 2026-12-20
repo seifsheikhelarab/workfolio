@@ -348,32 +348,18 @@ class HelpCenterScreen extends StatelessWidget {
         _faq(
           context,
           context.l10n.faqEditProfileQ,
-          arabic
-              ? 'افتحي Settings ثم Account ثم Personal information، وعدّلي البيانات واضغطي حفظ.'
-              : 'Open Settings → Account → Personal information, edit your details, then tap Save.',
+          context.l10n.faqEditProfileA,
         ),
+        _faq(context, context.l10n.faqFontSizeQ, context.l10n.faqFontSizeA),
         _faq(
           context,
-          context.l10n.faqFontSizeQ,
-          arabic
-              ? 'من Preferences اختاري Font size وحددي الحجم المناسب.'
-              : 'Open Preferences → Font size and choose your preferred size.',
-        ),
-        _faq(
-          context,
-          arabic
-              ? 'هل يمكنني إيقاف الإشعارات؟'
-              : 'Can I turn off notifications?',
-          arabic
-              ? 'يمكنك التحكم في إشعارات الهاتف والبريد من قسم Notifications.'
-              : 'Use the switches in Notifications to control push and email updates.',
+          context.l10n.faqNotificationsQ,
+          context.l10n.faqNotificationsA,
         ),
         _faq(
           context,
           context.l10n.faqDeleteAccountQ,
-          arabic
-              ? 'تأكيد الحذف موجود، لكن الحذف النهائي يحتاج ربط Backend.'
-              : 'The confirmation flow is present, but permanent deletion requires a backend connection.',
+          context.l10n.faqDeleteAccountA,
         ),
       ],
     ),
@@ -421,9 +407,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppText(
-          widget.arabic
-              ? 'ساعدينا في تحسين Workfolio'
-              : 'Help us improve Workfolio',
+          context.l10n.improveWorkfolio,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
