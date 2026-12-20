@@ -342,6 +342,7 @@ class _JobsPageState extends State<JobsPage> {
                         ),
                         IconButton(
                           key: const ValueKey('details-save'),
+                          tooltip: saved ? 'Remove from saved' : 'Save',
                           onPressed: () async {
                             await _toggleSave(
                               item,
@@ -639,6 +640,9 @@ class _JobsPageState extends State<JobsPage> {
                       ),
                     ),
                     IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),
@@ -1296,6 +1300,7 @@ class _SavedOpportunitiesSheetState extends State<_SavedOpportunitiesSheet> {
                   ),
                 ),
                 IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close),
                 ),
@@ -1495,6 +1500,7 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
                   ),
                 ),
                 IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close),
                 ),

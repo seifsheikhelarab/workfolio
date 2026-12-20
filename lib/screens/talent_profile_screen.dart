@@ -280,7 +280,10 @@ class _TalentProfileState extends State<TalentProfile> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Avatar(initials: initials.isEmpty ? 'WF' : initials, size: 82),
+                      Avatar(
+                        initials: initials.isEmpty ? 'WF' : initials,
+                        size: 82,
+                      ),
                       const SizedBox(width: 18),
                       Expanded(
                         child: Column(
@@ -358,8 +361,7 @@ class _TalentProfileState extends State<TalentProfile> {
                         fontWeight: FontWeight.bold,
                         fontFamily: displayFont,
                         fontFamilyFallback: const ['Roboto', 'Arial'],
-                        color:
-                            (Theme.of(context).brightness == Brightness.dark
+                        color: (Theme.of(context).brightness == Brightness.dark
                             ? canvas
                             : navy),
                       ),
@@ -372,8 +374,7 @@ class _TalentProfileState extends State<TalentProfile> {
                       bio.isEmpty ? 'No bio yet.' : bio,
                       style: TextStyle(
                         height: 1.55,
-                        color:
-                            (Theme.of(context).brightness == Brightness.dark
+                        color: (Theme.of(context).brightness == Brightness.dark
                             ? canvas
                             : ink),
                       ),
@@ -391,8 +392,7 @@ class _TalentProfileState extends State<TalentProfile> {
                           fontFamily: displayFont,
                           fontFamilyFallback: const ['Roboto', 'Arial'],
                           color:
-                              (Theme.of(context).brightness ==
-                                  Brightness.dark
+                              (Theme.of(context).brightness == Brightness.dark
                               ? canvas
                               : navy),
                         ),
@@ -478,8 +478,7 @@ class _TalentProfileState extends State<TalentProfile> {
                       fontWeight: FontWeight.bold,
                       fontFamily: displayFont,
                       fontFamilyFallback: const ['Roboto', 'Arial'],
-                      color:
-                          (Theme.of(context).brightness == Brightness.dark
+                      color: (Theme.of(context).brightness == Brightness.dark
                           ? canvas
                           : navy),
                     ),
@@ -515,8 +514,7 @@ class _TalentProfileState extends State<TalentProfile> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                if ((entry['description'] as String? ??
-                                        '')
+                                if ((entry['description'] as String? ?? '')
                                     .isNotEmpty)
                                   AppText(
                                     entry['description'] as String,

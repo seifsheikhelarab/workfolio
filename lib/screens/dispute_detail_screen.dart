@@ -158,10 +158,7 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                       style: const TextStyle(fontSize: 18),
                     ),
                     const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _load,
-                      child: const AppText('Retry'),
-                    ),
+                    TextButton(onPressed: _load, child: const AppText('Retry')),
                   ],
                 ),
               )
@@ -237,7 +234,8 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                           const AppText('No evidence attached yet.'),
                         ],
                         for (final evidence
-                            in (dispute['evidence'] as List<dynamic>? ?? const [])
+                            in (dispute['evidence'] as List<dynamic>? ??
+                                    const [])
                                 .cast<Map<String, dynamic>>()) ...[
                           const Divider(height: 26),
                           AppText(
@@ -255,9 +253,8 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                             Align(
                               alignment: AlignmentDirectional.centerStart,
                               child: TextButton.icon(
-                                onPressed: () => _copy(
-                                  evidence['downloadUrl'] as String,
-                                ),
+                                onPressed: () =>
+                                    _copy(evidence['downloadUrl'] as String),
                                 icon: const Icon(Icons.link, size: 18),
                                 label: const AppText('Copy download link'),
                               ),

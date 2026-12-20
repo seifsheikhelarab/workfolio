@@ -121,130 +121,132 @@ class _FeedPageState extends State<FeedPage> {
                 box.maxWidth < 900 &&
                 !(widget.foldableOpen && box.maxWidth >= 600);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(
-                _todayLabel(),
-                style: TextStyle(
-                  color: (Theme.of(context).brightness == Brightness.dark
-                      ? orange
-                      : Colors.black45),
-                  fontSize: 13,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText(
+                  _todayLabel(),
+                  style: TextStyle(
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? orange
+                        : Colors.black45),
+                    fontSize: 13,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 7),
-              AppText(
-                _greeting(),
-                style: TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: displayFont,
-                  fontFamilyFallback: const ['Roboto', 'Arial'],
-                  color: (Theme.of(context).brightness == Brightness.dark
-                      ? canvas
-                      : navy),
+                const SizedBox(height: 7),
+                AppText(
+                  _greeting(),
+                  style: TextStyle(
+                    fontSize: 29,
+                    fontWeight: FontWeight.w800,
+                    fontFamily: displayFont,
+                    fontFamilyFallback: const ['Roboto', 'Arial'],
+                    color: (Theme.of(context).brightness == Brightness.dark
+                        ? canvas
+                        : navy),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 22),
-              TextField(
-                controller: _feedSearch,
-                onChanged: _onSearchChanged,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  labelText: 'Search the feed',
-                  border: OutlineInputBorder(),
-                  isDense: true,
+                const SizedBox(height: 22),
+                TextField(
+                  controller: _feedSearch,
+                  onChanged: _onSearchChanged,
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    labelText: 'Search the feed',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: AppText('Explore')),
-                  ButtonSegment(value: true, label: AppText('Following')),
-                ],
-                selected: {followingOnly},
-                onSelectionChanged: (values) {
-                  setState(() => followingOnly = values.first);
-                  _loadFeed();
-                },
-              ),
-              const SizedBox(height: 16),
-              Flex(
-                direction: narrow ? Axis.vertical : Axis.horizontal,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExpandedIf(
-                    narrow: narrow,
-                    child: Column(
-                      children: [
-                        Composer(
-                          onCreatePost: createPost,
-                          onImageTap: showImageMessage,
-                          canPost: _canPost,
-                        ),
-                        const SizedBox(height: 16),
-                        AnimatedBuilder(
-                          animation: FeedStore.instance,
-                          builder: (context, _) {
-                            final store = FeedStore.instance;
-                            final posts = store.posts;
-                            if (store.loading && posts.isEmpty) {
-                              return const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 30),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            }
-                            if (store.error != null && store.posts.isEmpty) {
-                              return CardBox(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 20,
+                const SizedBox(height: 16),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: AppText('Explore')),
+                    ButtonSegment(value: true, label: AppText('Following')),
+                  ],
+                  selected: {followingOnly},
+                  onSelectionChanged: (values) {
+                    setState(() => followingOnly = values.first);
+                    _loadFeed();
+                  },
+                ),
+                const SizedBox(height: 16),
+                Flex(
+                  direction: narrow ? Axis.vertical : Axis.horizontal,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ExpandedIf(
+                      narrow: narrow,
+                      child: Column(
+                        children: [
+                          Composer(
+                            onCreatePost: createPost,
+                            onImageTap: showImageMessage,
+                            canPost: _canPost,
+                          ),
+                          const SizedBox(height: 16),
+                          AnimatedBuilder(
+                            animation: FeedStore.instance,
+                            builder: (context, _) {
+                              final store = FeedStore.instance;
+                              final posts = store.posts;
+                              if (store.loading && posts.isEmpty) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 30),
+                                  child: Center(
+                                    child: CircularProgressIndicator(),
                                   ),
-                                  child: Center(child: AppText(store.error!)),
-                                ),
-                              );
-                            }
-                            return Column(
-                              children: [
-                                if (followingOnly && posts.isEmpty)
-                                  const CardBox(
-                                    child: Padding(
-                                      padding: EdgeInsets.all(20),
-                                      child: AppText(
-                                        'No posts from followed accounts yet. Explore and follow people to see their updates here.',
+                                );
+                              }
+                              if (store.error != null && store.posts.isEmpty) {
+                                return CardBox(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 20,
+                                    ),
+                                    child: Center(child: AppText(store.error!)),
+                                  ),
+                                );
+                              }
+                              return Column(
+                                children: [
+                                  if (followingOnly && posts.isEmpty)
+                                    const CardBox(
+                                      child: Padding(
+                                        padding: EdgeInsets.all(20),
+                                        child: AppText(
+                                          'No posts from followed accounts yet. Explore and follow people to see their updates here.',
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                for (final post in posts)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 16),
-                                    child: post.kind == 'project'
-                                        ? ServerProjectPost(
-                                            post: post,
-                                            onHire: widget.onHire,
-                                            onMessage: showMessage,
-                                          )
-                                        : ServerPostCard(
-                                            post: post,
-                                            onMessage: showMessage,
-                                          ),
-                                  ),
-                                if (store.nextCursor != null)
-                                  TextButton(
-                                    onPressed: () =>
-                                        _loadFeed(refresh: false),
-                                    child: const AppText('Load more'),
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
+                                  for (final post in posts)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        bottom: 16,
+                                      ),
+                                      child: post.kind == 'project'
+                                          ? ServerProjectPost(
+                                              post: post,
+                                              onHire: widget.onHire,
+                                              onMessage: showMessage,
+                                            )
+                                          : ServerPostCard(
+                                              post: post,
+                                              onMessage: showMessage,
+                                            ),
+                                    ),
+                                  if (store.nextCursor != null)
+                                    TextButton(
+                                      onPressed: () =>
+                                          _loadFeed(refresh: false),
+                                      child: const AppText('Load more'),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                     if (!narrow) const SizedBox(width: 20),
                     if (!followingOnly)
                       SizedBox(

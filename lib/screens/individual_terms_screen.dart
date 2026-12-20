@@ -105,9 +105,11 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                             if (ApiClient.instance.isAuthenticated) {
                               try {
                                 await AccountStore.instance.acceptConsents(
-                                  AccountStore.instance.consentsForDocumentTypes(
-                                    const ['individual_terms', 'privacy_policy'],
-                                  ),
+                                  AccountStore.instance
+                                      .consentsForDocumentTypes(const [
+                                        'individual_terms',
+                                        'privacy_policy',
+                                      ]),
                                 );
                               } catch (_) {
                                 // Keep the local acceptance when offline.

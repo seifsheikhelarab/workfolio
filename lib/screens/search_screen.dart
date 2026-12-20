@@ -227,6 +227,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
         onTap: () => widget.onProfile(person['id'] as String? ?? ''),
         trailing: IconButton(
+          tooltip: 'View profile',
           onPressed: () => widget.onProfile(person['id'] as String? ?? ''),
           icon: const Icon(Icons.chevron_right),
         ),

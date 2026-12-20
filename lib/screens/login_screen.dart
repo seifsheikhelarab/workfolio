@@ -41,6 +41,7 @@ class _LoginScreenState extends State<LoginScreen>
   bool _hidePassword = true;
   bool _rememberMe = true;
   bool _passwordRejected = false;
+  bool _reduceMotion = false;
   late final AnimationController _shapeMotion = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 10200),
@@ -55,6 +56,22 @@ class _LoginScreenState extends State<LoginScreen>
     super.initState();
     _emailFocus.addListener(_refreshFaces);
     _passwordFocus.addListener(_refreshFaces);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion == _reduceMotion) return;
+    _reduceMotion = reduceMotion;
+    if (reduceMotion) {
+      _shapeMotion.stop();
+      _shapeMotion.value = 0;
+      _danceMotion.stop();
+      _danceMotion.value = 0;
+    } else if (!_shapeMotion.isAnimating && _shapeMotion.value == 0) {
+      _shapeMotion.forward();
+    }
   }
 
   @override
@@ -537,6 +554,10 @@ class _LoginScreenState extends State<LoginScreen>
                   Icons.lock_outline_rounded,
                 ).copyWith(
                   suffixIcon: IconButton(
+                    tooltip: appString(
+                      context,
+                      _hidePassword ? 'Show password' : 'Hide password',
+                    ),
                     onPressed: () =>
                         setState(() => _hidePassword = !_hidePassword),
                     icon: Icon(
@@ -757,7 +778,7 @@ class _LoginScreenState extends State<LoginScreen>
   );
 
   void _startDance() {
-    if (!mounted || _danceMotion.isAnimating) return;
+    if (!mounted || _reduceMotion || _danceMotion.isAnimating) return;
     _danceMotion.repeat();
     _danceAudio.play();
   }
@@ -1002,9 +1023,9 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  void _message(String text) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: AppText(text)));
+  void _message(String text) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: AppText(text)));
 }
 
 class _SmilePainter extends CustomPainter {

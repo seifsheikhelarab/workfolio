@@ -341,8 +341,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                     withData: true,
                                     type: FileType.any,
                                   );
-                              if (result == null || !dialogContext.mounted)
+                              if (result == null || !dialogContext.mounted) {
                                 return;
+                              }
                               final file = result.files.single;
                               refreshDialog(() {
                                 if (file.size > 2 * 1024 * 1024 ||
@@ -358,11 +359,12 @@ class _ProfilePageState extends State<ProfilePage> {
                               });
                             }
                           } catch (_) {
-                            if (dialogContext.mounted)
+                            if (dialogContext.mounted) {
                               refreshDialog(
                                 () => attachmentError =
                                     'Could not open the media picker. Try again.',
                               );
+                            }
                           }
                         },
                         icon: Icon(
@@ -1337,7 +1339,7 @@ Shared from Workfolio.
                               : entry.fileName != null,
                         )
                         .toList();
-                    if (added.isEmpty)
+                    if (added.isEmpty) {
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         child: AppText(
@@ -1346,6 +1348,7 @@ Shared from Workfolio.
                               : 'No files uploaded yet.',
                         ),
                       );
+                    }
 
                     return Padding(
                       padding: const EdgeInsets.only(top: 12),

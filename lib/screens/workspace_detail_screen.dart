@@ -128,10 +128,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
     );
   }
 
-  Future<void> _download(
-    Map<String, dynamic> deliverable,
-    String key,
-  ) async {
+  Future<void> _download(Map<String, dynamic> deliverable, String key) async {
     try {
       final data = await ApiClient.instance.deliverableDownload(
         widget.workspaceId,
@@ -216,10 +213,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         keys.add(
           await ApiClient.instance.uploadBytes(
             area: 'deliverable',
-            contentType: contentTypeForDocument(
-              artifact.name,
-              artifact.bytes,
-            ),
+            contentType: contentTypeForDocument(artifact.name, artifact.bytes),
             bytes: artifact.bytes,
           ),
         );
@@ -233,9 +227,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
   }
 
   Future<void> _requestExtension() async {
-    final current = DateTime.tryParse(
-      _workspace?['deadline'] as String? ?? '',
-    );
+    final current = DateTime.tryParse(_workspace?['deadline'] as String? ?? '');
     final initial = (current ?? DateTime.now()).add(const Duration(days: 7));
     final date = await showDatePicker(
       context: context,
@@ -337,9 +329,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
       await Navigator.push<void>(
         context,
         MaterialPageRoute(
-          builder: (_) => DisputeDetailPage(
-            disputeId: dispute['id'] as String,
-          ),
+          builder: (_) => DisputeDetailPage(disputeId: dispute['id'] as String),
         ),
       );
       if (mounted) await _load();
@@ -377,10 +367,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                       style: const TextStyle(fontSize: 18),
                     ),
                     const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _load,
-                      child: const AppText('Retry'),
-                    ),
+                    TextButton(onPressed: _load, child: const AppText('Retry')),
                   ],
                 ),
               )
@@ -436,7 +423,9 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
           const SizedBox(height: 8),
           Chip(
             avatar: const Icon(Icons.person_outline, size: 18),
-            label: AppText('You are the ${_role.isEmpty ? 'participant' : _role}'),
+            label: AppText(
+              'You are the ${_role.isEmpty ? 'participant' : _role}',
+            ),
           ),
           if (_workStatus == 'disputed')
             const AppText(
@@ -511,8 +500,9 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                 style: const TextStyle(color: orange),
               ),
             const SizedBox(height: 6),
-            for (final key in (deliverable['fileKeys'] as List<dynamic>? ?? const [])
-                .cast<String>())
+            for (final key
+                in (deliverable['fileKeys'] as List<dynamic>? ?? const [])
+                    .cast<String>())
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
@@ -533,9 +523,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                     child: const AppText('Approve'),
                   ),
                   OutlinedButton(
-                    key: ValueKey(
-                      'deliverable-revision-${deliverable['id']}',
-                    ),
+                    key: ValueKey('deliverable-revision-${deliverable['id']}'),
                     onPressed: _busy
                         ? null
                         : () => _requestRevision(deliverable),

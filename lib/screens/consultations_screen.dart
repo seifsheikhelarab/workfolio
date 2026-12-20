@@ -101,8 +101,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
     category: _displayCategory(json['category'] as String? ?? 'other'),
     question: json['question'] as String? ?? '',
     submitted:
-        DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-        DateTime.now(),
+        DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
     attachment: json['attachmentKey'] as String?,
     response: json['response'] as String?,
     responded: DateTime.tryParse(json['respondedAt'] as String? ?? ''),
@@ -246,12 +245,14 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else
-                for (final item in items
-                    .where(
-                      (i) => !admin || filter == null || i.answered == filter,
-                    )
-                    .toList()
-                    .reversed)
+                for (final item
+                    in items
+                        .where(
+                          (i) =>
+                              !admin || filter == null || i.answered == filter,
+                        )
+                        .toList()
+                        .reversed)
                   _card(item),
             ],
           ),
@@ -475,7 +476,9 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                             } catch (_) {
                               messenger.showSnackBar(
                                 const SnackBar(
-                                  content: AppText('Could not reach the server.'),
+                                  content: AppText(
+                                    'Could not reach the server.',
+                                  ),
                                 ),
                               );
                             }
@@ -547,9 +550,9 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
       await _loadMine();
     } on ApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: AppText(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(error.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

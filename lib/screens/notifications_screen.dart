@@ -211,8 +211,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                                   ),
                                 ),
                                 TextSpan(
-                                  text:
-                                      ' ${appString(context, item.message)}',
+                                  text: ' ${appString(context, item.message)}',
                                 ),
                               ],
                             ),

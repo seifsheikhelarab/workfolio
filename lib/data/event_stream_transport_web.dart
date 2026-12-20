@@ -15,7 +15,7 @@ Stream<List<int>> openEventStream(
   Future<void> pump() async {
     try {
       final requestHeaders = web.Headers();
-      headers.forEach(requestHeaders.set);
+      headers.forEach((key, value) => requestHeaders.set(key, value));
       final response = await web.window
           .fetch(
             uri.toString().toJS,

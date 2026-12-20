@@ -71,12 +71,7 @@ class AccountRolePolicy {
       Section.workspace,
     };
     if (isAdmin) {
-      return {
-        ...base,
-        Section.hiring,
-        Section.business,
-        Section.admin,
-      };
+      return {...base, Section.hiring, Section.business, Section.admin};
     }
     final sections = {...base};
     if (role == AccountRole.company || role == AccountRole.hirer) {

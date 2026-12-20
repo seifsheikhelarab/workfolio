@@ -31,42 +31,48 @@ void main() {
     FeedStore.instance.realtimeRevision.value = 0;
   });
 
-  test('SSE frames parse connected, notification, message and ping across chunks', () async {
-    final frames = [
-      'event: connected\n',
-      'data: {"userId":"user-1"}\n\n',
-      'event: notification\n',
-      'id: 2026-12-20T00:00:00.000Z\n',
-      'data: {"id":"n1","kind":"like","message":"Liked your post",',
-      '"targetType":"post","targetId":"post-1","readAt":null,',
-      '"createdAt":"2026-12-20T00:00:00.000Z","actor":{"id":"u2","name":"Sara"}}\n\n',
-      'event: message\n',
-      'data: {"id":"m1","conversationId":"c1","senderId":"u2",',
-      '"body":"Hello","createdAt":"2026-12-20T00:00:01.000Z","senderName":"Sara"}\n\n',
-      'event: ping\n\n',
-    ];
-    final bytes = utf8.encode(frames.join());
-    // Feed the parser arbitrary chunk boundaries, including split frames.
-    final chunks = [
-      for (var start = 0; start < bytes.length; start += 17)
-        bytes.sublist(start, start + 17 > bytes.length ? bytes.length : start + 17),
-    ];
-    final events = await parseEventStream(
-      Stream<List<int>>.fromIterable(chunks),
-    ).toList();
+  test(
+    'SSE frames parse connected, notification, message and ping across chunks',
+    () async {
+      final frames = [
+        'event: connected\n',
+        'data: {"userId":"user-1"}\n\n',
+        'event: notification\n',
+        'id: 2026-12-20T00:00:00.000Z\n',
+        'data: {"id":"n1","kind":"like","message":"Liked your post",',
+        '"targetType":"post","targetId":"post-1","readAt":null,',
+        '"createdAt":"2026-12-20T00:00:00.000Z","actor":{"id":"u2","name":"Sara"}}\n\n',
+        'event: message\n',
+        'data: {"id":"m1","conversationId":"c1","senderId":"u2",',
+        '"body":"Hello","createdAt":"2026-12-20T00:00:01.000Z","senderName":"Sara"}\n\n',
+        'event: ping\n\n',
+      ];
+      final bytes = utf8.encode(frames.join());
+      // Feed the parser arbitrary chunk boundaries, including split frames.
+      final chunks = [
+        for (var start = 0; start < bytes.length; start += 17)
+          bytes.sublist(
+            start,
+            start + 17 > bytes.length ? bytes.length : start + 17,
+          ),
+      ];
+      final events = await parseEventStream(
+        Stream<List<int>>.fromIterable(chunks),
+      ).toList();
 
-    expect(events.map((event) => event.event), [
-      'connected',
-      'notification',
-      'message',
-      'ping',
-    ]);
-    expect(events[0].data['userId'], 'user-1');
-    expect(events[1].id, '2026-12-20T00:00:00.000Z');
-    expect(events[1].data['actor']['name'], 'Sara');
-    expect(events[2].data['conversationId'], 'c1');
-    expect(events[3].data, isEmpty);
-  });
+      expect(events.map((event) => event.event), [
+        'connected',
+        'notification',
+        'message',
+        'ping',
+      ]);
+      expect(events[0].data['userId'], 'user-1');
+      expect(events[1].id, '2026-12-20T00:00:00.000Z');
+      expect(events[1].data['actor']['name'], 'Sara');
+      expect(events[2].data['conversationId'], 'c1');
+      expect(events[3].data, isEmpty);
+    },
+  );
 
   testWidgets('realtime routes events into notifications, messages and feed stores', (
     tester,
@@ -93,14 +99,19 @@ void main() {
     expect(RealtimeService.instance.connected.value, isTrue);
     expect(ActivityStore.instance.unreadCount.value, 1);
     expect(ActivityStore.instance.notifications.value.single.id, 'n1');
-    expect(MessageInboxStore.instance.lastMessage.value?['conversationId'], 'c1');
+    expect(
+      MessageInboxStore.instance.lastMessage.value?['conversationId'],
+      'c1',
+    );
     expect(FeedStore.instance.realtimeRevision.value, 1);
 
     RealtimeService.instance.stop();
     await controller.close();
   });
 
-  testWidgets('realtime reconnects with backoff and stops cleanly', (tester) async {
+  testWidgets('realtime reconnects with backoff and stops cleanly', (
+    tester,
+  ) async {
     var opens = 0;
     RealtimeService.instance.start(
       opener: () {
@@ -197,20 +208,20 @@ void main() {
       );
 
       final first = await ApiClient.instance.conversationMessages('c1');
-      expect(
-        (first['items'] as List).map((item) => item['body']),
-        ['Message 4', 'Message 5'],
-      );
+      expect((first['items'] as List).map((item) => item['body']), [
+        'Message 4',
+        'Message 5',
+      ]);
       expect(first['nextCursor'], isNotNull);
 
       final older = await ApiClient.instance.conversationMessages(
         'c1',
         cursor: first['nextCursor'] as String,
       );
-      expect(
-        (older['items'] as List).map((item) => item['body']),
-        ['Message 2', 'Message 3'],
-      );
+      expect((older['items'] as List).map((item) => item['body']), [
+        'Message 2',
+        'Message 3',
+      ]);
     });
   });
 
@@ -277,7 +288,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('thread loads earlier messages with the cursor', (tester) async {
+    testWidgets('thread loads earlier messages with the cursor', (
+      tester,
+    ) async {
       installMockApi(
         conversations: [conversationFixture(id: 'c1', name: 'Sara Mohamed')],
         conversationMessages: [
@@ -300,60 +313,61 @@ void main() {
       expect(find.text('Message 3'), findsOneWidget);
     });
 
-    testWidgets('server 422 shows a blocked state and the local preview is not the authority', (
-      tester,
-    ) async {
-      final requests = <http.Request>[];
-      installMockApi(
-        requests: requests,
-        conversations: [conversationFixture(id: 'c1', name: 'Sara Mohamed')],
-        handler: (request) {
-          if (request.method == 'POST' &&
-              request.url.path.endsWith('/messages')) {
-            return Future.value(
-              http.Response(
-                jsonEncode({
-                  'error': {
-                    'code': 'unsafe_content',
-                    'message':
-                        'Message blocked: remove contact details or off-platform payment information.',
-                  },
-                }),
-                422,
-                headers: {'content-type': 'application/json'},
-              ),
-            );
-          }
-          return null;
-        },
-      );
-      await pumpMessages(tester);
-      await tester.tap(find.text('Sara Mohamed').first);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'server 422 shows a blocked state and the local preview is not the authority',
+      (tester) async {
+        final requests = <http.Request>[];
+        installMockApi(
+          requests: requests,
+          conversations: [conversationFixture(id: 'c1', name: 'Sara Mohamed')],
+          handler: (request) {
+            if (request.method == 'POST' &&
+                request.url.path.endsWith('/messages')) {
+              return Future.value(
+                http.Response(
+                  jsonEncode({
+                    'error': {
+                      'code': 'unsafe_content',
+                      'message':
+                          'Message blocked: remove contact details or off-platform payment information.',
+                    },
+                  }),
+                  422,
+                  headers: {'content-type': 'application/json'},
+                ),
+              );
+            }
+            return null;
+          },
+        );
+        await pumpMessages(tester);
+        await tester.tap(find.text('Sara Mohamed').first);
+        await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byType(TextField).last,
-        'Contact sample@example.com',
-      );
-      await tester.tap(find.byTooltip('Send message'));
-      await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField).last,
+          'Contact sample@example.com',
+        );
+        await tester.tap(find.byTooltip('Send message'));
+        await tester.pumpAndSettle();
 
-      expect(find.textContaining('Message blocked.'), findsOneWidget);
-      expect(find.textContaining('External contact'), findsOneWidget);
-      expect(
-        find.widgetWithText(Bubble, 'Contact sample@example.com'),
-        findsNothing,
-      );
-      expect(find.text('Contact sample@example.com'), findsOneWidget);
-      expect(
-        requests.any(
-          (request) =>
-              request.method == 'POST' &&
-              request.url.path.endsWith('/messages'),
-        ),
-        isTrue,
-      );
-    });
+        expect(find.textContaining('Message blocked.'), findsOneWidget);
+        expect(find.textContaining('External contact'), findsOneWidget);
+        expect(
+          find.widgetWithText(Bubble, 'Contact sample@example.com'),
+          findsNothing,
+        );
+        expect(find.text('Contact sample@example.com'), findsOneWidget);
+        expect(
+          requests.any(
+            (request) =>
+                request.method == 'POST' &&
+                request.url.path.endsWith('/messages'),
+          ),
+          isTrue,
+        );
+      },
+    );
 
     testWidgets('realtime message appends to the open thread', (tester) async {
       installMockApi(
@@ -376,7 +390,9 @@ void main() {
       expect(find.widgetWithText(Bubble, 'Live hello'), findsOneWidget);
     });
 
-    testWidgets('report dialog submits the reason to the server', (tester) async {
+    testWidgets('report dialog submits the reason to the server', (
+      tester,
+    ) async {
       final requests = <http.Request>[];
       installMockApi(
         requests: requests,
@@ -402,35 +418,36 @@ void main() {
       expect(jsonDecode(report.body), {'reason': 'Harassment'});
     });
 
-    testWidgets('new conversation picker searches people and creates the chat', (
-      tester,
-    ) async {
-      final requests = <http.Request>[];
-      installMockApi(
-        requests: requests,
-        search: searchFixture(
-          professionals: [
-            professionalFixture(id: 'user-sara', name: 'Sara Mohamed'),
-          ],
-        ),
-      );
-      await pumpMessages(tester);
+    testWidgets(
+      'new conversation picker searches people and creates the chat',
+      (tester) async {
+        final requests = <http.Request>[];
+        installMockApi(
+          requests: requests,
+          search: searchFixture(
+            professionals: [
+              professionalFixture(id: 'user-sara', name: 'Sara Mohamed'),
+            ],
+          ),
+        );
+        await pumpMessages(tester);
 
-      await tester.tap(find.byTooltip('New conversation'));
-      await tester.pumpAndSettle();
-      expect(find.text('Sara Mohamed'), findsOneWidget);
+        await tester.tap(find.byTooltip('New conversation'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sara Mohamed'), findsOneWidget);
 
-      await tester.tap(find.text('Sara Mohamed'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Sara Mohamed'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Sara Mohamed'), findsWidgets);
-      final create = requests.singleWhere(
-        (request) =>
-            request.method == 'POST' &&
-            request.url.path == '/api/v1/messages/conversations',
-      );
-      expect(jsonDecode(create.body), {'userId': 'user-sara'});
-    });
+        expect(find.text('Sara Mohamed'), findsWidgets);
+        final create = requests.singleWhere(
+          (request) =>
+              request.method == 'POST' &&
+              request.url.path == '/api/v1/messages/conversations',
+        );
+        expect(jsonDecode(create.body), {'userId': 'user-sara'});
+      },
+    );
   });
 
   group('notifications UI', () {
@@ -511,7 +528,9 @@ void main() {
       PushTokenAdapter.instance = _FakePushTokenAdapter(
         const PushToken(token: 'token-b', platform: 'ios'),
       );
-      addTearDown(() => PushTokenAdapter.instance = const UnavailablePushTokenAdapter());
+      addTearDown(
+        () => PushTokenAdapter.instance = const UnavailablePushTokenAdapter(),
+      );
 
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: PushDevicesDialog())),
@@ -529,25 +548,28 @@ void main() {
     });
   });
 
-  test('messaging and notifications stay available for every authenticated role', () {
-    AccountRolePolicy policyFor(AccountRole role) => AccountRolePolicy(
-      role: role,
-      verified: true,
-      companyTermsAccepted: true,
-      individualTermsAccepted: true,
-      privacyPolicyAccepted: true,
-      companySubscriptionActive: false,
-      companyAccessStage: CompanyAccessStage.active,
-    );
-
-    for (final role in AccountRole.values) {
-      expect(
-        policyFor(role).allowedSections,
-        containsAll([Section.messages, Section.notifications]),
-        reason: '$role keeps messaging and notifications',
+  test(
+    'messaging and notifications stay available for every authenticated role',
+    () {
+      AccountRolePolicy policyFor(AccountRole role) => AccountRolePolicy(
+        role: role,
+        verified: true,
+        companyTermsAccepted: true,
+        individualTermsAccepted: true,
+        privacyPolicyAccepted: true,
+        companySubscriptionActive: false,
+        companyAccessStage: CompanyAccessStage.active,
       );
-    }
-  });
+
+      for (final role in AccountRole.values) {
+        expect(
+          policyFor(role).allowedSections,
+          containsAll([Section.messages, Section.notifications]),
+          reason: '$role keeps messaging and notifications',
+        );
+      }
+    },
+  );
 }
 
 class _FakePushTokenAdapter implements PushTokenAdapter {

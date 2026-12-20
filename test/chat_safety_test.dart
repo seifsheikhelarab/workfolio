@@ -48,9 +48,9 @@ void main() {
         handler: (request) {
           if (request.method == 'POST' &&
               request.url.path.endsWith('/messages') &&
-              (jsonDecode(request.body) as Map)['body']
-                  .toString()
-                  .contains('sample@example.com')) {
+              (jsonDecode(request.body) as Map)['body'].toString().contains(
+                'sample@example.com',
+              )) {
             return Future.value(
               http.Response(
                 jsonEncode({

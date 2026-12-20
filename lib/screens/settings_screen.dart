@@ -106,9 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _push(Widget page) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -299,7 +297,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               'Private messages, reports and safety alerts',
                               () => _open(
                                 const SettingsPopup(
-                                  title: 'Privacy Policy — Private Messages & Safety',
+                                  title:
+                                      'Privacy Policy — Private Messages & Safety',
                                   child: TermsSections(chatPrivacyTerms),
                                 ),
                               ),
@@ -553,7 +552,6 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (c) => SettingsPopup(
         title: title,
-        child: AppText(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
@@ -567,6 +565,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: AppText(confirm, style: const TextStyle(color: orange)),
           ),
         ],
+        child: AppText(message),
       ),
     );
   }
@@ -747,7 +746,8 @@ class _SettingsLabels {
     logout: 'Log out',
     logoutTitle: 'Log out?',
     logoutMessage: 'Are you sure you want to log out of Workfolio?',
-    logoutBackend: 'Authentication is not connected yet. Connect the logout action to your backend to end the real session.',
+    logoutBackend:
+        'Authentication is not connected yet. Connect the logout action to your backend to end the real session.',
     deleteAccount: 'Delete account',
   );
 }

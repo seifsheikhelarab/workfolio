@@ -82,8 +82,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       _fields['Company website']!.text =
           prefs.getString('company_website') ?? '';
       final savedCountry = prefs.getString('profile_phone_country');
-      if (savedCountry != null && phoneCountries.contains(savedCountry))
+      if (savedCountry != null && phoneCountries.contains(savedCountry)) {
         _country = savedCountry;
+      }
       final savedPhone = prefs.getString('profile_phone') ?? '';
       final prefix = callingCode(_country);
       _fields['Phone number']!.text = savedPhone.startsWith(prefix)
@@ -99,8 +100,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     try {
       if (widget.pickCompanyDocuments != null) {
         final files = await widget.pickCompanyDocuments!();
-        if (mounted && files.isNotEmpty)
+        if (mounted && files.isNotEmpty) {
           setState(() => _companyDocuments[category] = files);
+        }
         return;
       }
       final result = await FilePicker.platform.pickFiles(
@@ -113,17 +115,19 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       if (files.isEmpty) return;
       final bytes = files.first.bytes;
       if (bytes != null) _companyDocumentBytes[category] = bytes;
-      if (mounted)
+      if (mounted) {
         setState(
           () => _companyDocuments[category] = files
               .map((file) => file.name)
               .toList(),
         );
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: AppText('Could not open document picker.')),
         );
+      }
     }
   }
 
@@ -150,8 +154,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   Future<void> _save() async {
     if (_saving ||
         !_form.currentState!.validate() ||
-        (_type == 'Company' && !_hasCompanyDocuments))
+        (_type == 'Company' && !_hasCompanyDocuments)) {
       return;
+    }
     setState(() => _saving = true);
     try {
       final company = _type == 'Company';
@@ -195,9 +200,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             ? _value('Company industry')
             : _value('Professional title'),
         'location': _governorate ?? '',
-        'bio': company
-            ? _value('About the company')
-            : _value('Bio / About me'),
+        'bio': company ? _value('About the company') : _value('Bio / About me'),
         'phone': phone,
         'phoneCountry': _country,
         if (!company) 'skills': _skills.toList(),
@@ -228,9 +231,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         fullName: company ? _value('Legal company name') : widget.fullName,
         categories: company ? const [] : _skills.toList(),
         hirerOptions: 'Both',
-        businessName: _type == 'Company'
-            ? _value('Legal company name')
-            : '',
+        businessName: _type == 'Company' ? _value('Legal company name') : '',
         registrationNumber: _type == 'Company'
             ? _value('Company registration number')
             : '',
@@ -276,10 +277,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 {'website': 'Company website', 'url': _normalizedUrl(website)},
               ]
             : [];
-        await prefs.setString(
-          'profile_links_json',
-          jsonEncode(companyLinks),
-        );
+        await prefs.setString('profile_links_json', jsonEncode(companyLinks));
         await prefs.setString('profile_links', website);
         AccountStore.instance.profilePhotoBytes = _photo;
         for (final entry in _companyDocuments.entries) {
@@ -425,13 +423,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             validator: (value) {
               final digits = nationalPhoneNumber(_country, value ?? '');
               if (digits.length < 5 ||
-                  digits.length + callingCode(_country).length - 1 > 15)
+                  digits.length + callingCode(_country).length - 1 > 15) {
                 return 'Enter a valid phone number';
+              }
               if (_country.startsWith('Egypt|') &&
                   digits.length != 10 &&
                   digits.length != 8 &&
-                  digits.length != 9)
+                  digits.length != 9) {
                 return 'Enter a valid Egyptian phone number';
+              }
               return null;
             },
           ),
@@ -535,8 +535,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   options: professionalWebsites,
                   selected: link.website,
                 );
-                if (mounted && _links.contains(link) && selected != null)
+                if (mounted && _links.contains(link) && selected != null) {
                   setState(() => link.website = selected);
+                }
               }),
             ),
             if (_links.length > 1)
@@ -583,15 +584,17 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             border: const OutlineInputBorder(),
           ),
           validator: (value) {
-            if ((value ?? '').trim().isEmpty)
+            if ((value ?? '').trim().isEmpty) {
               return _links[i].website == null ? null : 'Enter URL';
+            }
             if (_links[i].website == null) return 'Select a website';
             final parsed = Uri.tryParse(_normalizedUrl(value!.trim()));
             if (parsed == null ||
                 !['http', 'https'].contains(parsed.scheme) ||
                 !parsed.host.contains('.') ||
-                parsed.host.contains(' '))
+                parsed.host.contains(' ')) {
               return 'Enter a valid URL';
+            }
             return null;
           },
         ),
@@ -664,7 +667,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                             await ApiClient.instance.sendVerificationEmail(
                               email: widget.email,
                             );
-                            if (mounted) {
+                            if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: AppText(
@@ -674,7 +677,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                               );
                             }
                           } catch (_) {
-                            if (mounted) {
+                            if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: AppText(
@@ -749,8 +752,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           options: egyptGovernorates,
                           selected: _governorate,
                         );
-                        if (mounted && selected != null)
+                        if (mounted && selected != null) {
                           setState(() => _governorate = selected);
+                        }
                       }, required: true),
                       if (_type == 'Company') ...[
                         _field('Legal company name', required: true),

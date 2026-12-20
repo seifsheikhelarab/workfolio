@@ -955,6 +955,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
+                    tooltip: 'Add role',
                     onPressed: _addCustomRole,
                     icon: const Icon(Icons.add),
                   ),

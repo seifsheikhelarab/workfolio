@@ -193,8 +193,7 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              if (account.companySubscriptionExpiresAt !=
-                                  null)
+                              if (account.companySubscriptionExpiresAt != null)
                                 AppText(
                                   'Current term ends ${MaterialLocalizations.of(context).formatMediumDate(account.companySubscriptionExpiresAt!)} · ${account.companySubscription.status}',
                                   style: const TextStyle(fontSize: 12),

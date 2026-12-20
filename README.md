@@ -1,16 +1,145 @@
-# Workfolio Flutter project
+# Workfolio Flutter app
 
-## Settings implementation
-- Account: profile details now sync with the backend; changing a password still needs the Better Auth change-password flow wired into the UI.
-- Notifications: the notifications list is server-backed. Push and email delivery still need a notification service.
-- Privacy: preferences are saved locally and synced to the backend; server-side visibility enforcement is still partial.
-- Preferences: language, dark mode, and font size are persisted with SharedPreferences. Arabic locale and RTL direction are enabled; the Settings screens are translated, while other app screens still need full app-wide localization.
-- Support: Help Center and About pages are available. Feedback is saved locally; sending it to the team is not wired yet.
-- Account actions: logout ends the real backend session. Permanent account deletion is not wired yet.
+Workfolio connects freelancers, hirers and companies. This repository is the
+Flutter client; the REST/SSE backend lives in `../workfolio-server`.
+
+## Platforms
+
+- `android/` - release target.
+- `web/` - static release target (hosted separately; the repo only produces
+  the files).
+
+There is no `ios/`, `macos/`, `linux/` or `windows/` runner checked in yet, so
+those targets are not release-ready even though the Dart code is portable.
 
 ## Run
-1. Open this folder in VS Code.
-2. Run `flutter pub get`.
-3. Run `flutter run`.
 
-The source references the `scale-variable` font family, but the font file was not included in the supplied source. Flutter uses the configured fallback.
+1. `flutter pub get`
+2. `flutter run`
+
+Useful build-time values:
+
+- `--dart-define=WORKFOLIO_API_URL=https://...` overrides the API base URL
+  (default: the deployed Workers URL in `lib/data/api_client.dart`).
+- `--dart-define=GOOGLE_CLIENT_ID=...` enables Google sign-in.
+
+## What is wired
+
+- **Account**: profile details sync with the backend. Password change is wired
+  to Better Auth (`/api/auth/change-password`), and permanent account deletion
+  calls `/api/v1/me/delete-account` (the password field is optional when the
+  account has one).
+- **Notifications**: the notifications list is server-backed. Push and email
+  delivery still need a notification service.
+- **Privacy**: preferences are saved locally and synced to the backend;
+  server-side visibility enforcement is still partial.
+- **Preferences**: language, dark mode and font size use SharedPreferences.
+  Arabic locale and RTL direction are enabled; the Settings screens are
+  translated, other screens are not fully localized yet.
+- **Support**: Help Center and About pages exist. Feedback is sent to
+  `/api/v1/feedback`; when the request fails it is saved on the device so it is
+  not lost.
+- **Account actions**: logout ends the real backend session.
+
+## Token storage
+
+The bearer token is persisted through `TokenStore`
+(`lib/data/token_store.dart`). `main()` installs `TokenStore.platform()`:
+
+- **Android, iOS and desktop**: `SecureTokenStore` using
+  `flutter_secure_storage` (Android Keystore-backed storage, iOS Keychain).
+- **Web**: `SharedPreferencesTokenStore` is the documented fallback. On web
+  that is `localStorage`, so any script running on the page can read the token.
+  Keep the CSP below strict and sessions short; move web sessions to an
+  httpOnly cookie when the backend supports it.
+
+Unit tests keep the SharedPreferences fallback and never touch the secure
+storage platform channel. Tokens are never printed or shown in errors.
+Existing installs that stored the token in SharedPreferences sign in once more
+after upgrading to secure storage.
+
+## Android release builds
+
+Application ID, namespace and Kotlin package are `dev.workfolio.app`; the app
+label is `Workfolio`; `android.permission.INTERNET` is declared in the main
+manifest so release builds can reach the API.
+
+Release signing is opt-in. Create an upload keystore (once):
+
+```powershell
+keytool -genkey -v -keystore upload-keystore.jks -keyalg RSA -keysize 2048 `
+  -validity 10000 -alias upload
+```
+
+Then add `android/key.properties`:
+
+```properties
+storePassword=<keystore password>
+keyPassword=<key password>
+keyAlias=upload
+storeFile=C:/path/to/upload-keystore.jks
+```
+
+`storeFile` is resolved relative to `android/app/` unless it is absolute. Use
+forward slashes (or escaped `\\`) because Java properties treats `\` as an
+escape character.
+`android/key.properties`, `*.jks` and `*.keystore` are git-ignored - never
+commit the keystore or its passwords.
+
+With `key.properties` present, `flutter build appbundle --release` signs with
+that key. Without it, release builds fall back to the debug key so
+`flutter run --release` still works; a debug-signed build must never be
+published.
+
+## Web hosting and CSP
+
+`web/index.html` and `web/manifest.json` carry the Workfolio name,
+description, theme color (`#0f357d`) and background color (`#f4f8fc`).
+
+The repository only produces static files, so security headers belong to the
+host. Recommended starting CSP (adjust `connect-src` if the API origin
+changes, and add Google origins when Google sign-in is enabled):
+
+```text
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self'; connect-src 'self' https://workfolio-server.seifsheikhelarab.workers.dev; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+```
+
+For Cloudflare Pages, that is a `_headers` file next to the built output:
+
+```text
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self'; connect-src 'self' https://workfolio-server.seifsheikhelarab.workers.dev; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+```
+
+`'wasm-unsafe-eval'` and `'unsafe-inline'` are required by the Flutter web
+runtime; tighten them again when the engine allows it.
+
+## Error reporting
+
+`ErrorReporter` (`lib/data/error_reporter.dart`) is the crash-reporting seam.
+`main()` routes `FlutterError.onError` and `PlatformDispatcher.instance.onError`
+through it. The default `ConsoleErrorReporter` prints structured details in
+debug and only the context and error type in release. Swap
+`ErrorReporter.instance` for a Sentry/Crashlytics adapter when one is added.
+
+## Tests and CI
+
+- `flutter test` - widget and API contract tests with `MockClient`.
+- `flutter analyze` - no errors, warnings or infos.
+- `dart format --set-exit-if-changed lib test`.
+
+`.github/workflows/ci.yml` runs formatting, analysis, tests and
+`flutter build web --release` on the stable Flutter channel. The Android build
+is not in CI yet because it needs the Android SDK and a signing key.
+
+## Known gaps
+
+- Web bearer tokens live in `localStorage` (see Token storage).
+- Crash reporting only reaches the console until a real reporter is plugged in.
+- Push/email notification delivery needs a service.
+- Server-side privacy visibility enforcement is partial.
+- Localization outside the Settings screens is incomplete.
+- The source references the `scale-variable` font family, but the font file is
+  not included; Flutter uses the configured fallback.
+- Android release signing must be configured with a real upload key before a
+  store release.

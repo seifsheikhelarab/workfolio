@@ -282,9 +282,7 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                               sponsoredLabel(item)!,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: item['sponsored'] == true
-                                    ? sky
-                                    : orange,
+                                color: item['sponsored'] == true ? sky : orange,
                               ),
                             ),
                           ),
@@ -461,6 +459,9 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
                     ),
                   ),
                   IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),

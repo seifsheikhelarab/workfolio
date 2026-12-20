@@ -130,11 +130,7 @@ class FeedStore extends ChangeNotifier {
     if (data['targetType'] == 'post') realtimeRevision.value++;
   }
 
-  Future<void> load({
-    bool refresh = false,
-    String? filter,
-    String? q,
-  }) async {
+  Future<void> load({bool refresh = false, String? filter, String? q}) async {
     final generation = ++_generation;
     loading = true;
     error = null;
@@ -173,7 +169,8 @@ class FeedStore extends ChangeNotifier {
 
   void _replace(String id, FeedPost Function(FeedPost post) update) {
     posts = [
-      for (final post in posts) if (post.id == id) update(post) else post,
+      for (final post in posts)
+        if (post.id == id) update(post) else post,
     ];
     notifyListeners();
   }

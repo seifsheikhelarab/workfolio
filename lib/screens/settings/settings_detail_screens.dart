@@ -58,8 +58,9 @@ class SettingsPopup extends StatelessWidget {
                   ),
                   IconButton(
                     key: const ValueKey('settings-popup-close'),
-                    tooltip: MaterialLocalizations.of(context)
-                        .closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -320,6 +321,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         labelText: appString(context, label),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         suffixIcon: IconButton(
+          tooltip: _obscure ? 'Show password' : 'Hide password',
           onPressed: () => setState(() => _obscure = !_obscure),
           icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
         ),
@@ -374,7 +376,9 @@ class HelpCenterScreen extends StatelessWidget {
         _faq(
           context,
           arabic ? 'هل حذف الحساب متاح؟' : 'Can I delete my account?',
-          arabic ? 'تأكيد الحذف موجود، لكن الحذف النهائي يحتاج ربط Backend.' : 'The confirmation flow is present, but permanent deletion requires a backend connection.',
+          arabic
+              ? 'تأكيد الحذف موجود، لكن الحذف النهائي يحتاج ربط Backend.'
+              : 'The confirmation flow is present, but permanent deletion requires a backend connection.',
         ),
       ],
     ),
@@ -474,56 +478,56 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
-          const SizedBox(height: 14),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: navy),
-            onPressed: () async {
-              if (_subject.text.trim().isEmpty || _body.text.trim().isEmpty) {
-                setState(
-                  () => _notice = widget.arabic
-                      ? 'Please enter a subject and message'
-                      : 'Please enter a subject and message',
-                );
-                return;
-              }
-              final type = switch (_type) {
-                'Bug report' => 'bug',
-                'Other' => 'other',
-                _ => 'suggestion',
-              };
-              try {
-                await ApiClient.instance.sendFeedback(
-                  type: type,
-                  subject: _subject.text.trim(),
-                  body: _body.text.trim(),
-                );
-                if (!mounted) return;
-                setState(
-                  () => _notice = widget.arabic
-                      ? 'تم إرسال الملاحظات. شكراً لك.'
-                      : 'Feedback sent. Thank you!',
-                );
-                _subject.clear();
-                _body.clear();
-              } catch (_) {
-                final prefs = await SharedPreferences.getInstance();
-                final previous =
-                    prefs.getStringList('workfolio_feedback') ?? <String>[];
-                previous.add(
-                  '${DateTime.now().toIso8601String()}|$_type|${_subject.text.trim()}|${_body.text.trim()}',
-                );
-                await prefs.setStringList('workfolio_feedback', previous);
-                if (!mounted) return;
-                setState(
-                  () => _notice = widget.arabic
-                      ? 'تعذر الإرسال. تم حفظ الملاحظات على هذا الجهاز.'
-                      : 'Could not send. Feedback saved on this device.',
-                );
-              }
-            },
-            child: AppText(widget.arabic ? 'Submit feedback' : 'Submit feedback'),
-          ),
-          _SettingsNotice(_notice),
+        const SizedBox(height: 14),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: navy),
+          onPressed: () async {
+            if (_subject.text.trim().isEmpty || _body.text.trim().isEmpty) {
+              setState(
+                () => _notice = widget.arabic
+                    ? 'Please enter a subject and message'
+                    : 'Please enter a subject and message',
+              );
+              return;
+            }
+            final type = switch (_type) {
+              'Bug report' => 'bug',
+              'Other' => 'other',
+              _ => 'suggestion',
+            };
+            try {
+              await ApiClient.instance.sendFeedback(
+                type: type,
+                subject: _subject.text.trim(),
+                body: _body.text.trim(),
+              );
+              if (!mounted) return;
+              setState(
+                () => _notice = widget.arabic
+                    ? 'تم إرسال الملاحظات. شكراً لك.'
+                    : 'Feedback sent. Thank you!',
+              );
+              _subject.clear();
+              _body.clear();
+            } catch (_) {
+              final prefs = await SharedPreferences.getInstance();
+              final previous =
+                  prefs.getStringList('workfolio_feedback') ?? <String>[];
+              previous.add(
+                '${DateTime.now().toIso8601String()}|$_type|${_subject.text.trim()}|${_body.text.trim()}',
+              );
+              await prefs.setStringList('workfolio_feedback', previous);
+              if (!mounted) return;
+              setState(
+                () => _notice = widget.arabic
+                    ? 'تعذر الإرسال. تم حفظ الملاحظات على هذا الجهاز.'
+                    : 'Could not send. Feedback saved on this device.',
+              );
+            }
+          },
+          child: AppText(widget.arabic ? 'Submit feedback' : 'Submit feedback'),
+        ),
+        _SettingsNotice(_notice),
       ],
     ),
   );

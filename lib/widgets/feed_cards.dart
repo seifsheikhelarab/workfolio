@@ -120,10 +120,7 @@ class ServerPostCard extends StatelessWidget {
           PostTranslation(
             postId: post.id,
             text: post.displayBody,
-            style: TextStyle(
-              height: 1.5,
-              color: dark ? canvas : ink,
-            ),
+            style: TextStyle(height: 1.5, color: dark ? canvas : ink),
           ),
           if (post.imageKey != null) ...[
             const SizedBox(height: 14),
@@ -144,9 +141,9 @@ class ServerPostCard extends StatelessWidget {
           Row(
             children: [
               InkWell(
-                onTap: () => FeedStore.instance.toggleLike(post).catchError(
-                  (_) => onMessage('Could not update the like.'),
-                ),
+                onTap: () => FeedStore.instance
+                    .toggleLike(post)
+                    .catchError((_) => onMessage('Could not update the like.')),
                 child: Row(
                   children: [
                     Icon(
@@ -157,18 +154,16 @@ class ServerPostCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     AppText(
                       '${post.likes}',
-                      style: TextStyle(
-                        color: dark ? orange : Colors.black54,
-                      ),
+                      style: TextStyle(color: dark ? orange : Colors.black54),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 22),
               InkWell(
-                onTap: () => FeedStore.instance.toggleRepost(post).catchError(
-                  (_) => onMessage('Could not repost.'),
-                ),
+                onTap: () => FeedStore.instance
+                    .toggleRepost(post)
+                    .catchError((_) => onMessage('Could not repost.')),
                 child: Row(
                   children: [
                     Icon(
@@ -179,27 +174,22 @@ class ServerPostCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     AppText(
                       '${post.reposts}',
-                      style: TextStyle(
-                        color: dark ? orange : Colors.black54,
-                      ),
+                      style: TextStyle(color: dark ? orange : Colors.black54),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 22),
-              PostCommentsButton(
-                postId: post.id,
-                postAuthor: post.authorName,
-              ),
+              PostCommentsButton(postId: post.id, postAuthor: post.authorName),
               const Spacer(),
               IconButton(
                 tooltip: appString(
                   context,
                   post.saved ? 'Unsave post' : 'Save post',
                 ),
-                onPressed: () => FeedStore.instance.toggleSave(post).catchError(
-                  (_) => onMessage('Could not save the post.'),
-                ),
+                onPressed: () => FeedStore.instance
+                    .toggleSave(post)
+                    .catchError((_) => onMessage('Could not save the post.')),
                 icon: Icon(
                   post.saved ? Icons.bookmark : Icons.bookmark_border,
                   color: post.saved ? navy : Colors.black45,
@@ -279,9 +269,9 @@ class ServerProjectPost extends StatelessWidget {
           Row(
             children: [
               TextButton.icon(
-                onPressed: () => FeedStore.instance.toggleLike(post).catchError(
-                  (_) => onMessage('Could not update the like.'),
-                ),
+                onPressed: () => FeedStore.instance
+                    .toggleLike(post)
+                    .catchError((_) => onMessage('Could not update the like.')),
                 icon: Icon(
                   post.liked ? Icons.favorite_rounded : Icons.favorite_border,
                   color: post.liked ? orange : null,
@@ -290,9 +280,9 @@ class ServerProjectPost extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               TextButton.icon(
-                onPressed: () => FeedStore.instance.toggleRepost(post).catchError(
-                  (_) => onMessage('Could not repost.'),
-                ),
+                onPressed: () => FeedStore.instance
+                    .toggleRepost(post)
+                    .catchError((_) => onMessage('Could not repost.')),
                 icon: Icon(
                   Icons.repeat_rounded,
                   color: post.reposted ? sky : null,
@@ -345,13 +335,9 @@ class ServerProjectPost extends StatelessWidget {
                 }
               },
               icon: Icon(
-                post.interested
-                    ? Icons.check_circle
-                    : Icons.person_add_alt_1,
+                post.interested ? Icons.check_circle : Icons.person_add_alt_1,
               ),
-              label: AppText(
-                post.interested ? 'Interested' : 'I’m interested',
-              ),
+              label: AppText(post.interested ? 'Interested' : 'I’m interested'),
             ),
           ),
         ],

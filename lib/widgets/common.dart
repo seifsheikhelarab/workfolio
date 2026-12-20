@@ -47,7 +47,17 @@ class _AmbientBackgroundState extends State<AmbientBackground>
   late final AnimationController _motion = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 24),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
+  }
 
   @override
   void dispose() {

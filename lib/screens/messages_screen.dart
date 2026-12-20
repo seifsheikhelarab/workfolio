@@ -108,7 +108,9 @@ class _MessagesPageState extends State<MessagesPage> {
       name: name,
       otherUserId: other?['id'] as String? ?? '',
       initials: _initialsOf(name),
-      lastActive: _shortTime(DateTime.tryParse(item['updatedAt'] as String? ?? '')),
+      lastActive: _shortTime(
+        DateTime.tryParse(item['updatedAt'] as String? ?? ''),
+      ),
       lastMessageText: last?['body'] as String?,
       unread: (item['unread'] as num?)?.toInt() ?? 0,
     );
@@ -376,7 +378,8 @@ class _MessagesPageState extends State<MessagesPage> {
       if (!mounted) return;
       setState(() {
         conversation.messages.add(_ChatMessage.fromJson(sent));
-        conversation.lastMessageText = sent['body'] as String? ?? 'Official offer';
+        conversation.lastMessageText =
+            sent['body'] as String? ?? 'Official offer';
       });
       _scrollToBottom();
     } on ApiException catch (error) {
@@ -746,7 +749,10 @@ class _ConversationTile extends StatelessWidget {
         children: [
           AppText(
             conversation.lastActive,
-            style: TextStyle(fontSize: 10, color: dark ? orange : Colors.black45),
+            style: TextStyle(
+              fontSize: 10,
+              color: dark ? orange : Colors.black45,
+            ),
           ),
           if (conversation.unread > 0)
             Container(
@@ -808,6 +814,7 @@ class _ChatThread extends StatelessWidget {
         ListTile(
           leading: showBack
               ? IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: onBack,
                   icon: Icon(Icons.arrow_back, color: dark ? sky : navy),
                 )
@@ -822,7 +829,9 @@ class _ChatThread extends StatelessWidget {
             ),
           ),
           subtitle: AppText(
-            blocked ? 'Conversation unavailable' : 'Private Workfolio conversation',
+            blocked
+                ? 'Conversation unavailable'
+                : 'Private Workfolio conversation',
             style: TextStyle(color: blocked ? orange : (dark ? orange : null)),
           ),
           trailing: IconButton(
@@ -912,8 +921,7 @@ class _ChatThread extends StatelessWidget {
               : ListView.builder(
                   controller: scrollController,
                   padding: const EdgeInsets.all(18),
-                  itemCount:
-                      conversation.messages.length + (hasOlder ? 1 : 0),
+                  itemCount: conversation.messages.length + (hasOlder ? 1 : 0),
                   itemBuilder: (context, index) {
                     final offset = hasOlder ? 1 : 0;
                     if (hasOlder && index == 0) {
@@ -1066,6 +1074,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
               hintText: 'Search people',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
+                tooltip: 'Search',
                 onPressed: _runSearch,
                 icon: const Icon(Icons.arrow_forward),
               ),
@@ -1079,10 +1088,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: AppText(_error!),
-            )
+            Padding(padding: const EdgeInsets.all(8), child: AppText(_error!))
           else if (_results.isEmpty)
             const Padding(
               padding: EdgeInsets.all(8),
@@ -1093,10 +1099,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
               height: 280,
               child: ListView(
                 shrinkWrap: true,
-                children: [
-                  for (final item in _results)
-                    _resultTile(item),
-                ],
+                children: [for (final item in _results) _resultTile(item)],
               ),
             ),
         ],
@@ -1164,7 +1167,11 @@ class Bubble extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.description_outlined, size: 14, color: dark ? sky : navy),
+                Icon(
+                  Icons.description_outlined,
+                  size: 14,
+                  color: dark ? sky : navy,
+                ),
                 const SizedBox(width: 4),
                 AppText(
                   'Official offer',
