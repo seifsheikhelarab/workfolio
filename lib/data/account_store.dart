@@ -1006,6 +1006,7 @@ class AccountStore extends ChangeNotifier {
     await PostCommentStore.instance.clear();
     await ProfileContentStore.instance.clear();
     ActivityStore.instance.notifications.value = const [];
+    ActivityStore.instance.setServerUnread(0);
     ActivityStore.instance.followedProfiles.value = const {};
     final prefs = await SharedPreferences.getInstance();
     for (final key in prefs.getKeys().toList()) {

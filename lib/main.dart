@@ -8,6 +8,7 @@ import 'data/api_client.dart';
 import 'data/post_comment_store.dart';
 import 'data/account_store.dart';
 import 'data/profile_content_store.dart';
+import 'data/realtime_service.dart';
 import 'widgets/common.dart';
 import 'widgets/navigation.dart';
 import 'screens/feed_screen.dart';
@@ -249,18 +250,38 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void initState() {
     super.initState();
     ApiClient.instance.onUnauthorized = () {
+      RealtimeService.instance.stop();
       AccountStore.instance.clearLocalData();
       if (mounted) setState(() => authenticated = false);
     };
     if (authenticated) {
-      AccountStore.instance
-          .refreshFromServer()
-          .then((_) {
-            if (mounted) setState(() {});
-          })
-          .catchError((Object error) {
-            debugPrint('Session refresh failed: $error');
-          });
+      _startRealtime();
+      _refreshAccount();
+    }
+  }
+
+  Future<void> _refreshAccount() async {
+    try {
+      await AccountStore.instance.refreshFromServer();
+      if (mounted) setState(() {});
+    } catch (error) {
+      debugPrint('Session refresh failed: $error');
+    }
+  }
+
+  void _startRealtime() {
+    RealtimeService.instance.start();
+    _seedUnread();
+  }
+
+  Future<void> _seedUnread() async {
+    try {
+      final data = await ApiClient.instance.notifications(limit: 1);
+      ActivityStore.instance.setServerUnread(
+        (data['unread'] as num?)?.toInt() ?? 0,
+      );
+    } catch (_) {
+      // The badge also refreshes from the notifications page and SSE.
     }
   }
 
@@ -277,9 +298,12 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void _onAuthenticated() {
     setState(() {
       authenticated = true;
-      if (AccountStore.instance.accountRole == AccountRole.company)
+      if (AccountStore.instance.accountRole == AccountRole.company) {
         current = Section.business;
+      }
     });
+    _startRealtime();
+    _refreshAccount();
     if (AccountStore.instance.accountRole == AccountRole.company) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !AccountStore.instance.isVerified) {
@@ -477,6 +501,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   @override
   void dispose() {
     searchController.dispose();
+    RealtimeService.instance.stop();
     super.dispose();
   }
 
@@ -631,7 +656,10 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
           onTextScaleChanged: widget.onTextScaleChanged,
           darkMode: widget.darkMode,
           onDarkModeChanged: widget.onDarkModeChanged,
-          onLoggedOut: () => setState(() => authenticated = false),
+          onLoggedOut: () {
+            RealtimeService.instance.stop();
+            setState(() => authenticated = false);
+          },
         );
 
       case Section.consultations:

@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'event_stream_transport.dart';
+
 String contentTypeForImage(List<int> bytes) {
   if (bytes.length >= 4 &&
       bytes[0] == 0x89 &&
@@ -347,16 +349,53 @@ class ApiClient {
         body: {'type': type},
       );
 
-  Future<Map<String, dynamic>> conversations() =>
-      _request('GET', '/api/v1/messages/conversations');
+  // Messaging.
 
-  Future<Map<String, dynamic>> conversationMessages(String id) =>
-      _request('GET', '/api/v1/messages/conversations/$id/messages');
+  Future<Map<String, dynamic>> conversations({String? cursor, int? limit}) =>
+      _request(
+        'GET',
+        '/api/v1/messages/conversations'
+        '${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
+      );
 
-  Future<Map<String, dynamic>> sendMessage(String id, String body) => _request(
+  Future<Map<String, dynamic>> createConversation(String userId) => _request(
+    'POST',
+    '/api/v1/messages/conversations',
+    body: {'userId': userId},
+  );
+
+  Future<Map<String, dynamic>> conversationMessages(
+    String id, {
+    String? cursor,
+    int? limit,
+  }) => _request(
+    'GET',
+    '/api/v1/messages/conversations/$id/messages'
+    '${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
+  );
+
+  Future<Map<String, dynamic>> sendMessage(
+    String id, {
+    String body = '',
+    String kind = 'text',
+    String? offerId,
+  }) => _request(
     'POST',
     '/api/v1/messages/conversations/$id/messages',
-    body: {'body': body},
+    body: {
+      if (body.isNotEmpty) 'body': body,
+      'kind': kind,
+      if (offerId != null) 'offerId': offerId,
+    },
+  );
+
+  Future<Map<String, dynamic>> reportConversation(
+    String id, {
+    String reason = '',
+  }) => _request(
+    'POST',
+    '/api/v1/messages/conversations/$id/report',
+    body: {'reason': reason},
   );
 
   Future<void> readConversation(String id) async {
@@ -903,12 +942,51 @@ class ApiClient {
     body: {'accept': accept},
   );
 
-  Future<Map<String, dynamic>> notifications() =>
-      _request('GET', '/api/v1/notifications');
+  Future<Map<String, dynamic>> notifications({String? cursor, int? limit}) =>
+      _request(
+        'GET',
+        '/api/v1/notifications'
+        '${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
+      );
+
+  Future<Map<String, dynamic>> markNotificationRead(String id) =>
+      _request('POST', '/api/v1/notifications/$id/read');
 
   Future<void> markNotificationsRead() async {
     await _request('POST', '/api/v1/notifications/read-all');
   }
+
+  // Push devices.
+
+  Future<List<Map<String, dynamic>>> devices() async =>
+      _itemsOf(await _request('GET', '/api/v1/me/devices'));
+
+  Future<Map<String, dynamic>> registerDevice({
+    required String token,
+    required String platform,
+  }) => _request(
+    'POST',
+    '/api/v1/me/devices',
+    body: {'token': token, 'platform': platform},
+  );
+
+  Future<void> unregisterDevice(String token) async {
+    await _request(
+      'DELETE',
+      '/api/v1/me/devices/${Uri.encodeComponent(token)}',
+    );
+  }
+
+  /// Opens the server-sent events stream with the session bearer token.
+  Stream<List<int>> openEvents() => openEventStream(
+    _uri('/api/v1/events'),
+    {
+      'accept': 'text/event-stream',
+      'cache-control': 'no-cache',
+      if (_token != null) 'authorization': 'Bearer $_token',
+    },
+    _client,
+  );
 
   Future<Map<String, dynamic>> toggleFollow(String userId) =>
       _request('POST', '/api/v1/profiles/$userId/follow');

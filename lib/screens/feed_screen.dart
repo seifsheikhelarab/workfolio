@@ -35,11 +35,17 @@ class _FeedPageState extends State<FeedPage> {
   @override
   void initState() {
     super.initState();
+    FeedStore.instance.realtimeRevision.addListener(_onRealtimeRevision);
     _loadFeed();
+  }
+
+  void _onRealtimeRevision() {
+    if (mounted) _loadFeed();
   }
 
   @override
   void dispose() {
+    FeedStore.instance.realtimeRevision.removeListener(_onRealtimeRevision);
     _debounce?.cancel();
     _feedSearch.dispose();
     super.dispose();

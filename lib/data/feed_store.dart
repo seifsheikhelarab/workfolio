@@ -122,6 +122,14 @@ class FeedStore extends ChangeNotifier {
   String? nextCursor;
   int _generation = 0;
 
+  /// Bumped when the realtime stream reports activity on one of my posts so
+  /// the feed can refresh while it is open.
+  final ValueNotifier<int> realtimeRevision = ValueNotifier(0);
+
+  void applyRealtimeNotification(Map<String, dynamic> data) {
+    if (data['targetType'] == 'post') realtimeRevision.value++;
+  }
+
   Future<void> load({
     bool refresh = false,
     String? filter,
@@ -221,6 +229,7 @@ class FeedStore extends ChangeNotifier {
     nextCursor = null;
     error = null;
     loading = false;
+    realtimeRevision.value = 0;
     notifyListeners();
   }
 }

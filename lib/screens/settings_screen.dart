@@ -6,6 +6,7 @@ import '../data/api_client.dart';
 import '../widgets/common.dart';
 import 'settings/settings_detail_screens.dart';
 import 'saved_lists_screen.dart';
+import 'push_devices_screen.dart';
 import '../data/individual_terms.dart';
 import 'individual_terms_screen.dart';
 
@@ -228,6 +229,13 @@ class _SettingsPageState extends State<SettingsPage> {
                                 v,
                                 () => messagesOnly = v,
                               ),
+                            ),
+                            _divider(),
+                            _tile(
+                              Icons.devices_other,
+                              'Push devices',
+                              'Phones and tablets registered for notifications',
+                              () => _open(const PushDevicesDialog()),
                             ),
                           ],
                         ),

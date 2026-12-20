@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -27,6 +28,13 @@ void installMockApi({
   },
   List<Map<String, dynamic>> posts = const [],
   List<Map<String, dynamic>> conversations = const [],
+  List<Map<String, dynamic>> conversationMessages = const [],
+  Map<String, List<Map<String, dynamic>>> threads = const {},
+  int messagePageSize = 50,
+  int? conversationPageSize,
+  List<Map<String, dynamic>> notifications = const [],
+  int notificationPageSize = 30,
+  List<Map<String, dynamic>> devices = const [],
   List<Map<String, dynamic>> freelancers = const [],
   Map<String, dynamic> me = const {},
   Map<String, dynamic> search = const {},
@@ -169,6 +177,19 @@ void installMockApi({
   final myTeamContractItems = [
     for (final item in myTeamContracts) Map<String, dynamic>.from(item),
   ];
+  final conversationItems = [
+    for (final item in conversations) Map<String, dynamic>.from(item),
+  ];
+  final threadItems = <String, List<Map<String, dynamic>>>{
+    for (final entry in threads.entries)
+      entry.key: [for (final item in entry.value) Map<String, dynamic>.from(item)],
+  };
+  final notificationItems = [
+    for (final item in notifications) Map<String, dynamic>.from(item),
+  ];
+  final deviceItems = [
+    for (final item in devices) Map<String, dynamic>.from(item),
+  ];
   var sequence = 0;
 
   ApiClient.instance.httpClient = MockClient((request) async {
@@ -190,6 +211,164 @@ void installMockApi({
         'uploadUrl': 'https://uploads.example.test/$key',
         'key': key,
       });
+    }
+
+    // Messaging.
+    if (path == '/api/v1/messages/conversations') {
+      if (method == 'POST') {
+        final userId = bodyOf(request)['userId'] as String? ?? '';
+        for (final item in conversationItems) {
+          final other = item['otherUser'] as Map?;
+          if (other?['id'] == userId) return json(item);
+        }
+        var name = 'Workfolio user';
+        for (final item
+            in (search['professionals'] as List<dynamic>? ?? const [])) {
+          final person = (item as Map)['user'] as Map?;
+          if (person == null) continue;
+          if (person['id'] == userId && person['name'] is String) {
+            name = person['name'] as String;
+          }
+        }
+        final created = conversationFixture(
+          id: 'conversation-${++sequence}',
+          name: name,
+          otherUserId: userId,
+        );
+        conversationItems.insert(0, created);
+        return json(created);
+      }
+      if (method == 'GET') {
+        if (conversationPageSize == null) {
+          return json({'data': conversationItems});
+        }
+        final offset =
+            int.tryParse(request.url.queryParameters['cursor'] ?? '') ?? 0;
+        final start = math.min(offset, conversationItems.length);
+        final end = math.min(start + conversationPageSize, conversationItems.length);
+        return json({
+          'data': conversationItems.sublist(start, end),
+          'nextCursor': end < conversationItems.length ? '$end' : null,
+        });
+      }
+    }
+    final threadRoute = RegExp(
+      r'^/api/v1/messages/conversations/([^/]+)/messages$',
+    ).firstMatch(path);
+    if (threadRoute != null) {
+      final id = threadRoute.group(1)!;
+      final thread = threadItems.putIfAbsent(
+        id,
+        () => [
+          for (final item in conversationMessages) Map<String, dynamic>.from(item),
+        ],
+      );
+      if (method == 'GET') {
+        final cursor = request.url.queryParameters['cursor'];
+        final requestedEnd = cursor == null
+            ? thread.length
+            : int.tryParse(cursor.replaceFirst('messages-', '')) ?? thread.length;
+        final end = math.min(math.max(requestedEnd, 0), thread.length);
+        final start = math.max(0, end - messagePageSize);
+        return json({
+          'items': thread.sublist(start, end),
+          'nextCursor': start > 0 ? 'messages-$start' : null,
+        });
+      }
+      if (method == 'POST') {
+        final body = bodyOf(request);
+        final row = messageFixture(
+          id: 'message-${++sequence}',
+          conversationId: id,
+          body: body['body'] as String? ?? '',
+          mine: true,
+          kind: body['kind'] as String? ?? 'text',
+          offerId: body['offerId'] as String?,
+        );
+        thread.add(row);
+        return json(row, 201);
+      }
+    }
+    final conversationRead = RegExp(
+      r'^/api/v1/messages/conversations/([^/]+)/read$',
+    ).firstMatch(path);
+    if (conversationRead != null && method == 'POST') {
+      return json({'ok': true});
+    }
+    final conversationReport = RegExp(
+      r'^/api/v1/messages/conversations/([^/]+)/report$',
+    ).firstMatch(path);
+    if (conversationReport != null && method == 'POST') {
+      return json({'id': 'report-1', 'alertId': 'alert-1', 'status': 'open'}, 201);
+    }
+
+    // Notifications.
+    if (path == '/api/v1/notifications' && method == 'GET') {
+      final offset =
+          int.tryParse(request.url.queryParameters['cursor'] ?? '') ?? 0;
+      final limit =
+          int.tryParse(request.url.queryParameters['limit'] ?? '') ??
+          notificationPageSize;
+      final start = math.min(offset, notificationItems.length);
+      final end = math.min(start + limit, notificationItems.length);
+      return json({
+        'items': notificationItems.sublist(start, end),
+        'nextCursor': end < notificationItems.length ? '$end' : null,
+        'unread': notificationItems
+            .where((item) => item['readAt'] == null)
+            .length,
+      });
+    }
+    final notificationRead = RegExp(
+      r'^/api/v1/notifications/([^/]+)/read$',
+    ).firstMatch(path);
+    if (notificationRead != null && method == 'POST') {
+      final item = find(notificationItems, notificationRead.group(1)!);
+      if (item == null) return notFound('Notification not found');
+      item['readAt'] ??= '2026-12-20T00:00:00.000Z';
+      return json({
+        'ok': true,
+        'unread': notificationItems
+            .where((entry) => entry['readAt'] == null)
+            .length,
+      });
+    }
+    if (path == '/api/v1/notifications/read-all' && method == 'POST') {
+      for (final item in notificationItems) {
+        item['readAt'] ??= '2026-12-20T00:00:00.000Z';
+      }
+      return json({'ok': true});
+    }
+
+    // Push devices.
+    if (path == '/api/v1/me/devices') {
+      if (method == 'GET') return json(deviceItems);
+      if (method == 'POST') {
+        final body = bodyOf(request);
+        final token = body['token'] as String? ?? '';
+        final row = deviceFixture(
+          token: token,
+          platform: body['platform'] as String? ?? 'android',
+        );
+        final index = deviceItems.indexWhere((item) => item['token'] == token);
+        if (index >= 0) {
+          deviceItems[index] = row;
+        } else {
+          deviceItems.insert(0, row);
+        }
+        return json(row, 201);
+      }
+    }
+    final deviceDelete = RegExp(
+      r'^/api/v1/me/devices/(.+)$',
+    ).firstMatch(path);
+    if (deviceDelete != null && method == 'DELETE') {
+      var token = deviceDelete.group(1)!;
+      if (token.contains('%')) token = Uri.decodeComponent(token);
+      final index = deviceItems.indexWhere((item) => item['token'] == token);
+      if (index < 0) return notFound('Device not found');
+      deviceItems.removeAt(index);
+      return json({'ok': true});
     }
 
     final profileAction = RegExp(
@@ -884,7 +1063,6 @@ void installMockApi({
       '/api/v1/me/project-applications' => myProjectApplications,
       '/api/v1/me/opportunity-quota' => opportunityQuota,
       '/api/v1/posts' => {'items': posts, 'nextCursor': null},
-      '/api/v1/messages/conversations' => {'data': conversations},
       '/api/v1/freelancers' => {'items': freelancers, 'nextCursor': null},
       '/api/v1/search' => search,
       '/api/v1/trending/skills' => {'items': trending},
@@ -1025,11 +1203,66 @@ Map<String, dynamic> postFixture({
 Map<String, dynamic> conversationFixture({
   required String id,
   required String name,
+  String? otherUserId,
+  String lastMessageBody = 'Hello there',
+  int unread = 0,
 }) => {
   'id': id,
-  'otherUser': {'id': 'user-$id', 'name': name},
-  'lastMessage': {'body': 'Hello there'},
+  'otherUser': {'id': otherUserId ?? 'user-$id', 'name': name},
+  'lastMessage': {'body': lastMessageBody},
+  'unread': unread,
   'updatedAt': '2026-01-01T00:00:00.000Z',
+};
+
+Map<String, dynamic> messageFixture({
+  required String id,
+  String conversationId = 'c1',
+  String senderId = 'user-sara',
+  String body = 'Hello',
+  bool mine = false,
+  String kind = 'text',
+  String? offerId,
+  String createdAt = '2026-01-01T00:00:00.000Z',
+}) => {
+  'id': id,
+  'conversationId': conversationId,
+  'senderId': senderId,
+  'body': body,
+  'kind': kind,
+  'offerId': offerId,
+  'createdAt': createdAt,
+  'mine': mine,
+};
+
+Map<String, dynamic> notificationFixture({
+  required String id,
+  String kind = 'like',
+  String message = 'Liked your post',
+  String actorName = 'Sara Mohamed',
+  bool unread = true,
+  String? targetType = 'post',
+  String? targetId = 'post-1',
+  String createdAt = '2026-12-20T00:00:00.000Z',
+}) => {
+  'id': id,
+  'kind': kind,
+  'message': message,
+  'targetType': targetType,
+  'targetId': targetId,
+  'readAt': unread ? null : '2026-12-20T00:00:00.000Z',
+  'createdAt': createdAt,
+  'actor': {'id': 'user-actor', 'name': actorName},
+};
+
+Map<String, dynamic> deviceFixture({
+  required String token,
+  String platform = 'android',
+}) => {
+  'id': 'device-$token',
+  'token': token,
+  'platform': platform,
+  'createdAt': '2026-12-20T00:00:00.000Z',
+  'lastSeenAt': '2026-12-20T00:00:00.000Z',
 };
 
 Map<String, dynamic> searchFixture({

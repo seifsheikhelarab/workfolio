@@ -308,10 +308,9 @@ class TopBar extends StatelessWidget {
   );
 
   Widget _notificationAction(BuildContext context, bool dark) =>
-      ValueListenableBuilder<List<ActivityNotification>>(
-        valueListenable: ActivityStore.instance.notifications,
-        builder: (context, items, _) {
-          final unread = items.where((item) => item.unread).length;
+      ValueListenableBuilder<int>(
+        valueListenable: ActivityStore.instance.unreadCount,
+        builder: (context, unread, _) {
           return Stack(
             clipBehavior: Clip.none,
             children: [
