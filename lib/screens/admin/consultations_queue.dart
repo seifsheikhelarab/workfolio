@@ -39,7 +39,7 @@ class _AdminConsultationsQueueState extends State<AdminConsultationsQueue> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -57,9 +57,9 @@ class _AdminConsultationsQueueState extends State<AdminConsultationsQueue> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'Questions sent to the Workfolio team.',
-        style: TextStyle(fontSize: 13),
+      AppText(
+        context.l10n.adminquestionsSentToTheWorkfolio,
+        style: const TextStyle(fontSize: 13),
       ),
       const SizedBox(height: 10),
       _QueueFilters(
@@ -79,7 +79,7 @@ class _AdminConsultationsQueueState extends State<AdminConsultationsQueue> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        empty: 'No consultations in this filter.',
+        empty: context.l10n.consultNoConsultationsFilter,
         children: [
           for (final item in _items)
             CardBox(
@@ -163,10 +163,8 @@ class _ConsultationAnswerDialogState extends State<_ConsultationAnswerDialog> {
     if (text.isEmpty) return;
     final confirmed = await _confirmAdminAction(
       context,
-      title: 'Send this answer?',
-      message:
-          'The user is notified and the consultation becomes answered. '
-          'Answers cannot be edited from this screen.',
+      title: context.l10n.adminSendAnswerConfirm,
+      message: context.l10n.adminConsultationAnsweredNotice,
       confirmLabel: 'Send answer',
     );
     if (!confirmed || !mounted) return;
@@ -183,7 +181,7 @@ class _ConsultationAnswerDialogState extends State<_ConsultationAnswerDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = _adminError(error);
+          _error = _adminError(context, error);
           _busy = false;
         });
       }
@@ -211,9 +209,9 @@ class _ConsultationAnswerDialogState extends State<_ConsultationAnswerDialog> {
                 minLines: 4,
                 maxLines: 8,
                 maxLength: 4000,
-                decoration: const InputDecoration(
-                  labelText: 'Response',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.adminResponse,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             if (_error != null)
@@ -225,13 +223,13 @@ class _ConsultationAnswerDialogState extends State<_ConsultationAnswerDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.pop(context),
-        child: const AppText('Close'),
+        child: AppText(context.l10n.profileclose),
       ),
       if ((widget.item['response'] as String? ?? '').isEmpty)
         FilledButton(
           key: const ValueKey('consultation-answer-confirm'),
           onPressed: _busy ? null : _submit,
-          child: const AppText('Send answer'),
+          child: AppText(context.l10n.adminsendAnswer),
         ),
     ],
   );

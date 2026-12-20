@@ -86,11 +86,11 @@ class VerificationCard extends StatelessWidget {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: account.verificationSubmitted
-                      ? const AppText('Submitted for review · Pending')
+                      ? AppText(context.l10n.profilesubmittedForReviewPending)
                       : FilledButton.icon(
                           onPressed: onSubmit,
                           icon: const Icon(Icons.send_outlined),
-                          label: const AppText('Submit for review'),
+                          label: AppText(context.l10n.profilesubmitForReview),
                         ),
                 ),
             ],
@@ -131,7 +131,7 @@ class VerificationCard extends StatelessWidget {
                       );
                     },
                     icon: const Icon(Icons.upload_file),
-                    label: const AppText('Commercial registration'),
+                    label: AppText(context.l10n.profilecommercialRegistration),
                   ),
                   OutlinedButton.icon(
                     onPressed: () async {
@@ -145,13 +145,11 @@ class VerificationCard extends StatelessWidget {
                       );
                     },
                     icon: const Icon(Icons.upload_file),
-                    label: const AppText('Tax / supporting documents'),
+                    label: AppText(context.l10n.profiletaxSupportingDocuments),
                   ),
                 ],
               ),
-              const AppText(
-                'Both categories are required. Documents are uploaded securely when you submit.',
-              ),
+              AppText(context.l10n.profilebothCategoriesAreRequiredDocuments),
               if (account.verificationRejected)
                 AppText(
                   'Rejected${(account.verificationReviewNote ?? '').isEmpty ? '' : ': ${account.verificationReviewNote}'}',
@@ -175,7 +173,7 @@ class VerificationCard extends StatelessWidget {
                       ? onSubmit
                       : null,
                   icon: const Icon(Icons.send_outlined),
-                  label: const AppText('Submit company verification'),
+                  label: AppText(context.l10n.profilesubmitCompanyVerification),
                 ),
               ),
             ],

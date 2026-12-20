@@ -51,7 +51,7 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load this dispute. Check your connection.';
+        _error = context.l10n.noticeCouldNotLoadDispute;
         _loading = false;
       });
     }
@@ -83,7 +83,7 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
         );
       }
       if (!mounted) return;
-      _toast('Evidence added.');
+      _toast(context.l10n.workspaceEvidenceAdded);
       await _load();
     } on ApiException catch (error) {
       if (mounted) _toast(error.message);
@@ -99,24 +99,24 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const AppText('Add evidence'),
+        title: AppText(context.l10n.workspaceaddEvidence),
         content: TextField(
           maxLines: 3,
           maxLength: 2000,
           onChanged: (value) => note = value,
-          decoration: const InputDecoration(
-            labelText: 'What does this file show? (optional)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: context.l10n.disputeWhatDoesFileShow,
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, note.trim()),
-            child: const AppText('Attach evidence'),
+            child: AppText(context.l10n.workspaceattachEvidence),
           ),
         ],
       ),
@@ -125,7 +125,7 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
 
   Future<void> _copy(String value) async {
     await Clipboard.setData(ClipboardData(text: value));
-    if (mounted) _toast('Link copied.');
+    if (mounted) _toast(context.l10n.commonLinkCopied);
   }
 
   @override
@@ -136,10 +136,10 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
     final status = dispute?['status'] as String? ?? '';
     return Scaffold(
       appBar: AppBar(
-        title: const AppText('Dispute'),
+        title: AppText(context.l10n.workspacedispute),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.l10n.workspaceRefresh,
             onPressed: _busy ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -158,7 +158,10 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                       style: const TextStyle(fontSize: 18),
                     ),
                     const SizedBox(height: 8),
-                    TextButton(onPressed: _load, child: const AppText('Retry')),
+                    TextButton(
+                      onPressed: _load,
+                      child: AppText(context.l10n.commonRetry),
+                    ),
                   ],
                 ),
               )
@@ -200,9 +203,9 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                             '${egp((dispute['workspace']['amountMinor'] as num?)?.toInt() ?? 0)}',
                           ),
                         if (status == 'open')
-                          const AppText(
-                            'Resolution is handled by platform administrators.',
-                            style: TextStyle(color: orange),
+                          AppText(
+                            context.l10n.workspaceresolutionIsHandledByPlatform,
+                            style: const TextStyle(color: orange),
                           ),
                         if (participant && status == 'open') ...[
                           const SizedBox(height: 8),
@@ -210,7 +213,7 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                             key: const ValueKey('dispute-add-evidence'),
                             onPressed: _busy ? null : _addEvidence,
                             icon: const Icon(Icons.attach_file),
-                            label: const AppText('Add evidence'),
+                            label: AppText(context.l10n.workspaceaddEvidence),
                           ),
                         ],
                       ],
@@ -221,9 +224,9 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const AppText(
-                          'Evidence',
-                          style: TextStyle(
+                        AppText(
+                          context.l10n.workspaceevidence,
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
@@ -231,7 +234,7 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                         if ((dispute['evidence'] as List<dynamic>? ?? const [])
                             .isEmpty) ...[
                           const SizedBox(height: 8),
-                          const AppText('No evidence attached yet.'),
+                          AppText(context.l10n.workspacenoEvidenceAttachedYet),
                         ],
                         for (final evidence
                             in (dispute['evidence'] as List<dynamic>? ??
@@ -256,7 +259,9 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                                 onPressed: () =>
                                     _copy(evidence['downloadUrl'] as String),
                                 icon: const Icon(Icons.link, size: 18),
-                                label: const AppText('Copy download link'),
+                                label: AppText(
+                                  context.l10n.workspacecopyDownloadLink,
+                                ),
                               ),
                             ),
                         ],

@@ -100,15 +100,18 @@ class _ProfilePageState extends State<ProfilePage> {
       role = prefs.getString('profile_role') ?? role;
       location = prefs.getString('profile_location') ?? location;
       bio = prefs.getString('profile_bio') ?? bio;
+      final storedSkills = prefs.get('profile_skills');
       savedSkills =
           prefs.getStringList('profile_skills_list') ??
-          (prefs.getString('profile_skills') ?? '')
-              .split(',')
-              .map((s) => s.trim())
-              .where((s) => s.isNotEmpty)
-              .toList();
+          (storedSkills is List
+              ? storedSkills.whereType<String>().toList()
+              : (storedSkills as String? ?? '')
+                    .split(',')
+                    .map((s) => s.trim())
+                    .where((s) => s.isNotEmpty)
+                    .toList());
       professionalDetails = {
-        for (final key in ['skills', 'experience', 'education', 'links'])
+        for (final key in ['experience', 'education', 'links'])
           key: prefs.getString('profile_$key') ?? '',
       };
     });
@@ -129,13 +132,11 @@ class _ProfilePageState extends State<ProfilePage> {
         await AccountStore.instance.saveIdentityPhoto(bytes);
       }
       if (mounted) {
-        _showMessage(
-          'Photo preview saved for this session. Secure upload is not connected.',
-        );
+        _showMessage(context.l10n.profilePhotoPreviewOnly);
       }
     } catch (_) {
       if (mounted) {
-        _showMessage('Allow camera access to take the verification photo.');
+        _showMessage(context.l10n.onboardingAllowCamera);
       }
     }
   }
@@ -144,12 +145,12 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       await AccountStore.instance.submitVerification();
       if (mounted) {
-        _showMessage('Verification submitted. Your status is Pending.');
+        _showMessage(context.l10n.profileVerificationSubmittedPending);
       }
     } on ApiException catch (error) {
       if (mounted) _showMessage(error.message);
     } catch (_) {
-      if (mounted) _showMessage('Could not submit verification.');
+      if (mounted) _showMessage(context.l10n.noticeCouldNotSubmitVerification);
     }
   }
 
@@ -162,7 +163,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final text = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const AppText('Create a post'),
+        title: AppText(context.l10n.feedcreateAPost),
         content: SizedBox(
           width: 440,
           child: TextField(
@@ -170,23 +171,23 @@ class _ProfilePageState extends State<ProfilePage> {
             autofocus: true,
             maxLines: 5,
             maxLength: 500,
-            decoration: const InputDecoration(
-              hintText: 'What would you like to share?',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              hintText: context.l10n.profileWhatWouldYouLikeToShare,
+              border: const OutlineInputBorder(),
             ),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () {
               final value = _createPostController.text.trim();
               if (value.isNotEmpty) Navigator.pop(dialogContext, value);
             },
-            child: const AppText('Post'),
+            child: AppText(context.l10n.post),
           ),
         ],
       ),
@@ -203,7 +204,7 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
     await ProfileContentStore.instance.addPost(text.trim());
-    if (mounted) _showMessage('Your post was published!');
+    if (mounted) _showMessage(context.l10n.feedPostPublished);
   }
 
   Future<void> _uploadPortfolioItem() async {
@@ -223,9 +224,9 @@ class _ProfilePageState extends State<ProfilePage> {
               ? const Color(0xff243b57)
               : const Color(0xffedf5fb);
           return AlertDialog(
-            title: const AppText(
-              'Upload portfolio work',
-              style: TextStyle(
+            title: AppText(
+              context.l10n.profileuploadPortfolioWork,
+              style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 fontFamily: displayFont,
@@ -240,7 +241,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     TextField(
                       controller: _portfolioTitleController,
                       decoration: InputDecoration(
-                        labelText: 'Project title',
+                        labelText: context.l10n.companyProjectTitle,
                         filled: true,
                         fillColor: fieldFill,
                         border: OutlineInputBorder(
@@ -253,7 +254,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       controller: _portfolioDescriptionController,
                       maxLines: 3,
                       decoration: InputDecoration(
-                        labelText: 'Description',
+                        labelText: context.l10n.searchdescription,
                         filled: true,
                         fillColor: fieldFill,
                         border: OutlineInputBorder(
@@ -263,16 +264,16 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const SizedBox(height: 12),
                     SegmentedButton<bool>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: true,
-                          label: AppText('Photos'),
-                          icon: Icon(Icons.image_outlined),
+                          label: AppText(context.l10n.profilephotos),
+                          icon: const Icon(Icons.image_outlined),
                         ),
                         ButtonSegment(
                           value: false,
-                          label: AppText('Files'),
-                          icon: Icon(Icons.attach_file),
+                          label: AppText(context.l10n.profilefiles),
+                          icon: const Icon(Icons.attach_file),
                         ),
                       ],
                       selected: {photos},
@@ -304,7 +305,11 @@ class _ProfilePageState extends State<ProfilePage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          '${((fileBytes?.length ?? 0) / 1024).toStringAsFixed(0)} KB',
+                          context.l10n.profileFileSizeKb(
+                            ((fileBytes?.length ?? 0) / 1024).toStringAsFixed(
+                              0,
+                            ),
+                          ),
                         ),
                       ),
                     Align(
@@ -324,7 +329,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               refreshDialog(() {
                                 if (data.length > 2 * 1024 * 1024) {
                                   attachmentError =
-                                      'Photo exceeds the 2 MB local storage limit.';
+                                      context.l10n.profilePhotoTooLarge;
                                   return;
                                 }
                                 imageBytes = data;
@@ -345,7 +350,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     file.bytes == null ||
                                     file.bytes!.isEmpty) {
                                   attachmentError =
-                                      'Choose a non-empty file under 2 MB.';
+                                      context.l10n.profileChooseFileUnder2Mb;
                                   return;
                                 }
                                 fileBytes = file.bytes;
@@ -357,7 +362,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             if (dialogContext.mounted) {
                               refreshDialog(
                                 () => attachmentError =
-                                    'Could not open the media picker. Try again.',
+                                    context.l10n.noticeCouldNotOpenMediaPicker,
                               );
                             }
                           }
@@ -376,9 +381,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         ),
                       ),
                     ),
-                    const AppText(
-                      'Photos or files • Up to 2 MB per attachment for local storage.',
-                    ),
+                    AppText(context.l10n.profilephotosOrFilesUpTo),
                     if (attachmentError != null)
                       Text(
                         attachmentError!,
@@ -391,7 +394,7 @@ class _ProfilePageState extends State<ProfilePage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const AppText('Cancel'),
+                child: AppText(context.l10n.commonCancel),
               ),
               FilledButton(
                 onPressed: () {
@@ -399,7 +402,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       (photos ? imageBytes == null : fileBytes == null)) {
                     refreshDialog(
                       () => attachmentError =
-                          'Enter a project title and select an attachment.',
+                          context.l10n.profileEnterProjectTitleAttachment,
                     );
                     return;
                   }
@@ -414,7 +417,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     });
                   }
                 },
-                child: const AppText('Add to portfolio'),
+                child: AppText(context.l10n.profileaddToPortfolio),
               ),
             ],
           );
@@ -456,7 +459,7 @@ class _ProfilePageState extends State<ProfilePage> {
     await _loadPortfolio();
     if (mounted) {
       setState(() => _mediaPhotos = item['fileBytes'] == null);
-      _showMessage('Portfolio work added.');
+      _showMessage(context.l10n.profilePortfolioAdded);
     }
   }
 
@@ -468,7 +471,7 @@ class _ProfilePageState extends State<ProfilePage> {
         bytes: entry.fileBytes,
       );
     } catch (_) {
-      if (mounted) _showMessage('Could not save the file.');
+      if (mounted) _showMessage(context.l10n.noticeCouldNotSaveFile);
     }
   }
 
@@ -496,7 +499,7 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     } catch (_) {
       if (mounted) {
-        _showMessage('Could not save to the server. Changes kept locally.');
+        _showMessage(context.l10n.noticeSavedLocally);
       }
     }
     final prefs = await _prefs;
@@ -512,7 +515,7 @@ class _ProfilePageState extends State<ProfilePage> {
       location = result['location']!;
       bio = result['bio']!;
     });
-    _showMessage('Profile updated successfully.');
+    _showMessage(context.l10n.profileUpdated);
   }
 
   Future<void> _shareProfile() async {
@@ -532,7 +535,7 @@ Shared from Workfolio.
     await Clipboard.setData(ClipboardData(text: profileText));
 
     if (!mounted) return;
-    _showMessage('Profile details copied to clipboard.');
+    _showMessage(context.l10n.profileDetailsCopied);
   }
 
   void _showMessage(String message) {
@@ -561,7 +564,7 @@ Shared from Workfolio.
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const AppText('Close'),
+            child: AppText(context.l10n.profileclose),
           ),
         ],
       ),
@@ -578,9 +581,7 @@ Shared from Workfolio.
         }
 
         if (snapshot.hasError || !snapshot.hasData) {
-          return const Center(
-            child: AppText('Could not load profile. Please try again.'),
-          );
+          return Center(child: AppText(context.l10n.errorLoadProfile));
         }
 
         return _buildProfile();
@@ -624,9 +625,12 @@ Shared from Workfolio.
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AppText(
-                    'Professional information',
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                  AppText(
+                    context.l10n.profileprofessionalInformation,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   for (final entry in professionalDetails.entries.where(
                     (entry) => entry.value.isNotEmpty,
@@ -656,13 +660,17 @@ Shared from Workfolio.
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.push_pin_rounded, color: orange, size: 19),
-                          SizedBox(width: 7),
+                          const Icon(
+                            Icons.push_pin_rounded,
+                            color: orange,
+                            size: 19,
+                          ),
+                          const SizedBox(width: 7),
                           AppText(
-                            'Pinned',
-                            style: TextStyle(
+                            context.l10n.profilepinned,
+                            style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
                             ),
@@ -704,9 +712,9 @@ Shared from Workfolio.
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppText(
-                      'Posts and reposts',
-                      style: TextStyle(
+                    AppText(
+                      context.l10n.profilepostsAndReposts,
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         fontFamily: displayFont,

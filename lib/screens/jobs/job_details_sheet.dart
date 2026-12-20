@@ -148,7 +148,7 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
               const SizedBox(height: 18),
               if ((item['description'] as String? ?? '').isNotEmpty) ...[
                 AppText(
-                  'About this opportunity',
+                  context.l10n.jobsaboutThisOpportunity,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -205,7 +205,7 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
                         OutlinedButton(
                           key: const ValueKey('withdraw-application'),
                           onPressed: () => widget.onWithdraw(_refresh),
-                          child: const AppText('Withdraw application'),
+                          child: AppText(context.l10n.jobswithdrawApplication),
                         ),
                       ],
                     ],
@@ -237,7 +237,7 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
                               : () => widget.onToggleInterest(_refresh),
                           child: AppText(
                             item['interested'] == true
-                                ? 'Interested ✓'
+                                ? context.l10n.feedInterestedCheck
                                 : 'I am interested',
                           ),
                         ),
@@ -253,7 +253,7 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
                           onPressed: !canApply
                               ? null
                               : () => widget.onApplyProject(_refresh),
-                          child: const AppText('Apply Now'),
+                          child: AppText(context.l10n.jobsapplyNow),
                         ),
                       ),
                     ],
@@ -271,7 +271,7 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
                       onPressed: !canApply
                           ? null
                           : () => widget.onApplyJob(_refresh),
-                      child: const AppText('Apply Now'),
+                      child: AppText(context.l10n.jobsapplyNow),
                     ),
                   ),
               ],

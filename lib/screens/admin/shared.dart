@@ -23,15 +23,15 @@ String _adminTitle(String value) => value.isEmpty
           )
           .join(' ');
 
-String _adminError(Object error) {
+String _adminError(BuildContext context, Object error) {
   if (error is ApiException) {
     return switch (error.statusCode) {
-      401 => 'Your session expired. Sign in again.',
-      403 => 'Admin access required (403): ${error.message}',
+      401 => context.l10n.authSessionExpired,
+      403 => context.l10n.adminAccessRequired403(error.message),
       _ => error.message,
     };
   }
-  return 'Could not reach the server.';
+  return context.l10n.serverUnreachable;
 }
 
 class _StatusChip extends StatelessWidget {
@@ -132,7 +132,10 @@ class _QueueBody extends StatelessWidget {
           children: [
             AppText(error!),
             const SizedBox(height: 8),
-            TextButton(onPressed: onRetry, child: const AppText('Retry')),
+            TextButton(
+              onPressed: onRetry,
+              child: AppText(context.l10n.commonRetry),
+            ),
           ],
         ),
       );
@@ -207,11 +210,11 @@ class _SignedPreview extends StatelessWidget {
                 signed,
                 height: 150,
                 fit: BoxFit.contain,
-                errorBuilder: (context, error, stack) => const Row(
+                errorBuilder: (context, error, stack) => Row(
                   children: [
-                    Icon(Icons.image_not_supported_outlined, size: 18),
-                    SizedBox(width: 6),
-                    AppText('Preview unavailable for this file type'),
+                    const Icon(Icons.image_not_supported_outlined, size: 18),
+                    const SizedBox(width: 6),
+                    AppText(context.l10n.adminpreviewUnavailableForThisFile),
                   ],
                 ),
               ),
@@ -221,12 +224,14 @@ class _SignedPreview extends StatelessWidget {
                 await Clipboard.setData(ClipboardData(text: signed));
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: AppText('Signed link copied.')),
+                    SnackBar(
+                      content: AppText(context.l10n.adminsignedLinkCopied),
+                    ),
                   );
                 }
               },
               icon: const Icon(Icons.link, size: 17),
-              label: const AppText('Copy signed link'),
+              label: AppText(context.l10n.admincopySignedLink),
             ),
           ],
         ],
@@ -250,7 +255,7 @@ Future<bool> _confirmAdminAction(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(dialogContext, false),
-          child: const AppText('Cancel'),
+          child: AppText(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const ValueKey('admin-confirm-action'),

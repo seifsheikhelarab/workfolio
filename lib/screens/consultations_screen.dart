@@ -63,7 +63,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Could not load consultations.';
+          _error = context.l10n.noticeCouldNotLoadConsultations;
         });
       }
     }
@@ -89,7 +89,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Could not load the consultation dashboard.';
+          _error = context.l10n.noticeCouldNotLoadConsultationDashboard;
         });
       }
     }
@@ -109,19 +109,21 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
 
   String _displayCategory(String value) => switch (value) {
     'career_guidance' => 'Career guidance',
-    'contracts_payments' => 'Contracts & payments',
-    'profile_portfolio' => 'Profile & portfolio',
+    'contracts_payments' => context.l10n.workspaceContractsPayments,
+    'profile_portfolio' => context.l10n.profileAndPortfolio,
     'platform_support' => 'Platform support',
     _ => 'Other',
   };
 
-  String _serverCategory(String value) => switch (value) {
-    'Career guidance' => 'career_guidance',
-    'Contracts & payments' => 'contracts_payments',
-    'Profile & portfolio' => 'profile_portfolio',
-    'Platform support' => 'platform_support',
-    _ => 'other',
-  };
+  String _serverCategory(String value) {
+    if (value == 'Career guidance') return 'career_guidance';
+    if (value == context.l10n.workspaceContractsPayments) {
+      return 'contracts_payments';
+    }
+    if (value == context.l10n.profileAndPortfolio) return 'profile_portfolio';
+    if (value == 'Platform support') return 'platform_support';
+    return 'other';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,8 +159,8 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                         const SizedBox(height: 5),
                         AppText(
                           admin
-                              ? 'Review questions and send a response.'
-                              : 'Get guidance from the Workfolio team.',
+                              ? context.l10n.consultReviewQuestions
+                              : context.l10n.consultGetGuidance,
                           style: TextStyle(
                             color:
                                 (Theme.of(context).brightness == Brightness.dark
@@ -199,7 +201,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                 Row(
                   children: [
                     AppText(
-                      'My consultations',
+                      context.l10n.consultmyConsultations,
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
@@ -212,7 +214,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                     FilledButton.icon(
                       onPressed: _newConsultation,
                       icon: const Icon(Icons.add),
-                      label: const AppText('New consultation'),
+                      label: AppText(context.l10n.consultnewConsultation),
                     ),
                   ],
                 )
@@ -234,7 +236,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                       Expanded(child: AppText(_error!)),
                       TextButton(
                         onPressed: admin ? _loadAdmin : _loadMine,
-                        child: const AppText('Retry'),
+                        child: AppText(context.l10n.commonRetry),
                       ),
                     ],
                   ),
@@ -373,7 +375,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                 if (item.answered)
                   _panel([
                     AppText(
-                      'Team response',
+                      context.l10n.consultteamResponse,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
@@ -417,8 +419,8 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                     const SizedBox(height: 8),
                     AppText(
                       admin
-                          ? 'Read the question and submit a response below.'
-                          : 'The team has not answered yet.',
+                          ? context.l10n.consultReadAndRespond
+                          : context.l10n.consultTeamNotAnswered,
                       style: TextStyle(
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? orange
@@ -429,7 +431,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                   if (admin)
                     _panel([
                       AppText(
-                        'Write a response',
+                        context.l10n.consultwriteAResponse,
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
@@ -445,7 +447,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                         minLines: 4,
                         maxLines: 8,
                         decoration: InputDecoration(
-                          hintText: appString(context, 'Type your response...'),
+                          hintText: context.l10n.consultResponseHint,
                           border: const OutlineInputBorder(),
                         ),
                       ),
@@ -457,6 +459,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                             final text = response.text.trim();
                             if (text.isEmpty) return;
                             final messenger = ScaffoldMessenger.of(context);
+                            final l10n = context.l10n;
                             try {
                               final data = await ApiClient.instance
                                   .answerConsultation(item.id, text);
@@ -475,16 +478,14 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                               );
                             } catch (_) {
                               messenger.showSnackBar(
-                                const SnackBar(
-                                  content: AppText(
-                                    'Could not reach the server.',
-                                  ),
+                                SnackBar(
+                                  content: AppText(l10n.serverUnreachable),
                                 ),
                               );
                             }
                           },
                           icon: const Icon(Icons.send),
-                          label: const AppText('Submit response'),
+                          label: AppText(context.l10n.consultsubmitResponse),
                         ),
                       ),
                     ]),
@@ -556,7 +557,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not reach the server.')),
+        SnackBar(content: AppText(context.l10n.serverUnreachable)),
       );
     }
   }
@@ -573,10 +574,10 @@ class _NewDialog extends StatefulWidget {
 
 class _NewDialogState extends State<_NewDialog> {
   final subject = TextEditingController(), question = TextEditingController();
-  final categories = const [
+  List<String> get categories => [
     'Career guidance',
-    'Contracts & payments',
-    'Profile & portfolio',
+    context.l10n.workspaceContractsPayments,
+    context.l10n.profileAndPortfolio,
     'Platform support',
     'Other',
   ];
@@ -591,7 +592,7 @@ class _NewDialogState extends State<_NewDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('New consultation'),
+    title: AppText(context.l10n.consultnewConsultation),
     content: SizedBox(
       width: 480,
       child: SingleChildScrollView(
@@ -601,7 +602,7 @@ class _NewDialogState extends State<_NewDialog> {
             DropdownButtonFormField<String>(
               initialValue: category,
               decoration: InputDecoration(
-                labelText: appString(context, 'Category'),
+                labelText: context.l10n.consultCategory,
               ),
               items: categories
                   .map((c) => DropdownMenuItem(value: c, child: AppText(c)))
@@ -612,7 +613,7 @@ class _NewDialogState extends State<_NewDialog> {
             TextField(
               controller: subject,
               decoration: InputDecoration(
-                labelText: appString(context, 'Subject'),
+                labelText: context.l10n.subject,
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -622,7 +623,7 @@ class _NewDialogState extends State<_NewDialog> {
               minLines: 4,
               maxLines: 7,
               decoration: InputDecoration(
-                labelText: appString(context, 'Your question'),
+                labelText: context.l10n.consultYourQuestion,
                 border: const OutlineInputBorder(),
               ),
             ),
@@ -632,7 +633,7 @@ class _NewDialogState extends State<_NewDialog> {
               child: OutlinedButton.icon(
                 onPressed: null,
                 icon: const Icon(Icons.attach_file),
-                label: const AppText('Attachments coming soon'),
+                label: AppText(context.l10n.consultattachmentsComingSoon),
               ),
             ),
           ],
@@ -642,7 +643,7 @@ class _NewDialogState extends State<_NewDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         onPressed: () {
@@ -660,7 +661,7 @@ class _NewDialogState extends State<_NewDialog> {
             ),
           );
         },
-        child: const AppText('Submit request'),
+        child: AppText(context.l10n.consultsubmitRequest),
       ),
     ],
   );

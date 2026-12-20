@@ -38,7 +38,7 @@ class PostCommentsButton extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             AppText(
-              '${store.commentsFor(postId).length} comments',
+              context.l10n.commentsCount(store.commentsFor(postId).length),
               style: TextStyle(color: dark ? orange : Colors.black54),
             ),
           ],
@@ -108,9 +108,7 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
         _focus.unfocus();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: AppText('Could not save your comment. Try again.'),
-          ),
+          SnackBar(content: AppText(context.l10n.couldNotSaveComment)),
         );
       }
     } finally {
@@ -140,7 +138,7 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                     children: [
                       Expanded(
                         child: AppText(
-                          'Comments',
+                          context.l10n.comments,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
@@ -149,7 +147,7 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                         ),
                       ),
                       IconButton(
-                        tooltip: appString(context, 'Close comments'),
+                        tooltip: context.l10n.closeComments,
                         onPressed: () => Navigator.pop(context),
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -202,12 +200,12 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: AppText(
-                            'Replying to ${_replyingTo!.author}',
+                            context.l10n.replyingTo(_replyingTo!.author),
                             style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
                         ),
                         IconButton(
-                          tooltip: appString(context, 'Cancel reply'),
+                          tooltip: context.l10n.cancelReply,
                           onPressed: () => setState(() => _replyingTo = null),
                           icon: const Icon(Icons.close, size: 18),
                         ),
@@ -227,12 +225,9 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                           textInputAction: TextInputAction.send,
                           onSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
-                            hintText: appString(
-                              context,
-                              _replyingTo == null
-                                  ? 'Write a comment...'
-                                  : 'Write a reply...',
-                            ),
+                            hintText: _replyingTo == null
+                                ? context.l10n.writeComment
+                                : context.l10n.writeReply,
                             filled: true,
                             fillColor: dark
                                 ? const Color(0xff202b3a).withValues(alpha: .62)
@@ -250,10 +245,9 @@ class _PostCommentsSheetState extends State<_PostCommentsSheet> {
                       ),
                       const SizedBox(width: 8),
                       IconButton.filled(
-                        tooltip: appString(
-                          context,
-                          _replyingTo == null ? 'Add comment' : 'Send reply',
-                        ),
+                        tooltip: _replyingTo == null
+                            ? context.l10n.addComment
+                            : context.l10n.sendReply,
                         onPressed: _submitting ? null : _submit,
                         icon: const Icon(Icons.send_rounded),
                         style: IconButton.styleFrom(
@@ -355,16 +349,19 @@ class _CommentTile extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   icon: const Icon(Icons.reply_rounded, size: 15),
-                  label: const AppText(
-                    'Reply',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  label: AppText(
+                    context.l10n.reply,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
           trailing: PopupMenuButton<String>(
-            tooltip: appString(context, 'React to comment'),
+            tooltip: context.l10n.reactToComment,
             icon: AppText(
               _emojiFor(comment.myReaction) ?? '☺',
               style: TextStyle(fontSize: 22, color: dark ? sky : navy),

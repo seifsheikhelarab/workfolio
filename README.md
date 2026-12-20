@@ -36,8 +36,8 @@ Useful build-time values:
 - **Privacy**: preferences are saved locally and synced to the backend;
   server-side visibility enforcement is still partial.
 - **Preferences**: language, dark mode and font size use SharedPreferences.
-  Arabic locale and RTL direction are enabled; strings migrated to the ARB
-  resources (see Localization) are translated, the rest fall back to English.
+  Arabic locale and RTL direction are enabled; UI copy comes from the ARB
+  resources (see Localization).
 - **Support**: Help Center and About pages exist. Feedback is sent to
   `/api/v1/feedback`; when the request fails it is saved on the device so it is
   not lost.
@@ -80,15 +80,15 @@ Workflow:
 1. Add or change a message in `app_en.arb` (and its Arabic text in
    `app_ar.arb`).
 2. Run `flutter gen-l10n` (or `flutter pub get`, which also regenerates).
-3. Use `context.l10n.<message>` in new code, or add the English literal to the
-   compatibility table in `lib/widgets/localized_text.dart` while old call
-   sites still pass strings to `AppText`.
+3. Use `context.l10n.<message>` in code. `AppText` is a plain `Text`
+   wrapper; it does not translate literals.
 
 The generated `lib/l10n/app_localizations*.dart` files are checked in so a
-fresh checkout analyzes and tests without a generation step. English is the
-fallback: a string with no ARB entry renders unchanged.
+fresh checkout analyzes and tests without a generation step. `context.l10n`
+falls back to English when the widget tree has no localizations delegate
+(isolated widgets and unit tests).
 
-Migrated in this round:
+Migrated to the ARB resources:
 
 - Navigation and top bar labels/tooltips.
 - Shared widget controls (follow, save, repost, like, comments, translation
@@ -99,13 +99,27 @@ Migrated in this round:
   screens.
 - Common empty, error and loading states (`Retry`, `Loading...`,
   `Could not reach the server.`, `No jobs found`, and similar).
+- Feed, jobs, search, profile/talent profile, messages, notifications and
+  push devices, payments (checkout, payouts, subscriptions, transactions),
+  admin moderation queues, the company dashboard, hiring, consultations,
+  workspace/dispute/team-contract screens, saved lists and opportunity
+  forms.
+- The profile-completion onboarding flow, including the company document
+  fields.
 
-Still English-only in Arabic (next round): screen-specific copy in feed, jobs,
-search, profile, messages, notifications details, payments, admin queues, the
-company dashboard, hiring, consultations, workspace/dispute details, and the
-profile-completion onboarding flow. Dates, times, numbers and EGP amounts are
-already formatted with `package:intl` (`DateFormat`, `NumberFormat`) in
-notifications, payments, jobs and workspace screens.
+Remaining English:
+
+- Server-provided content: names, job and project titles, message bodies,
+  organization data and raw API error messages.
+- Status, stage and role values rendered from server enums through the
+  `_statusLabel`/`_stageLabel` helpers, and a few composite strings assembled
+  around them (for example `Deadline: <date>` or `Commission <amount>`).
+- Platform-generated strings from Flutter and `package:intl` (date pickers,
+  text selection menus, formatted dates and numbers).
+
+Dates, times, numbers and EGP amounts are formatted with `package:intl`
+(`DateFormat`, `NumberFormat`) in notifications, payments, jobs and workspace
+screens.
 
 ## Token storage
 
@@ -208,7 +222,8 @@ builds use the debug key, so no signing secrets are required.
   reaches the console.
 - Push/email notification delivery needs a service.
 - Server-side privacy visibility enforcement is partial.
-- Localization outside the migrated strings is incomplete (see Localization).
+- Some server-driven and composite strings remain English in Arabic (see
+  Localization).
 - The source references the `scale-variable` font family, but the font file is
   not included; Flutter uses the configured fallback.
 - Android release signing must be configured with a real upload key before a

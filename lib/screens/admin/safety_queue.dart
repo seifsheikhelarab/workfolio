@@ -36,7 +36,7 @@ class _AdminSafetyAlertsQueueState extends State<AdminSafetyAlertsQueue> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -61,9 +61,9 @@ class _AdminSafetyAlertsQueueState extends State<AdminSafetyAlertsQueue> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'Flagged conversations. Message inspection is written to the audit log.',
-        style: TextStyle(fontSize: 13),
+      AppText(
+        context.l10n.adminflaggedConversationsMessageInspectionIs,
+        style: const TextStyle(fontSize: 13),
       ),
       const SizedBox(height: 10),
       _QueueFilters(
@@ -84,7 +84,7 @@ class _AdminSafetyAlertsQueueState extends State<AdminSafetyAlertsQueue> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        empty: 'No safety alerts in this filter.',
+        empty: context.l10n.adminNoSafetyAlertsFilter,
         children: [
           for (final item in _items)
             CardBox(
@@ -133,13 +133,13 @@ class _AdminSafetyAlertsQueueState extends State<AdminSafetyAlertsQueue> {
                         key: ValueKey('alert-inspect-${item['id']}'),
                         onPressed: () => _inspect(item),
                         icon: const Icon(Icons.forum_outlined, size: 18),
-                        label: const AppText('Inspect messages'),
+                        label: AppText(context.l10n.admininspectMessages),
                       ),
                       FilledButton.icon(
                         key: ValueKey('alert-resolve-${item['id']}'),
                         onPressed: () => _resolve(item),
                         icon: const Icon(Icons.check, size: 18),
-                        label: const AppText('Resolve'),
+                        label: AppText(context.l10n.adminresolve),
                       ),
                     ],
                   ),
@@ -184,7 +184,7 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -192,7 +192,7 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Conversation messages'),
+    title: AppText(context.l10n.adminconversationMessages),
     content: SizedBox(
       width: 680,
       child: _loading
@@ -207,13 +207,13 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AppText(
-                    'Access to these messages is recorded in the moderation '
-                    'audit log with your admin id.',
-                    style: TextStyle(fontSize: 12, color: orange),
+                  AppText(
+                    context.l10n.adminMessagesAccessNotice,
+                    style: const TextStyle(fontSize: 12, color: orange),
                   ),
                   const SizedBox(height: 10),
-                  if (_items.isEmpty) const AppText('No messages found.'),
+                  if (_items.isEmpty)
+                    AppText(context.l10n.adminnoMessagesFound),
                   for (final message in _items)
                     Container(
                       margin: const EdgeInsets.only(bottom: 8),
@@ -245,9 +245,12 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
                             ],
                           ),
                           if (message['id'] == widget.alert['messageId'])
-                            const AppText(
-                              'Flagged message',
-                              style: TextStyle(fontSize: 11, color: orange),
+                            AppText(
+                              context.l10n.adminflaggedMessage,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: orange,
+                              ),
                             ),
                           const SizedBox(height: 4),
                           AppText(
@@ -264,7 +267,7 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Close'),
+        child: AppText(context.l10n.profileclose),
       ),
     ],
   );
@@ -286,10 +289,8 @@ class _AlertResolveDialogState extends State<_AlertResolveDialog> {
   Future<void> _submit() async {
     final confirmed = await _confirmAdminAction(
       context,
-      title: 'Mark alert ${_adminTitle(_status).toLowerCase()}?',
-      message:
-          'Your admin id is stored on the alert. Use reviewed when you acted '
-          'on it and dismissed when it was a false positive.',
+      title: context.l10n.adminMarkAlertConfirm(_adminTitle(_status)),
+      message: context.l10n.adminReviewedDismissedNote,
       confirmLabel: 'Save',
       destructive: _status == 'dismissed',
     );
@@ -307,7 +308,7 @@ class _AlertResolveDialogState extends State<_AlertResolveDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = _adminError(error);
+          _error = _adminError(context, error);
           _busy = false;
         });
       }
@@ -316,7 +317,7 @@ class _AlertResolveDialogState extends State<_AlertResolveDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Resolve safety alert'),
+    title: AppText(context.l10n.adminresolveSafetyAlert),
     content: SizedBox(
       width: 480,
       child: Column(
@@ -329,14 +330,14 @@ class _AlertResolveDialogState extends State<_AlertResolveDialog> {
             children: [
               ChoiceChip(
                 key: const ValueKey('alert-status-reviewed'),
-                label: const AppText('Reviewed'),
+                label: AppText(context.l10n.adminreviewed),
                 selected: _status == 'reviewed',
                 onSelected: (_) => setState(() => _status = 'reviewed'),
               ),
               const SizedBox(width: 8),
               ChoiceChip(
                 key: const ValueKey('alert-status-dismissed'),
-                label: const AppText('Dismissed'),
+                label: AppText(context.l10n.admindismissed),
                 selected: _status == 'dismissed',
                 onSelected: (_) => setState(() => _status = 'dismissed'),
               ),
@@ -352,12 +353,12 @@ class _AlertResolveDialogState extends State<_AlertResolveDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const ValueKey('alert-confirm'),
         onPressed: _busy ? null : _submit,
-        child: const AppText('Save'),
+        child: AppText(context.l10n.save),
       ),
     ],
   );

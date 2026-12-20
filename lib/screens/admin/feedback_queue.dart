@@ -36,7 +36,7 @@ class _AdminFeedbackQueueState extends State<AdminFeedbackQueue> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -54,9 +54,9 @@ class _AdminFeedbackQueueState extends State<AdminFeedbackQueue> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'Product feedback submitted by users.',
-        style: TextStyle(fontSize: 13),
+      AppText(
+        context.l10n.adminproductFeedbackSubmittedByUsers,
+        style: const TextStyle(fontSize: 13),
       ),
       const SizedBox(height: 10),
       _QueueFilters(
@@ -78,7 +78,7 @@ class _AdminFeedbackQueueState extends State<AdminFeedbackQueue> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        empty: 'No feedback in this filter.',
+        empty: context.l10n.adminNoFeedbackFilter,
         children: [
           for (final item in _items)
             CardBox(
@@ -124,7 +124,7 @@ class _AdminFeedbackQueueState extends State<AdminFeedbackQueue> {
                       key: ValueKey('feedback-open-${item['id']}'),
                       onPressed: () => _triage(item),
                       icon: const Icon(Icons.rate_review_outlined, size: 18),
-                      label: const AppText('Triage'),
+                      label: AppText(context.l10n.admintriage),
                     ),
                   ),
                 ],
@@ -171,7 +171,7 @@ class _FeedbackTriageDialogState extends State<_FeedbackTriageDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = _adminError(error);
+          _error = _adminError(context, error);
           _busy = false;
         });
       }
@@ -199,20 +199,26 @@ class _FeedbackTriageDialogState extends State<_FeedbackTriageDialog> {
               DropdownButtonFormField<String>(
                 key: const ValueKey('feedback-status'),
                 initialValue: _status,
-                decoration: const InputDecoration(
-                  labelText: 'Status',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.adminStatus,
+                  border: const OutlineInputBorder(),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'open', child: AppText('Open')),
-                  DropdownMenuItem(value: 'triaged', child: AppText('Triaged')),
+                items: [
+                  DropdownMenuItem(
+                    value: 'open',
+                    child: AppText(context.l10n.adminopen),
+                  ),
+                  DropdownMenuItem(
+                    value: 'triaged',
+                    child: AppText(context.l10n.admintriaged),
+                  ),
                   DropdownMenuItem(
                     value: 'resolved',
-                    child: AppText('Resolved'),
+                    child: AppText(context.l10n.adminresolved),
                   ),
                   DropdownMenuItem(
                     value: 'dismissed',
-                    child: AppText('Dismissed'),
+                    child: AppText(context.l10n.admindismissed),
                   ),
                 ],
                 onChanged: (value) => setState(() => _status = value ?? 'open'),
@@ -224,9 +230,9 @@ class _FeedbackTriageDialogState extends State<_FeedbackTriageDialog> {
                 maxLength: 2000,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Review note',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.adminReviewNote,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               if (_error != null)
@@ -238,12 +244,12 @@ class _FeedbackTriageDialogState extends State<_FeedbackTriageDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const AppText('Cancel'),
+          child: AppText(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const ValueKey('feedback-confirm'),
           onPressed: _busy ? null : _submit,
-          child: const AppText('Save triage'),
+          child: AppText(context.l10n.adminsaveTriage),
         ),
       ],
     );

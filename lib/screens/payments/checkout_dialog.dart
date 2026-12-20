@@ -43,15 +43,15 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
     switch (quote.purpose) {
       case PaymentPurpose.project:
         if (quote.workspaceId == null) {
-          return 'Open escrow from a project workspace Payments tab.';
+          return context.l10n.workspaceOpenEscrowHint;
         }
         return null;
       case PaymentPurpose.subscription:
         if (account.companySubscriptionActive) {
-          return 'Your Business Suite Pro subscription is already active.';
+          return context.l10n.companySubscriptionAlreadyActive;
         }
         if (account.accountRole != AccountRole.company) {
-          return 'Only company accounts can subscribe to Business Suite Pro.';
+          return context.l10n.companyOnlyCompanyAccountsSubscribe;
         }
         if (quote.organizationId == null) {
           return 'No company organization is connected to this account yet.';
@@ -59,21 +59,22 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
         if (account.companyAccessStage ==
                 CompanyAccessStage.applicationRequired ||
             account.companyAccessStage == CompanyAccessStage.underReview) {
-          return 'Legal company verification must be approved before payment.';
+          return context.l10n.companyLegalVerificationBeforePayment;
         }
         return null;
       case PaymentPurpose.sponsored:
         if (quote.jobId == null) {
-          return 'Choose a published job before purchasing promotion.';
+          return context.l10n.paymentsChoosePublishedJob;
         }
         if (!account.canPublishOpportunities) {
-          return 'A verified Hirer or active Business Suite Pro company account is required to promote a job.';
+          return context.l10n.paymentsPromoteJobRequiresVerified;
         }
         return null;
     }
   }
 
   Future<void> _startCheckout() async {
+    final l10n = context.l10n;
     setState(() {
       _busy = true;
       _error = null;
@@ -96,7 +97,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
         throw ApiException(
           502,
           'invalid_response',
-          'No checkout link returned.',
+          l10n.paymentsNoCheckoutLink,
         );
       }
       final opened = (widget.launcher ?? openExternalUrl)(url);
@@ -147,27 +148,27 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           AppText(
-                            'Secure checkout',
-                            style: TextStyle(
+                            context.l10n.paymentssecureCheckout,
+                            style: const TextStyle(
                               fontSize: 21,
                               fontWeight: FontWeight.w800,
                               fontFamily: displayFont,
                             ),
                           ),
                           AppText(
-                            'Payment is completed on the provider page',
-                            style: TextStyle(fontSize: 12),
+                            context.l10n.paymentspaymentIsCompletedOnThe,
+                            style: const TextStyle(fontSize: 12),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
-                      tooltip: appString(context, 'Close'),
+                      tooltip: context.l10n.commonClose,
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.close),
                     ),
@@ -194,11 +195,11 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                       ),
                       if (quote.commissionMinor != null) ...[
                         _amountRow(
-                          'Workfolio commission (6%)',
+                          context.l10n.paymentsCommission,
                           egp(quote.commissionMinor!),
                         ),
                         _amountRow(
-                          'Freelancer net earnings (94%)',
+                          context.l10n.paymentsFreelancerNet,
                           egp(quote.netMinor!),
                         ),
                       ],
@@ -209,8 +210,8 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                   const SizedBox(height: 14),
                   AppText(
                     _opened
-                        ? 'Checkout opened in a new tab. Finish the payment with the provider.'
-                        : 'This device cannot open links automatically. Copy the checkout link below.',
+                        ? context.l10n.paymentsCheckoutNewTab
+                        : context.l10n.paymentsCannotOpenLink,
                     style: TextStyle(
                       color: _opened ? sky : orange,
                       fontSize: 12,
@@ -228,7 +229,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                     onPressed: () =>
                         (widget.launcher ?? openExternalUrl)(_checkoutUrl!),
                     icon: const Icon(Icons.open_in_new, size: 18),
-                    label: const AppText('Open checkout'),
+                    label: AppText(context.l10n.paymentsopenCheckout),
                   ),
                 ],
                 if (_error != null) ...[
@@ -252,7 +253,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                   children: [
                     TextButton(
                       onPressed: _busy ? null : () => Navigator.pop(context),
-                      child: const AppText('Close'),
+                      child: AppText(context.l10n.profileclose),
                     ),
                     const SizedBox(width: 8),
                     FilledButton.icon(
@@ -267,7 +268,7 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.lock_outline, size: 18),
-                      label: const AppText('Continue to payment'),
+                      label: AppText(context.l10n.paymentscontinueToPayment),
                     ),
                   ],
                 ),
@@ -330,7 +331,7 @@ class _SponsorJobDialogState extends State<_SponsorJobDialog> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load your jobs.';
+        _error = context.l10n.noticeCouldNotLoadYourJobs;
         _loading = false;
       });
     }
@@ -351,7 +352,7 @@ class _SponsorJobDialogState extends State<_SponsorJobDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const AppText('Sponsor a job'),
+      title: AppText(context.l10n.paymentssponsorAJob),
       content: SizedBox(
         width: 520,
         child: _loading
@@ -362,7 +363,7 @@ class _SponsorJobDialogState extends State<_SponsorJobDialog> {
             : _error != null
             ? AppText(_error!)
             : _jobs.isEmpty
-            ? const AppText('Publish a job first, then you can sponsor it.')
+            ? AppText(context.l10n.paymentspublishAJobFirstThen)
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -384,7 +385,7 @@ class _SponsorJobDialogState extends State<_SponsorJobDialog> {
                                 _busyId == job['id'] ? 'Starting…' : 'Sponsor',
                               ),
                             )
-                          : const Chip(label: AppText('Closed')),
+                          : Chip(label: AppText(context.l10n.paymentsclosed)),
                     ),
                 ],
               ),
@@ -392,7 +393,7 @@ class _SponsorJobDialogState extends State<_SponsorJobDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const AppText('Close'),
+          child: AppText(context.l10n.profileclose),
         ),
       ],
     );

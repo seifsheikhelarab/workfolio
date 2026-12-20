@@ -36,7 +36,7 @@ class _AdminPayoutsQueueState extends State<AdminPayoutsQueue> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -54,9 +54,9 @@ class _AdminPayoutsQueueState extends State<AdminPayoutsQueue> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'Withdrawal requests. Paying writes a ledger entry.',
-        style: TextStyle(fontSize: 13),
+      AppText(
+        context.l10n.adminwithdrawalRequestsPayingWritesA,
+        style: const TextStyle(fontSize: 13),
       ),
       const SizedBox(height: 10),
       _QueueFilters(
@@ -78,7 +78,7 @@ class _AdminPayoutsQueueState extends State<AdminPayoutsQueue> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        empty: 'No payout requests in this filter.',
+        empty: context.l10n.adminNoPayoutRequestsFilter,
         children: [
           for (final item in _items)
             CardBox(
@@ -115,7 +115,7 @@ class _AdminPayoutsQueueState extends State<AdminPayoutsQueue> {
                       key: ValueKey('payout-open-${item['id']}'),
                       onPressed: () => _process(item),
                       icon: const Icon(Icons.payments_outlined, size: 18),
-                      label: const AppText('Process'),
+                      label: AppText(context.l10n.adminprocess),
                     ),
                   ),
                 ],
@@ -161,12 +161,12 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
     final confirmed = await _confirmAdminAction(
       context,
       title: status == 'paid'
-          ? 'Mark payout as paid?'
+          ? context.l10n.adminMarkPayoutPaidConfirm
           : status == 'approved'
-          ? 'Approve this payout?'
-          : 'Reject this payout?',
+          ? context.l10n.adminApprovePayoutConfirm
+          : context.l10n.adminRejectPayoutConfirm,
       message: status == 'paid'
-          ? 'This records the payment in the ledger and notifies the freelancer. It cannot be undone.'
+          ? context.l10n.adminPayoutIrreversible
           : 'The request moves to $status and the freelancer is notified.',
       confirmLabel: _adminTitle(status),
       destructive: status == 'rejected',
@@ -186,7 +186,7 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = _adminError(error);
+          _error = _adminError(context, error);
           _busy = false;
         });
       }
@@ -195,7 +195,7 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Process payout'),
+    title: AppText(context.l10n.adminprocessPayout),
     content: SizedBox(
       width: 520,
       child: SingleChildScrollView(
@@ -211,14 +211,14 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
             _DetailRow('User', widget.item['userName'] as String? ?? ''),
             const Divider(height: 20),
             if (_allowedStatuses.isEmpty)
-              const AppText('This request has already been finalized.')
+              AppText(context.l10n.adminthisRequestHasAlreadyBeen)
             else
               DropdownButtonFormField<String>(
                 key: const ValueKey('payout-status'),
                 initialValue: _status,
-                decoration: const InputDecoration(
-                  labelText: 'New status',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.adminNewStatus,
+                  border: const OutlineInputBorder(),
                 ),
                 items: [
                   for (final status in _allowedStatuses)
@@ -234,9 +234,9 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
               key: const ValueKey('payout-note'),
               controller: _note,
               maxLength: 500,
-              decoration: const InputDecoration(
-                labelText: 'Processing note',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.adminProcessingNote,
+                border: const OutlineInputBorder(),
               ),
             ),
             if (_error != null)
@@ -248,12 +248,12 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const ValueKey('payout-confirm'),
         onPressed: _busy || _status == null ? null : _submit,
-        child: const AppText('Apply'),
+        child: AppText(context.l10n.adminapply),
       ),
     ],
   );

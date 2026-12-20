@@ -36,7 +36,7 @@ class _AdminReportsQueueState extends State<AdminReportsQueue> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -54,9 +54,9 @@ class _AdminReportsQueueState extends State<AdminReportsQueue> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'User reports with optional takedown or author ban.',
-        style: TextStyle(fontSize: 13),
+      AppText(
+        context.l10n.adminuserReportsWithOptionalTakedown,
+        style: const TextStyle(fontSize: 13),
       ),
       const SizedBox(height: 10),
       _QueueFilters(
@@ -77,7 +77,7 @@ class _AdminReportsQueueState extends State<AdminReportsQueue> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        empty: 'No reports in this filter.',
+        empty: context.l10n.adminNoReportsFilter,
         children: [
           for (final item in _items)
             CardBox(
@@ -118,7 +118,7 @@ class _AdminReportsQueueState extends State<AdminReportsQueue> {
                       key: ValueKey('report-open-${item['id']}'),
                       onPressed: () => _resolve(item),
                       icon: const Icon(Icons.gavel_outlined, size: 18),
-                      label: const AppText('Resolve'),
+                      label: AppText(context.l10n.adminresolve),
                     ),
                   ),
                 ],
@@ -159,17 +159,16 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
     final confirmed = await _confirmAdminAction(
       context,
       title: ban
-          ? 'Ban the reported author?'
+          ? context.l10n.adminBanReportedAuthorConfirm
           : _action == 'takedown'
-          ? 'Take down the reported content?'
-          : 'Resolve this report?',
+          ? context.l10n.adminTakeDownContentConfirm
+          : context.l10n.adminResolveReportConfirm,
       message: [
         'The report will be marked $_status.',
-        if (_action == 'takedown')
-          'The reported content is soft-deleted and disappears from the app.',
+        if (_action == 'takedown') context.l10n.adminReportedContentRemoved,
         if (ban)
           'The reported author is banned${expiresInDays == null ? ' permanently' : ' for $expiresInDays day(s)'}. The reason is stored on the account.',
-        'This decision is recorded against your admin account.',
+        context.l10n.adminDecisionRecorded,
       ].join('\n'),
       confirmLabel: ban
           ? 'Ban author'
@@ -195,7 +194,7 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = _adminError(error);
+          _error = _adminError(context, error);
           _busy = false;
         });
       }
@@ -206,7 +205,7 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
   Widget build(BuildContext context) {
     final item = widget.item;
     return AlertDialog(
-      title: const AppText('Resolve report'),
+      title: AppText(context.l10n.adminresolveReport),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(
@@ -227,18 +226,18 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
               DropdownButtonFormField<String>(
                 key: const ValueKey('report-status'),
                 initialValue: _status,
-                decoration: const InputDecoration(
-                  labelText: 'Resolution status',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.adminResolutionStatus,
+                  border: const OutlineInputBorder(),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: 'reviewed',
-                    child: AppText('Reviewed'),
+                    child: AppText(context.l10n.adminreviewed),
                   ),
                   DropdownMenuItem(
                     value: 'dismissed',
-                    child: AppText('Dismissed'),
+                    child: AppText(context.l10n.admindismissed),
                   ),
                 ],
                 onChanged: (value) =>
@@ -248,19 +247,22 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
               DropdownButtonFormField<String>(
                 key: const ValueKey('report-action'),
                 initialValue: _action,
-                decoration: const InputDecoration(
-                  labelText: 'Moderation action',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.adminModerationAction,
+                  border: const OutlineInputBorder(),
                 ),
-                items: const [
-                  DropdownMenuItem(value: 'none', child: AppText('No action')),
+                items: [
+                  DropdownMenuItem(
+                    value: 'none',
+                    child: AppText(context.l10n.adminnoAction),
+                  ),
                   DropdownMenuItem(
                     value: 'takedown',
-                    child: AppText('Take down content'),
+                    child: AppText(context.l10n.admintakeDownContent),
                   ),
                   DropdownMenuItem(
                     value: 'ban_user',
-                    child: AppText('Ban author'),
+                    child: AppText(context.l10n.adminbanAuthor),
                   ),
                 ],
                 onChanged: (value) => setState(() => _action = value ?? 'none'),
@@ -273,9 +275,9 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
                   maxLength: 1000,
                   minLines: 2,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Reason / note (audit record)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.adminReasonNoteAudit,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ],
@@ -285,9 +287,9 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
                   key: const ValueKey('report-expires'),
                   controller: _expires,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Ban duration in days (empty = permanent)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.adminBanDurationDays,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ],
@@ -302,12 +304,12 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const AppText('Cancel'),
+          child: AppText(context.l10n.commonCancel),
         ),
         FilledButton(
           key: const ValueKey('report-confirm'),
           onPressed: _busy ? null : _submit,
-          child: const AppText('Apply'),
+          child: AppText(context.l10n.adminapply),
         ),
       ],
     );

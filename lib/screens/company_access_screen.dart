@@ -179,9 +179,9 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                             const Divider(),
                             const SizedBox(height: 14),
                             if (approved) ...[
-                              const AppText(
-                                'Business Suite Pro',
-                                style: TextStyle(
+                              AppText(
+                                context.l10n.navBusinessSuitePro,
+                                style: const TextStyle(
                                   fontSize: 19,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -206,19 +206,17 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                                   ),
                                   onPressed: _openCheckout,
                                   icon: const Icon(Icons.payments_outlined),
-                                  label: const AppText(
-                                    'Pay annual subscription',
-                                  ),
+                                  label: AppText(context.l10n.companyPayAnnual),
                                 )
                               else
-                                const AppText(
-                                  'Only company owners and admins can pay for the subscription.',
-                                  style: TextStyle(fontSize: 12),
+                                AppText(
+                                  context.l10n.companyOnlyOwnersPay,
+                                  style: const TextStyle(fontSize: 12),
                                 ),
                               const SizedBox(height: 8),
-                              const AppText(
-                                'Your account opens after the provider confirms payment. Checkout is completed on the secure provider page.',
-                                style: TextStyle(color: orange),
+                              AppText(
+                                context.l10n.companyPaymentOpensAccount,
+                                style: const TextStyle(color: orange),
                               ),
                             ] else if (incomplete || rejected)
                               FilledButton(
@@ -230,16 +228,21 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                                 ),
                               )
                             else ...[
-                              const AppText(
-                                'Review status: Pending Review',
+                              AppText(
+                                context.l10n.companyReviewStatusPending,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               const SizedBox(height: 10),
-                              const AppText(
-                                'This frontend has no connected review service; a real approval must come from the backend.',
+                              AppText(
+                                context.l10n.companyNoReviewService,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 12, color: orange),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: orange,
+                                ),
                               ),
                             ],
                             const SizedBox(height: 12),
@@ -254,7 +257,7 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                             ),
                             TextButton(
                               onPressed: widget.onLogout,
-                              child: const AppText('Sign out'),
+                              child: AppText(context.l10n.signOut),
                             ),
                           ],
                         ),

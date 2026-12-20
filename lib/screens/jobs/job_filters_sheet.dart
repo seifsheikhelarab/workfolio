@@ -27,9 +27,12 @@ class _JobFiltersSheetState extends State<JobFiltersSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const AppText(
-                'Filter',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              AppText(
+                context.l10n.jobsfilter,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               IconButton(
                 tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
@@ -39,9 +42,9 @@ class _JobFiltersSheetState extends State<JobFiltersSheet> {
             ],
           ),
           const SizedBox(height: 12),
-          const AppText(
-            'Work Mode',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          AppText(
+            context.l10n.jobsworkMode,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 12),
           Wrap(
@@ -62,14 +65,14 @@ class _JobFiltersSheetState extends State<JobFiltersSheet> {
               Expanded(
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(context, 'All'),
-                  child: const AppText('Reset'),
+                  child: AppText(context.l10n.jobsreset),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context, _mode),
-                  child: const AppText('Apply Filters'),
+                  child: AppText(context.l10n.jobsapplyFilters),
                 ),
               ),
             ],

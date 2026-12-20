@@ -34,12 +34,13 @@ PaymentQuote companyQuote({String? organizationId, int? amountMinor}) =>
       organizationId: organizationId,
     );
 
-PaymentQuote sponsoredQuote({String? jobId}) => PaymentQuote(
-  purpose: PaymentPurpose.sponsored,
-  title: 'Sponsored job advertisement',
-  recipient: 'Workfolio',
-  jobId: jobId,
-);
+PaymentQuote sponsoredQuote(BuildContext context, {String? jobId}) =>
+    PaymentQuote(
+      purpose: PaymentPurpose.sponsored,
+      title: context.l10n.paymentsSponsoredJobAdvertisement,
+      recipient: 'Workfolio',
+      jobId: jobId,
+    );
 
 PaymentQuote projectQuote({
   required String workspaceId,
@@ -74,7 +75,7 @@ Future<Map<String, dynamic>?> startJobSponsorship(
         SnackBar(
           content: AppText(
             opened
-                ? 'Checkout opened in your browser.'
+                ? context.l10n.paymentsCheckoutBrowser
                 : 'Open this checkout link to finish payment: $url',
           ),
         ),
@@ -91,7 +92,7 @@ Future<Map<String, dynamic>?> startJobSponsorship(
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: AppText('Could not reach the server.')),
+          SnackBar(content: AppText(context.l10n.serverUnreachable)),
         );
     }
   }

@@ -54,7 +54,7 @@ class _ApplicationPromptDialogState extends State<ApplicationPromptDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       ElevatedButton(
         onPressed: () {
@@ -103,7 +103,7 @@ class _ApplicationsSheetState extends State<ApplicationsSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load your applications.';
+        _error = context.l10n.noticeCouldNotLoadYourApplications;
         _loading = false;
       });
     }
@@ -169,7 +169,7 @@ class _ApplicationsSheetState extends State<ApplicationsSheet> {
       trailing: canWithdraw
           ? TextButton(
               onPressed: () => _withdraw(item, project: project),
-              child: const AppText('Withdraw'),
+              child: AppText(context.l10n.workspacewithdraw),
             )
           : null,
     );
@@ -190,10 +190,13 @@ class _ApplicationsSheetState extends State<ApplicationsSheet> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: AppText(
-                    'My applications',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    context.l10n.jobsmyApplications,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -216,20 +219,21 @@ class _ApplicationsSheetState extends State<ApplicationsSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const AppText(
-                        'Job applications',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      AppText(
+                        context.l10n.jobsjobApplications,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      if (_jobs.isEmpty) const AppText('No job applications.'),
+                      if (_jobs.isEmpty)
+                        AppText(context.l10n.jobsnoJobApplications),
                       for (final item in _jobs)
                         _applicationTile(item, project: false),
                       const Divider(height: 24),
-                      const AppText(
-                        'Project proposals',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      AppText(
+                        context.l10n.jobsprojectProposals,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       if (_projects.isEmpty)
-                        const AppText('No project proposals.'),
+                        AppText(context.l10n.jobsnoProjectProposals),
                       for (final item in _projects)
                         _applicationTile(item, project: true),
                     ],

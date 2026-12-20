@@ -36,7 +36,7 @@ class _AdminDisputesQueueState extends State<AdminDisputesQueue> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -56,9 +56,9 @@ class _AdminDisputesQueueState extends State<AdminDisputesQueue> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'Workspace disputes. Resolving settles held escrow.',
-        style: TextStyle(fontSize: 13),
+      AppText(
+        context.l10n.adminworkspaceDisputesResolvingSettlesHeld,
+        style: const TextStyle(fontSize: 13),
       ),
       const SizedBox(height: 10),
       _QueueFilters(
@@ -80,7 +80,7 @@ class _AdminDisputesQueueState extends State<AdminDisputesQueue> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        empty: 'No disputes in this filter.',
+        empty: context.l10n.adminNoDisputesFilter,
         children: [
           for (final item in _items)
             CardBox(
@@ -118,7 +118,7 @@ class _AdminDisputesQueueState extends State<AdminDisputesQueue> {
                       key: ValueKey('dispute-open-${item['id']}'),
                       onPressed: () => _inspect(item),
                       icon: const Icon(Icons.gavel_outlined, size: 18),
-                      label: const AppText('Inspect'),
+                      label: AppText(context.l10n.admininspect),
                     ),
                   ),
                 ],
@@ -164,7 +164,7 @@ class _DisputeInspectDialogState extends State<_DisputeInspectDialog> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -237,12 +237,12 @@ class _DisputeInspectDialogState extends State<_DisputeInspectDialog> {
                       ),
                     ],
                     const Divider(height: 22),
-                    const AppText(
-                      'Evidence',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                    AppText(
+                      context.l10n.workspaceevidence,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     if (evidence.isEmpty)
-                      const AppText('No evidence attached.'),
+                      AppText(context.l10n.adminnoEvidenceAttached),
                     for (final item in evidence)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -274,13 +274,13 @@ class _DisputeInspectDialogState extends State<_DisputeInspectDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const AppText('Close'),
+          child: AppText(context.l10n.profileclose),
         ),
         if (dispute?['status'] == 'open')
           FilledButton(
             key: const ValueKey('dispute-resolve'),
             onPressed: _resolve,
-            child: const AppText('Resolve dispute'),
+            child: AppText(context.l10n.adminresolveDispute),
           ),
       ],
     );
@@ -336,7 +336,13 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
     }
     final confirmed = await _confirmAdminAction(
       context,
-      title: 'Resolve dispute: $_outcome?',
+      title: context.l10n.adminResolveDisputeConfirm(
+        _outcome == 'release'
+            ? context.l10n.adminreleaseToFreelancer
+            : _outcome == 'refund'
+            ? context.l10n.adminrefundToClient
+            : context.l10n.adminpartialSplit,
+      ),
       message: _outcome == 'release'
           ? 'The freelancer receives ${egp(_amountMinor)}. The workspace is marked completed.'
           : _outcome == 'refund'
@@ -362,7 +368,7 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = _adminError(error);
+          _error = _adminError(context, error);
           _busy = false;
         });
       }
@@ -371,7 +377,7 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Resolve dispute'),
+    title: AppText(context.l10n.adminresolveDispute),
     content: SizedBox(
       width: 560,
       child: SingleChildScrollView(
@@ -384,22 +390,22 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
             DropdownButtonFormField<String>(
               key: const ValueKey('dispute-outcome'),
               initialValue: _outcome,
-              decoration: const InputDecoration(
-                labelText: 'Outcome',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.adminOutcome,
+                border: const OutlineInputBorder(),
               ),
-              items: const [
+              items: [
                 DropdownMenuItem(
                   value: 'release',
-                  child: AppText('Release to freelancer'),
+                  child: AppText(context.l10n.adminreleaseToFreelancer),
                 ),
                 DropdownMenuItem(
                   value: 'refund',
-                  child: AppText('Refund to client'),
+                  child: AppText(context.l10n.adminrefundToClient),
                 ),
                 DropdownMenuItem(
                   value: 'partial',
-                  child: AppText('Partial split'),
+                  child: AppText(context.l10n.adminpartialSplit),
                 ),
               ],
               onChanged: (value) =>
@@ -416,9 +422,9 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Release (EGP)',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.adminReleaseEgp,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -430,9 +436,9 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Refund (EGP)',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.adminRefundEgp,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -446,9 +452,9 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
               maxLength: 2000,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Resolution note (audit record)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.adminResolutionNoteAudit,
+                border: const OutlineInputBorder(),
               ),
             ),
             if (_error != null)
@@ -460,12 +466,12 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
     actions: [
       TextButton(
         onPressed: _busy ? null : () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const ValueKey('dispute-confirm'),
         onPressed: _busy ? null : _submit,
-        child: const AppText('Resolve'),
+        child: AppText(context.l10n.adminresolve),
       ),
     ],
   );

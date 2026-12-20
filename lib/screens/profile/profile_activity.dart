@@ -39,7 +39,7 @@ class ProfileActivityCard extends StatelessWidget {
                     ? 'Reposted ${entry.author}’s post'
                     : entry.kind == 'portfolio'
                     ? entry.title
-                    : 'Your post',
+                    : context.l10n.profileYourPost,
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
             ),

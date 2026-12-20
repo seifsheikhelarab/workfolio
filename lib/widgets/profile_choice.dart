@@ -65,10 +65,10 @@ class _ProfileOptionDialogState extends State<_ProfileOptionDialog> {
               controller: _search,
               autofocus: true,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                labelText: 'Search',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: context.l10n.navSearch,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
@@ -92,7 +92,10 @@ class _ProfileOptionDialogState extends State<_ProfileOptionDialog> {
               OutlinedButton.icon(
                 onPressed: () => Navigator.pop(context, query),
                 icon: const Icon(Icons.add),
-                label: Text('Use "$query"', overflow: TextOverflow.ellipsis),
+                label: Text(
+                  context.l10n.profileUseQuery(query),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
         ),
@@ -100,7 +103,7 @@ class _ProfileOptionDialogState extends State<_ProfileOptionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const AppText('Cancel'),
+          child: AppText(context.l10n.commonCancel),
         ),
       ],
     );
@@ -141,7 +144,7 @@ class _SkillDialogState extends State<_SkillDialog> {
       ..._selected,
     }.where((item) => item.toLowerCase().contains(query)).toList();
     return AlertDialog(
-      title: AppText('Select skills (${_selected.length})'),
+      title: AppText(context.l10n.selectSkillsCount(_selected.length)),
       content: SizedBox(
         width: 480,
         height: 440,
@@ -151,10 +154,10 @@ class _SkillDialogState extends State<_SkillDialog> {
               controller: _search,
               autofocus: true,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                labelText: 'Search skills',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                labelText: context.l10n.searchSkills,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
@@ -183,7 +186,7 @@ class _SkillDialogState extends State<_SkillDialog> {
                   _search.clear();
                 }),
                 icon: const Icon(Icons.add),
-                label: const AppText('Add custom skill'),
+                label: AppText(context.l10n.addCustomSkill),
               ),
           ],
         ),
@@ -191,11 +194,11 @@ class _SkillDialogState extends State<_SkillDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const AppText('Cancel'),
+          child: AppText(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _selected),
-          child: const AppText('Done'),
+          child: AppText(context.l10n.commonDone),
         ),
       ],
     );

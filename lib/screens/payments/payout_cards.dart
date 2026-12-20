@@ -17,13 +17,13 @@ class _PayoutMethodsCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppText(
-          'Payout methods',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+        AppText(
+          context.l10n.paymentspayoutMethods,
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         if (methods.isEmpty)
-          const AppText('No payout method yet.')
+          AppText(context.l10n.emptyNoPayoutMethod)
         else
           for (final method in methods)
             ListTile(
@@ -45,7 +45,7 @@ class _PayoutMethodsCard extends StatelessWidget {
               ),
               trailing: IconButton(
                 key: ValueKey('delete-method-${method['id']}'),
-                tooltip: appString(context, 'Remove'),
+                tooltip: context.l10n.commonRemove,
                 onPressed: () => onDelete(method),
                 icon: const Icon(Icons.delete_outline),
               ),
@@ -55,7 +55,7 @@ class _PayoutMethodsCard extends StatelessWidget {
           key: const ValueKey('add-payout-method'),
           onPressed: onAdd,
           icon: const Icon(Icons.add),
-          label: const AppText('Add payout method'),
+          label: AppText(context.l10n.paymentsaddPayoutMethod),
         ),
       ],
     ),
@@ -79,13 +79,13 @@ class _PayoutRequestsCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppText(
-          'Payout requests',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+        AppText(
+          context.l10n.paymentspayoutRequests,
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         if (payouts.isEmpty)
-          const AppText('No payout requests yet.')
+          AppText(context.l10n.emptyNoPayoutRequests)
         else
           for (final payout in payouts)
             ListTile(
@@ -104,12 +104,12 @@ class _PayoutRequestsCard extends StatelessWidget {
           key: const ValueKey('request-payout'),
           onPressed: hasMethods ? onRequest : null,
           icon: const Icon(Icons.account_balance_wallet_outlined),
-          label: const AppText('Request payout'),
+          label: AppText(context.l10n.paymentsrequestPayout),
         ),
         if (!hasMethods)
-          const AppText(
-            'Add a payout method to request a withdrawal.',
-            style: TextStyle(fontSize: 12),
+          AppText(
+            context.l10n.paymentsaddAPayoutMethodTo,
+            style: const TextStyle(fontSize: 12),
           ),
       ],
     ),

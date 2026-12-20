@@ -51,9 +51,9 @@ class _SubscriptionCard extends StatelessWidget {
           ),
           if (!canManage) ...[
             const SizedBox(height: 6),
-            const AppText(
-              'Only company owners and admins can manage the subscription.',
-              style: TextStyle(fontSize: 12),
+            AppText(
+              context.l10n.companyonlyCompanyOwnersAndAdmins,
+              style: const TextStyle(fontSize: 12),
             ),
           ] else ...[
             const SizedBox(height: 12),
@@ -90,28 +90,29 @@ class _SponsoredJobsCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Row(
+        Row(
           children: [
-            Icon(Icons.campaign_outlined, color: sky, size: 30),
-            SizedBox(width: 12),
+            const Icon(Icons.campaign_outlined, color: sky, size: 30),
+            const SizedBox(width: 12),
             Expanded(
               child: AppText(
-                'Sponsored job advertisements',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                context.l10n.hiringsponsoredJobAdvertisements,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        const AppText(
-          'Feature an open job in the feed. Sponsorship is purchased per job and activated after the provider confirms payment.',
-        ),
+        AppText(context.l10n.paymentsfeatureAnOpenJobIn),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           key: const ValueKey('sponsor-jobs'),
           onPressed: () => showSponsorJobPicker(context, launcher: launcher),
           icon: const Icon(Icons.campaign_outlined),
-          label: const AppText('Sponsor a job'),
+          label: AppText(context.l10n.paymentssponsorAJob),
         ),
       ],
     ),

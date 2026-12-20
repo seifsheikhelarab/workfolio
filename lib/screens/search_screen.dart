@@ -96,7 +96,7 @@ class _SearchPageState extends State<SearchPage> {
     } catch (_) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
-        _error = 'Could not load search results.';
+        _error = context.l10n.noticeCouldNotLoadSearchResults;
         _loading = false;
       });
     }
@@ -135,7 +135,7 @@ class _SearchPageState extends State<SearchPage> {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _runSearch,
-                      child: const AppText('Retry'),
+                      child: AppText(context.l10n.commonRetry),
                     ),
                   ],
                 ),
@@ -156,19 +156,19 @@ class _SearchPageState extends State<SearchPage> {
   Widget _header() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'Search & discovery',
-        style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+      AppText(
+        context.l10n.searchsearchDiscovery,
+        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
       ),
       const SizedBox(height: 16),
       TextField(
         controller: _search,
         onChanged: _onQueryChanged,
         onSubmitted: (_) => _runSearch(),
-        decoration: const InputDecoration(
-          prefixIcon: Icon(Icons.search),
-          labelText: 'Professionals, skills, companies, opportunities',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          labelText: context.l10n.searchProfessionalsSkillsCompanies,
+          border: const OutlineInputBorder(),
         ),
       ),
       const SizedBox(height: 16),
@@ -254,7 +254,7 @@ class _SearchPageState extends State<SearchPage> {
         ),
         onTap: () => widget.onProfile(person['id'] as String? ?? ''),
         trailing: IconButton(
-          tooltip: 'View profile',
+          tooltip: context.l10n.hiringviewProfile,
           onPressed: () => widget.onProfile(person['id'] as String? ?? ''),
           icon: const Icon(Icons.chevron_right),
         ),
@@ -345,9 +345,12 @@ class _SearchPageState extends State<SearchPage> {
                 ),
                 const SizedBox(height: 16),
               ],
-              const AppText(
-                'Open jobs',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              AppText(
+                context.l10n.searchopenJobs,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
               const SizedBox(height: 8),
               FutureBuilder<Map<String, dynamic>>(
@@ -363,7 +366,7 @@ class _SearchPageState extends State<SearchPage> {
                       (snapshot.data?['items'] as List<dynamic>? ?? const [])
                           .cast<Map<String, dynamic>>();
                   if (jobs.isEmpty) {
-                    return const AppText('No open jobs right now.');
+                    return AppText(context.l10n.emptyNoOpenJobs);
                   }
                   return Column(
                     children: [
@@ -391,14 +394,14 @@ class _SearchPageState extends State<SearchPage> {
                   children: [
                     TextButton(
                       onPressed: () => Navigator.pop(sheetContext),
-                      child: const AppText('Close'),
+                      child: AppText(context.l10n.profileclose),
                     ),
                     FilledButton(
                       onPressed: () {
                         Navigator.pop(sheetContext);
                         widget.onJobs(name, false);
                       },
-                      child: const AppText('Search all jobs'),
+                      child: AppText(context.l10n.searchsearchAllJobs),
                     ),
                   ],
                 ),
@@ -412,7 +415,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _jobsSection() => _section(
     'Job vacancies',
-    'No jobs found.',
+    context.l10n.jobsNoJobsFound,
     _items('jobs'),
     (item) => CardBox(
       child: ListTile(
@@ -534,9 +537,9 @@ class _SearchPageState extends State<SearchPage> {
                 const SizedBox(height: 4),
               ],
               const SizedBox(height: 10),
-              const AppText(
-                'Description',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              AppText(
+                context.l10n.searchdescription,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               AppText(
@@ -548,7 +551,7 @@ class _SearchPageState extends State<SearchPage> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const AppText('Close'),
+                  child: AppText(context.l10n.profileclose),
                 ),
               ),
             ],

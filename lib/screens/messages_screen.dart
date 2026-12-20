@@ -166,7 +166,7 @@ class _MessagesPageState extends State<MessagesPage> {
       setState(() {
         _loading = false;
         _loadingMoreConversations = false;
-        _error = 'Could not load conversations.';
+        _error = context.l10n.noticeCouldNotLoadConversations;
       });
     }
   }
@@ -234,8 +234,7 @@ class _MessagesPageState extends State<MessagesPage> {
         conversation.threadLoading = false;
         if (error.code == 'user_blocked') {
           conversation.blocked = true;
-          conversation.blockedNotice =
-              'This conversation is unavailable because one of you blocked the other.';
+          conversation.blockedNotice = context.l10n.messagesConversationBlocked;
         } else {
           conversation.error = error.message;
         }
@@ -244,7 +243,7 @@ class _MessagesPageState extends State<MessagesPage> {
       if (!mounted) return;
       setState(() {
         conversation.threadLoading = false;
-        conversation.error = 'Could not load this conversation.';
+        conversation.error = context.l10n.noticeCouldNotLoadConversation;
       });
     }
   }
@@ -297,12 +296,10 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   String _reasonLabel(ChatSafetyReason? reason) => switch (reason) {
-    ChatSafetyReason.externalContact =>
-      'External contact details are not allowed in messages.',
-    ChatSafetyReason.paymentDetails =>
-      'Bank, card or payment details are not allowed in messages.',
-    ChatSafetyReason.userReport => 'This conversation was reported.',
-    null => 'This message was rejected by Workfolio safety checks.',
+    ChatSafetyReason.externalContact => context.l10n.messagesNoExternalContacts,
+    ChatSafetyReason.paymentDetails => context.l10n.messagesNoPaymentDetails,
+    ChatSafetyReason.userReport => context.l10n.messagesConversationReported,
+    null => context.l10n.messagesRejectedBySafety,
   };
 
   Future<void> _sendMessage() async {
@@ -341,8 +338,7 @@ class _MessagesPageState extends State<MessagesPage> {
       } else if (error.code == 'user_blocked') {
         setState(() {
           conversation.blocked = true;
-          conversation.blockedNotice =
-              'This conversation is unavailable because one of you blocked the other.';
+          conversation.blockedNotice = context.l10n.messagesConversationBlocked;
         });
       } else {
         ScaffoldMessenger.of(
@@ -352,7 +348,7 @@ class _MessagesPageState extends State<MessagesPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not send the message.')),
+        SnackBar(content: AppText(context.l10n.messagescouldNotSendTheMessage)),
       );
     }
   }
@@ -397,25 +393,23 @@ class _MessagesPageState extends State<MessagesPage> {
     final report = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const AppText('Report conversation'),
+        title: AppText(context.l10n.messagesreportConversation),
         content: SizedBox(
           width: 420,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppText(
-                'Report a suspected violation, harassment, payment issue, or project dispute.',
-              ),
+              AppText(context.l10n.messagesreportASuspectedViolationHarassment),
               const SizedBox(height: 12),
               TextField(
                 onChanged: (value) => reason = value,
                 maxLength: 500,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'What happened? (optional)',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.messagesWhatHappenedOptional,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -424,11 +418,11 @@ class _MessagesPageState extends State<MessagesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const AppText('Report'),
+            child: AppText(context.l10n.messagesreport),
           ),
         ],
       ),
@@ -460,7 +454,9 @@ class _MessagesPageState extends State<MessagesPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not submit the report.')),
+        SnackBar(
+          content: AppText(context.l10n.messagescouldNotSubmitTheReport),
+        ),
       );
     }
   }
@@ -488,7 +484,9 @@ class _MessagesPageState extends State<MessagesPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not start the conversation.')),
+        SnackBar(
+          content: AppText(context.l10n.messagescouldNotStartTheConversation),
+        ),
       );
     }
   }
@@ -515,9 +513,9 @@ class _MessagesPageState extends State<MessagesPage> {
         : _error != null
         ? Padding(padding: const EdgeInsets.all(18), child: AppText(_error!))
         : _conversations.isEmpty
-        ? const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: AppText('No conversations yet.')),
+        ? Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: AppText(context.l10n.emptyNoConversations)),
           )
         : null;
     final showLoadMore = _conversationsNextCursor != null;
@@ -527,7 +525,7 @@ class _MessagesPageState extends State<MessagesPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'Messages',
+            context.l10n.navMessages,
             style: TextStyle(
               fontSize: 28,
               color: dark ? canvas : navy,
@@ -538,7 +536,7 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
           const SizedBox(height: 6),
           AppText(
-            'Pick up where your next great collaboration starts.',
+            context.l10n.messagespickUpWhereYourNext,
             style: TextStyle(color: dark ? orange : Colors.black54),
           ),
           const SizedBox(height: 18),
@@ -549,13 +547,13 @@ class _MessagesPageState extends State<MessagesPage> {
               OutlinedButton.icon(
                 onPressed: _selected == null ? null : _sendOffer,
                 icon: const Icon(Icons.description_outlined),
-                label: const AppText('Official offer'),
+                label: AppText(context.l10n.messagesofficialOffer),
               ),
               if (widget.onWorkspace != null)
                 OutlinedButton.icon(
                   onPressed: widget.onWorkspace,
                   icon: const Icon(Icons.work_outline),
-                  label: const AppText('Project workspace'),
+                  label: AppText(context.l10n.messagesprojectWorkspace),
                 ),
             ],
           ),
@@ -590,10 +588,9 @@ class _MessagesPageState extends State<MessagesPage> {
                                         onChanged: (_) => setState(() {}),
                                         decoration: InputDecoration(
                                           prefixIcon: const Icon(Icons.search),
-                                          hintText: appString(
-                                            context,
-                                            'Search messages',
-                                          ),
+                                          hintText: context
+                                              .l10n
+                                              .messagesSearchMessages,
                                           border: const OutlineInputBorder(
                                             borderSide: BorderSide.none,
                                           ),
@@ -604,7 +601,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                     ),
                                     IconButton.filledTonal(
                                       onPressed: _newConversation,
-                                      tooltip: 'New conversation',
+                                      tooltip:
+                                          context.l10n.messagesnewConversation,
                                       icon: const Icon(
                                         Icons.add_comment_outlined,
                                       ),
@@ -836,7 +834,7 @@ class _ChatThread extends StatelessWidget {
           ),
           trailing: IconButton(
             onPressed: onReport,
-            tooltip: 'Report conversation',
+            tooltip: context.l10n.messagesreportConversation,
             icon: const Icon(Icons.flag_outlined),
           ),
         ),
@@ -856,10 +854,10 @@ class _ChatThread extends StatelessWidget {
               Expanded(
                 child: AppText(
                   blocked
-                      ? 'Messaging is unavailable for this conversation.'
+                      ? context.l10n.messagesUnavailableConversation
                       : hasAlert
-                      ? 'Safety alert recorded in this conversation.'
-                      : 'Keep chats private: do not share contact, phone or bank details.',
+                      ? context.l10n.messagesSafetyAlertRecorded
+                      : context.l10n.messagesKeepChatsPrivate,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -903,9 +901,9 @@ class _ChatThread extends StatelessWidget {
               color: Colors.amber.withValues(alpha: .14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const AppText(
-              'Preview: this looks like it contains contact or payment details. Workfolio checks it on send.',
-              style: TextStyle(fontSize: 12),
+            child: AppText(
+              context.l10n.messagespreviewThisLooksLikeIt,
+              style: const TextStyle(fontSize: 12),
             ),
           ),
         Expanded(
@@ -968,7 +966,7 @@ class _ChatThread extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: blocked
                         ? 'Conversation unavailable'
-                        : appString(context, 'Write a message...'),
+                        : context.l10n.messagesWriteMessage,
                     filled: true,
                     fillColor: field,
                     border: OutlineInputBorder(
@@ -982,7 +980,7 @@ class _ChatThread extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton.filled(
                 onPressed: blocked ? null : onSend,
-                tooltip: appString(context, 'Send message'),
+                tooltip: context.l10n.sendMessage,
                 icon: const Icon(Icons.send_rounded),
                 style: IconButton.styleFrom(
                   backgroundColor: dark ? sky : navy,
@@ -1051,7 +1049,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
     } catch (_) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
-        _error = 'Could not search people.';
+        _error = context.l10n.noticeCouldNotSearchPeople;
         _loading = false;
       });
     }
@@ -1059,7 +1057,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('New conversation'),
+    title: AppText(context.l10n.messagesnewConversation),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -1071,10 +1069,10 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
             autofocus: true,
             onSubmitted: (_) => _runSearch(),
             decoration: InputDecoration(
-              hintText: 'Search people',
+              hintText: context.l10n.messagesSearchPeople,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
-                tooltip: 'Search',
+                tooltip: context.l10n.navSearch,
                 onPressed: _runSearch,
                 icon: const Icon(Icons.arrow_forward),
               ),
@@ -1090,9 +1088,9 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
           else if (_error != null)
             Padding(padding: const EdgeInsets.all(8), child: AppText(_error!))
           else if (_results.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(8),
-              child: AppText('No people found.'),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: AppText(context.l10n.emptyNoPeople),
             )
           else
             SizedBox(
@@ -1109,7 +1107,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
     ],
   );
@@ -1175,7 +1173,7 @@ class Bubble extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 AppText(
-                  'Official offer',
+                  context.l10n.messagesofficialOffer,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,

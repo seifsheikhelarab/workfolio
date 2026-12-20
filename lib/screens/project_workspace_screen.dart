@@ -61,7 +61,9 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
         } on ApiException catch (error) {
           paymentErrors[id] = error.message;
         } catch (_) {
-          paymentErrors[id] = 'Could not load receipts.';
+          if (mounted) {
+            paymentErrors[id] = context.l10n.noticeCouldNotLoadReceipts;
+          }
         }
       }
       if (!mounted) return;
@@ -92,7 +94,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load your workspace. Check your connection.';
+        _error = context.l10n.noticeCouldNotLoadWorkspace;
       });
     }
   }
@@ -116,7 +118,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not reach the server.')),
+        SnackBar(content: AppText(context.l10n.serverUnreachable)),
       );
     }
   }
@@ -167,14 +169,12 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppText(
-            'Project workspace',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+          AppText(
+            context.l10n.messagesprojectWorkspace,
+            style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 8),
-          const AppText(
-            'Official offers, live projects, deliverables, extensions and disputes.',
-          ),
+          AppText(context.l10n.workspaceofficialOffersLiveProjectsDeliverables),
           if (AccountStore.instance.accountRole == AccountRole.freelancer) ...[
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -184,7 +184,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                 MaterialPageRoute(builder: (_) => const TeamContractsPage()),
               ),
               icon: const Icon(Icons.description_outlined),
-              label: const AppText('My team contracts'),
+              label: AppText(context.l10n.workspacemyTeamContracts),
             ),
           ],
           const SizedBox(height: 18),
@@ -213,7 +213,10 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                 children: [
                   AppText(_error!),
                   const SizedBox(height: 8),
-                  TextButton(onPressed: _load, child: const AppText('Retry')),
+                  TextButton(
+                    onPressed: _load,
+                    child: AppText(context.l10n.commonRetry),
+                  ),
                 ],
               ),
             )
@@ -229,33 +232,30 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       case 'Active projects':
         return _workspaces.isEmpty
             ? [
-                const _EmptyCard(
+                _EmptyCard(
                   icon: Icons.work_outline,
-                  title: 'No active projects yet',
-                  detail:
-                      'A project opens here when an official offer is accepted.',
+                  title: context.l10n.emptyNoActiveProjects,
+                  detail: context.l10n.workspaceProjectOpensOnOffer,
                 ),
               ]
             : [for (final workspace in _workspaces) _workspaceCard(workspace)];
       case 'Official offers':
         return _offers.isEmpty
             ? [
-                const _EmptyCard(
+                _EmptyCard(
                   icon: Icons.description_outlined,
-                  title: 'No official offers yet',
-                  detail:
-                      'Create one from a talent profile, a message, or the hiring page.',
+                  title: context.l10n.emptyNoOfficialOffers,
+                  detail: context.l10n.messagesCreateConversationFrom,
                 ),
               ]
             : [for (final offer in _offers) _offerCard(offer)];
       case 'Applications':
         return _applications.isEmpty
             ? [
-                const _EmptyCard(
+                _EmptyCard(
                   icon: Icons.send_outlined,
-                  title: 'No project proposals yet',
-                  detail:
-                      'Proposals you send to project listings appear here with their status.',
+                  title: context.l10n.emptyNoProjectProposals,
+                  detail: context.l10n.jobsProposalsAppearHere,
                 ),
               ]
             : [
@@ -286,11 +286,10 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       case 'Payments':
         if (_workspaces.isEmpty) {
           return [
-            const _EmptyCard(
+            _EmptyCard(
               icon: Icons.payments_outlined,
-              title: 'No project payments yet',
-              detail:
-                  'Escrow funding and receipts appear once you have an active project.',
+              title: context.l10n.emptyNoProjectPayments,
+              detail: context.l10n.workspaceEscrowEmpty,
             ),
           ];
         }
@@ -298,11 +297,10 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       case 'Disputes':
         return _disputes.isEmpty
             ? [
-                const _EmptyCard(
+                _EmptyCard(
                   icon: Icons.gavel_outlined,
-                  title: 'No disputes',
-                  detail:
-                      'Open a dispute from an active project when a delivery or payment is contested.',
+                  title: context.l10n.emptyNoDisputes,
+                  detail: context.l10n.workspaceOpenDisputeHint,
                 ),
               ]
             : [
@@ -333,7 +331,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                         OutlinedButton.icon(
                           onPressed: () => _openDispute(dispute),
                           icon: const Icon(Icons.open_in_new),
-                          label: const AppText('Open dispute'),
+                          label: AppText(context.l10n.workspaceopenDispute),
                         ),
                       ],
                     ),
@@ -380,14 +378,14 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
               OutlinedButton.icon(
                 onPressed: () => _openWorkspace(workspace),
                 icon: const Icon(Icons.open_in_new),
-                label: const AppText('Open workspace'),
+                label: AppText(context.l10n.workspaceopenWorkspace),
               ),
               if (_canFund(workspace))
                 FilledButton.icon(
                   key: ValueKey('fund-escrow-${workspace['id']}'),
                   onPressed: () => _fundEscrow(workspace),
                   icon: const Icon(Icons.lock_outline),
-                  label: const AppText('Fund escrow'),
+                  label: AppText(context.l10n.workspacefundEscrow),
                 ),
             ],
           ),
@@ -444,15 +442,15 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                 OutlinedButton(
                   key: ValueKey('offer-edit-$id'),
                   onPressed: () => _editOffer(offer),
-                  child: const AppText('Edit'),
+                  child: AppText(context.l10n.workspaceedit),
                 ),
                 FilledButton(
                   key: ValueKey('offer-send-$id'),
                   onPressed: () => _runAction(
                     () => ApiClient.instance.sendOffer(id),
-                    'Offer sent.',
+                    context.l10n.workspaceOfferSent,
                   ),
-                  child: const AppText('Send'),
+                  child: AppText(context.l10n.workspacesend),
                 ),
               ],
               if (isSender && status == 'sent')
@@ -460,26 +458,26 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                   key: ValueKey('offer-withdraw-$id'),
                   onPressed: () => _runAction(
                     () => ApiClient.instance.withdrawOffer(id),
-                    'Offer withdrawn.',
+                    context.l10n.workspaceOfferWithdrawn,
                   ),
-                  child: const AppText('Withdraw'),
+                  child: AppText(context.l10n.workspacewithdraw),
                 ),
               if (isRecipient && status == 'sent') ...[
                 FilledButton(
                   key: ValueKey('offer-accept-$id'),
                   onPressed: () => _runAction(
                     () => ApiClient.instance.acceptOffer(id),
-                    'Offer accepted. The project workspace is open.',
+                    context.l10n.workspaceOfferAccepted,
                   ),
-                  child: const AppText('Accept'),
+                  child: AppText(context.l10n.workspaceaccept),
                 ),
                 OutlinedButton(
                   key: ValueKey('offer-decline-$id'),
                   onPressed: () => _runAction(
                     () => ApiClient.instance.declineOffer(id),
-                    'Offer declined.',
+                    context.l10n.workspaceOfferDeclined,
                   ),
-                  child: const AppText('Decline'),
+                  child: AppText(context.l10n.workspacedecline),
                 ),
               ],
             ],
@@ -530,14 +528,14 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                 key: ValueKey('payments-fund-$id'),
                 onPressed: () => _fundEscrow(workspace),
                 icon: const Icon(Icons.lock_outline),
-                label: const AppText('Fund escrow'),
+                label: AppText(context.l10n.workspacefundEscrow),
               ),
             ],
             const SizedBox(height: 10),
             if (error != null)
               AppText(error, style: const TextStyle(color: orange))
             else if (items.isEmpty)
-              const AppText('No receipts yet.')
+              AppText(context.l10n.emptyNoReceipts)
             else
               for (final item in items)
                 Padding(
@@ -650,9 +648,7 @@ Future<Map<String, dynamic>?> showOfferDraft(
 }) {
   if (recipientId.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: AppText('This profile has no server account to hire.'),
-      ),
+      SnackBar(content: AppText(context.l10n.workspacethisProfileHasNoServer)),
     );
     return Future.value();
   }
@@ -690,7 +686,7 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
     'Description': TextEditingController(
       text: widget.offer?['description'] as String? ?? '',
     ),
-    'Agreed price (EGP)': TextEditingController(
+    context.l10n.paymentsAgreedPriceEgp: TextEditingController(
       text: widget.offer == null
           ? ''
           : NumberFormat('0.00').format(
@@ -725,7 +721,7 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
   Future<void> _save({required bool send}) async {
     if (!_form.currentState!.validate()) return;
     if (_deadline == null) {
-      setState(() => _error = 'Select a deadline before continuing.');
+      setState(() => _error = context.l10n.workspaceSelectDeadlineContinue);
       return;
     }
     setState(() {
@@ -854,17 +850,17 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const AppText('Close'),
+          child: AppText(context.l10n.profileclose),
         ),
         OutlinedButton(
           key: const ValueKey('offer-save-draft'),
           onPressed: _saving ? null : () => _save(send: false),
-          child: const AppText('Save draft'),
+          child: AppText(context.l10n.workspacesaveDraft),
         ),
         FilledButton(
           key: const ValueKey('offer-save-send'),
           onPressed: _saving ? null : () => _save(send: true),
-          child: const AppText('Save & send'),
+          child: AppText(context.l10n.workspacesaveSend),
         ),
       ],
     );

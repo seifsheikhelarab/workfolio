@@ -53,6 +53,7 @@ class ServerPostCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -94,13 +95,13 @@ class ServerPostCard extends StatelessWidget {
                     value: 'save',
                     child: AppText(post.saved ? 'Unsave post' : 'Save post'),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'share',
-                    child: AppText('Copy post link'),
+                    child: AppText(context.l10n.copyPostLink),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'report',
-                    child: AppText('Report post'),
+                    child: AppText(context.l10n.reportPost),
                   ),
                 ],
               ),
@@ -143,7 +144,9 @@ class ServerPostCard extends StatelessWidget {
               InkWell(
                 onTap: () => FeedStore.instance
                     .toggleLike(post)
-                    .catchError((_) => onMessage('Could not update the like.')),
+                    .catchError(
+                      (_) => onMessage(l10n.noticeCouldNotUpdateLike),
+                    ),
                 child: Row(
                   children: [
                     Icon(
@@ -163,7 +166,7 @@ class ServerPostCard extends StatelessWidget {
               InkWell(
                 onTap: () => FeedStore.instance
                     .toggleRepost(post)
-                    .catchError((_) => onMessage('Could not repost.')),
+                    .catchError((_) => onMessage(l10n.noticeCouldNotRepost)),
                 child: Row(
                   children: [
                     Icon(
@@ -183,13 +186,12 @@ class ServerPostCard extends StatelessWidget {
               PostCommentsButton(postId: post.id, postAuthor: post.authorName),
               const Spacer(),
               IconButton(
-                tooltip: appString(
-                  context,
-                  post.saved ? 'Unsave post' : 'Save post',
-                ),
+                tooltip: post.saved
+                    ? context.l10n.unsavePost
+                    : context.l10n.savePost,
                 onPressed: () => FeedStore.instance
                     .toggleSave(post)
-                    .catchError((_) => onMessage('Could not save the post.')),
+                    .catchError((_) => onMessage(l10n.noticeCouldNotSavePost)),
                 icon: Icon(
                   post.saved ? Icons.bookmark : Icons.bookmark_border,
                   color: post.saved ? navy : Colors.black45,
@@ -218,6 +220,7 @@ class ServerProjectPost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -239,7 +242,7 @@ class ServerProjectPost extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${post.authorHeadline.isEmpty ? 'Project opportunity' : post.authorHeadline} · ${_timeAgo(post.createdAt)}',
+                      '${post.authorHeadline.isEmpty ? context.l10n.feedprojectOpportunity : post.authorHeadline} · ${_timeAgo(post.createdAt)}',
                       style: TextStyle(
                         color: dark ? orange : Colors.black45,
                         fontSize: 12,
@@ -271,7 +274,9 @@ class ServerProjectPost extends StatelessWidget {
               TextButton.icon(
                 onPressed: () => FeedStore.instance
                     .toggleLike(post)
-                    .catchError((_) => onMessage('Could not update the like.')),
+                    .catchError(
+                      (_) => onMessage(l10n.noticeCouldNotUpdateLike),
+                    ),
                 icon: Icon(
                   post.liked ? Icons.favorite_rounded : Icons.favorite_border,
                   color: post.liked ? orange : null,
@@ -282,7 +287,7 @@ class ServerProjectPost extends StatelessWidget {
               TextButton.icon(
                 onPressed: () => FeedStore.instance
                     .toggleRepost(post)
-                    .catchError((_) => onMessage('Could not repost.')),
+                    .catchError((_) => onMessage(l10n.noticeCouldNotRepost)),
                 icon: Icon(
                   Icons.repeat_rounded,
                   color: post.reposted ? sky : null,
@@ -302,7 +307,7 @@ class ServerProjectPost extends StatelessWidget {
             children: [
               Expanded(
                 child: AppText(
-                  'Project opportunity',
+                  context.l10n.feedprojectOpportunity,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontFamily: displayFont,
@@ -312,7 +317,7 @@ class ServerProjectPost extends StatelessWidget {
               ),
               OutlinedButton(
                 onPressed: () => onHire(post.authorId),
-                child: const AppText('Explore talent'),
+                child: AppText(context.l10n.exploreTalent),
               ),
             ],
           ),

@@ -64,7 +64,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: AppText(
-      'Edit profile',
+      context.l10n.profileeditProfile,
       style: TextStyle(
         fontFamily: displayFont,
         fontWeight: FontWeight.bold,
@@ -95,16 +95,16 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                     child: OutlinedButton.icon(
                       onPressed: _pickProfilePhoto,
                       icon: const Icon(Icons.add_a_photo_outlined),
-                      label: const AppText('Upload profile photo'),
+                      label: AppText(context.l10n.profileuploadProfilePhoto),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 15),
-              _field(_name, 'Full name'),
-              _field(_role, 'Job title'),
-              _field(_location, 'Location'),
-              _field(_bio, 'About you', maxLines: 4, required: false),
+              _field(_name, context.l10n.fullName),
+              _field(_role, context.l10n.profileJobTitle),
+              _field(_location, context.l10n.location),
+              _field(_bio, context.l10n.aboutYou, maxLines: 4, required: false),
             ],
           ),
         ),
@@ -113,7 +113,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       ElevatedButton(
         style: ElevatedButton.styleFrom(
@@ -131,7 +131,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
             'bio': _bio.text.trim(),
           });
         },
-        child: const AppText('Save changes'),
+        child: AppText(context.l10n.saveChanges),
       ),
     ],
   );
@@ -147,12 +147,12 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
       controller: controller,
       maxLines: maxLines,
       decoration: InputDecoration(
-        labelText: appString(context, label),
+        labelText: label,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       ),
       validator: (value) {
         if (required && (value == null || value.trim().isEmpty)) {
-          return appString(context, 'Please enter $label');
+          return context.l10n.pleaseEnterLabel(label);
         }
         return null;
       },

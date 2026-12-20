@@ -52,8 +52,10 @@ class OpportunityPostingButton extends StatelessWidget {
                     if (listing == null || !context.mounted) return;
                     onPublished?.call(listing);
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: AppText('Opportunity published.'),
+                      SnackBar(
+                        content: AppText(
+                          context.l10n.workspaceopportunityPublished,
+                        ),
                       ),
                     );
                   },
@@ -73,7 +75,7 @@ class OpportunityPostingButton extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(top: 5),
               child: AppText(
-                'Unlimited offers · Business Suite Pro',
+                context.l10n.workspaceunlimitedOffersBusinessSuitePro,
                 style: TextStyle(
                   fontSize: 12,
                   color: hero ? Colors.white : null,
@@ -242,11 +244,11 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
     if (saving || !AccountStore.instance.canPublishOpportunities) return;
     if (!_form.currentState!.validate()) return;
     if (amount == null) {
-      setState(() => formError = 'Enter a valid price.');
+      setState(() => formError = context.l10n.paymentsEnterValidPrice);
       return;
     }
     if (deadline == null) {
-      setState(() => formError = 'Select a deadline before publishing.');
+      setState(() => formError = context.l10n.workspaceSelectDeadlinePublish);
       return;
     }
     setState(() {
@@ -278,9 +280,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
       });
     } catch (_) {
       if (mounted) {
-        setState(
-          () => formError = 'Could not save the opportunity. Try again.',
-        );
+        setState(() => formError = context.l10n.noticeCouldNotSaveOpportunity);
       }
     } finally {
       if (mounted) setState(() => saving = false);
@@ -300,7 +300,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
       controller: _fields[key],
       maxLines: lines,
       decoration: InputDecoration(
-        labelText: appString(context, label),
+        labelText: label,
         hintText: hint,
         border: const OutlineInputBorder(),
       ),
@@ -371,18 +371,21 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                   IconButton(
                     onPressed: saving ? null : () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
-                    tooltip: 'Close',
+                    tooltip: context.l10n.profileclose,
                   ),
                 ],
               ),
               if (!editing) ...[
                 const SizedBox(height: 8),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: AppText('Job vacancy')),
+                  segments: [
+                    ButtonSegment(
+                      value: false,
+                      label: AppText(context.l10n.workspacejobVacancy),
+                    ),
                     ButtonSegment(
                       value: true,
-                      label: AppText('Freelance project'),
+                      label: AppText(context.l10n.workspacefreelanceProject),
                     ),
                   ],
                   selected: {isProject},
@@ -405,10 +408,12 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                       children: [
                         _field(
                           'title',
-                          isProject ? 'Project title' : 'Job title',
+                          isProject
+                              ? context.l10n.profileProjectTitle
+                              : context.l10n.profileJobTitle,
                         ),
                         _dropdown<String>(
-                          label: 'Specialty',
+                          label: context.l10n.opportunitySpecialty,
                           value: category,
                           options: {
                             for (final value in _categories) value: value,
@@ -418,13 +423,15 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                         ),
                         _field(
                           'description',
-                          isProject ? 'Project description' : 'Job description',
+                          isProject
+                              ? context.l10n.opportunityProjectDescription
+                              : context.l10n.opportunityJobDescription,
                           lines: 3,
                         ),
                         _field(
                           'skills',
-                          'Required skills',
-                          hint: 'Figma, UI design',
+                          context.l10n.opportunityRequiredSkills,
+                          hint: context.l10n.opportunitySkillsHint,
                         ),
                         TextFormField(
                           key: const ValueKey('opportunity-price'),
@@ -434,13 +441,12 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                           ),
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
-                            labelText: appString(
-                              context,
-                              isProject
-                                  ? 'Total project fee (EGP) · Required'
-                                  : 'Salary (EGP) · Required',
-                            ),
-                            hintText: 'e.g. 5000',
+                            labelText: isProject
+                                ? context
+                                      .l10n
+                                      .opportunityTotalProjectFeeRequired
+                                : context.l10n.opportunitySalaryRequired,
+                            hintText: context.l10n.sharedEgpHint,
                             prefixText: 'EGP ',
                             border: const OutlineInputBorder(),
                           ),
@@ -452,7 +458,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                         const SizedBox(height: 14),
                         if (!isProject) ...[
                           _dropdown<String>(
-                            label: 'Salary period',
+                            label: context.l10n.opportunitySalaryPeriod,
                             value: salaryPeriod,
                             options: const {
                               'Monthly': 'Monthly',
@@ -464,7 +470,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                                 setState(() => salaryPeriod = value),
                           ),
                           _dropdown<String>(
-                            label: 'Employment type',
+                            label: context.l10n.opportunityEmploymentType,
                             value: employmentType,
                             options: _employmentTypes,
                             onChanged: (value) =>
@@ -472,7 +478,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                           ),
                         ],
                         _dropdown<String>(
-                          label: 'Work mode',
+                          label: context.l10n.jobsworkMode,
                           value: workMode,
                           options: const {
                             'remote': 'Remote',
@@ -485,27 +491,38 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                         if (isProject) ...[
                           _field(
                             'deliverables',
-                            'Expected deliverables',
+                            context.l10n.opportunityExpectedDeliverables,
                             lines: 2,
                           ),
                           _field(
                             'requirements',
-                            'Additional requirements',
+                            context.l10n.opportunityAdditionalRequirements,
                             lines: 2,
                             required: false,
                           ),
                           _field(
                             'experience',
-                            'Experience level',
+                            context.l10n.opportunityExperienceLevel,
                             required: false,
                           ),
-                          _field('location', 'Work location', required: false),
+                          _field(
+                            'location',
+                            context.l10n.opportunityWorkLocation,
+                            required: false,
+                          ),
                         ] else ...[
-                          _field('experience', 'Experience level'),
-                          _field('location', 'Work location', required: false),
+                          _field(
+                            'experience',
+                            context.l10n.opportunityExperienceLevel,
+                          ),
+                          _field(
+                            'location',
+                            context.l10n.opportunityWorkLocation,
+                            required: false,
+                          ),
                           _field(
                             'requirements',
-                            'Application requirements',
+                            context.l10n.opportunityApplicationRequirements,
                             lines: 2,
                             required: false,
                           ),
@@ -553,14 +570,14 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
               ),
               const SizedBox(height: 12),
               if (!AccountStore.instance.canPublishOpportunities)
-                const AppText(
-                  'Only verified individual Hirers and active Business Suite Pro companies can post opportunities.',
-                  style: TextStyle(color: orange),
+                AppText(
+                  context.l10n.workspaceonlyVerifiedIndividualHirersAnd,
+                  style: const TextStyle(color: orange),
                 )
               else if (quotaLoaded && remainingOffers != null)
                 AppText(
                   remainingOffers == 0
-                      ? 'Your weekly offer limit has been reached.'
+                      ? context.l10n.workspaceWeeklyOfferLimit
                       : '$remainingOffers of ${quotaLimit ?? 5} offers remaining this week'
                             '${quotaUsed == null ? '' : ' ($quotaUsed used)'}',
                   style: TextStyle(
@@ -582,7 +599,7 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                     : _submit,
                 child: AppText(
                   saving
-                      ? 'Publishing…'
+                      ? context.l10n.workspacePublishing
                       : editing
                       ? 'Save changes'
                       : 'Publish opportunity',

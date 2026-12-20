@@ -24,9 +24,9 @@ class CompanySubscriptionCard extends StatelessWidget {
           children: [
             const SizedBox(height: 12),
             const Divider(),
-            const AppText(
-              'Business Suite Pro',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            AppText(
+              context.l10n.navBusinessSuitePro,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             AppText(
@@ -36,21 +36,19 @@ class CompanySubscriptionCard extends StatelessWidget {
             const SizedBox(height: 8),
             AppText(
               account.companySubscriptionActive
-                  ? 'Active · Business Suite Pro'
+                  ? context.l10n.companyActiveBusinessSuitePro
                   : account.isVerified
                   ? 'Awaiting payment · ${account.companySubscription.status}'
-                  : 'Locked · legal approval required',
+                  : context.l10n.companyLockedLegalApproval,
             ),
-            const AppText(
-              'Exclusive hiring dashboard, unlimited posts and offers, candidate recommendations and full project team matching.',
-            ),
+            AppText(context.l10n.profileexclusiveHiringDashboardUnlimitedPosts),
             const SizedBox(height: 10),
             AppText(
               'Subscription start: ${account.companySubscription.startsAt == null ? '—' : MaterialLocalizations.of(context).formatMediumDate(account.companySubscription.startsAt!)}',
             ),
             AppText(
               account.companySubscriptionExpiresAt == null
-                  ? 'Expiration / renewal: —'
+                  ? context.l10n.companyExpirationRenewal
                   : 'Expiration / renewal: ${MaterialLocalizations.of(context).formatMediumDate(account.companySubscriptionExpiresAt!)}',
             ),
             const SizedBox(height: 10),
@@ -84,9 +82,9 @@ class CompanySubscriptionCard extends StatelessWidget {
                 ),
               )
             else
-              const AppText(
-                'Only company owners and admins can manage the subscription.',
-                style: TextStyle(fontSize: 12),
+              AppText(
+                context.l10n.companyonlyCompanyOwnersAndAdmins,
+                style: const TextStyle(fontSize: 12),
               ),
           ],
         );

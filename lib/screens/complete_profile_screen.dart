@@ -125,7 +125,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('Could not open document picker.')),
+          SnackBar(
+            content: AppText(context.l10n.onboardingcouldNotOpenDocumentPicker),
+          ),
         );
       }
     }
@@ -164,7 +166,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         final email = _value('Official business email');
         if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: AppText('Enter a valid business email.')),
+            SnackBar(
+              content: AppText(context.l10n.onboardingenterAValidBusinessEmail),
+            ),
           );
           return;
         }
@@ -342,12 +346,12 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       maxLines: lines,
       keyboardType: keyboard,
       decoration: InputDecoration(
-        labelText: appString(context, label),
+        labelText: label,
         border: const OutlineInputBorder(),
       ),
       validator: required
           ? (value) => value == null || value.trim().isEmpty
-                ? appString(context, 'Required')
+                ? context.l10n.commonRequired
                 : null
           : null,
     ),
@@ -373,7 +377,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         borderRadius: BorderRadius.circular(4),
         child: InputDecorator(
           decoration: InputDecoration(
-            labelText: appString(context, label),
+            labelText: label,
             errorText: state.errorText,
             border: const OutlineInputBorder(),
             suffixIcon: const Icon(Icons.arrow_drop_down),
@@ -399,7 +403,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           child: _choice('Country code', callingCode(_country), () async {
             final country = await chooseProfileOption(
               context,
-              title: 'Select country',
+              title: context.l10n.onboardingSelectCountry,
               options: phoneCountries,
               selected: _country,
               label: phoneCountryLabel,
@@ -416,9 +420,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(15),
             ],
-            decoration: const InputDecoration(
-              labelText: 'Phone number',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: context.l10n.onboardingPhoneNumber,
+              border: const OutlineInputBorder(),
             ),
             validator: (value) {
               final digits = nationalPhoneNumber(_country, value ?? '');
@@ -476,22 +480,25 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   Widget _educationFields() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const AppText('Education', style: TextStyle(fontWeight: FontWeight.bold)),
+      AppText(
+        context.l10n.onboardingeducation,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
       const SizedBox(height: 8),
       _choice('University', _university, () async {
         final result = await chooseProfileOption(
           context,
-          title: 'Egyptian universities',
+          title: context.l10n.onboardingEgyptianUniversities,
           options: egyptUniversities,
           selected: _university,
           allowCustom: true,
         );
         if (mounted && result != null) setState(() => _university = result);
       }),
-      _choice('Major / field of study', _major, () async {
+      _choice(context.l10n.onboardingMajorFieldOfStudy, _major, () async {
         final result = await chooseProfileOption(
           context,
-          title: 'Select major',
+          title: context.l10n.onboardingSelectMajor,
           options: academicMajors,
           selected: _major,
           allowCustom: true,
@@ -506,15 +513,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     children: [
       Row(
         children: [
-          const Expanded(
+          Expanded(
             child: AppText(
-              'Professional links',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              context.l10n.onboardingprofessionalLinks,
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-          Text('${_links.length}/5'),
+          Text(context.l10n.onboardingLinksCount(_links.length)),
           IconButton(
-            tooltip: 'Add another link',
+            tooltip: context.l10n.onboardingAddAnotherLink,
             onPressed: _links.length >= 5
                 ? null
                 : () => setState(() => _links.add(_ProfessionalLink())),
@@ -531,7 +538,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 final link = _links[i];
                 final selected = await chooseProfileOption(
                   context,
-                  title: 'Select website',
+                  title: context.l10n.onboardingSelectWebsite,
                   options: professionalWebsites,
                   selected: link.website,
                 );
@@ -542,7 +549,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             ),
             if (_links.length > 1)
               IconButton(
-                tooltip: 'Remove link',
+                tooltip: context.l10n.onboardingRemoveLink,
                 icon: const Icon(Icons.close),
                 onPressed: () {
                   final removed = _links[i];
@@ -558,9 +565,9 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           TextFormField(
             key: ObjectKey(_links[i].customName),
             controller: _links[i].customName,
-            decoration: const InputDecoration(
-              labelText: 'Website name',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: context.l10n.onboardingWebsiteName,
+              border: const OutlineInputBorder(),
             ),
             validator: (value) =>
                 _links[i].url.text.trim().isNotEmpty &&
@@ -580,7 +587,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     _links[i].website != 'Other website'
                 ? '${_links[i].website} URL'
                 : 'Website URL',
-            hintText: 'https://…',
+            hintText: context.l10n.sharedUrlHint,
             border: const OutlineInputBorder(),
           ),
           validator: (value) {
@@ -605,7 +612,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const AppText('Complete your profile')),
+    appBar: AppBar(title: AppText(context.l10n.onboardingcompleteYourProfile)),
     body: Stack(
       children: [
         Positioned.fill(
@@ -626,40 +633,38 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const AppText(
-                        'Complete your profile',
-                        style: TextStyle(
+                      AppText(
+                        context.l10n.onboardingcompleteYourProfile,
+                        style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
                           fontFamily: displayFont,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const AppText(
-                        'Choose your account type and add your professional details.',
-                      ),
+                      AppText(context.l10n.onboardingchooseYourAccountTypeAnd),
                       const SizedBox(height: 20),
                       TextFormField(
                         initialValue: widget.fullName,
                         readOnly: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Full name',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.fullName,
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 14),
                       TextFormField(
                         initialValue: widget.email,
                         readOnly: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Email address',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.authEmailAddress,
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const AppText(
-                        'Email verification: Not verified',
-                        style: TextStyle(color: orange),
+                      AppText(
+                        context.l10n.onboardingemailVerificationNotVerified,
+                        style: const TextStyle(color: orange),
                       ),
                       TextButton(
                         onPressed: () async {
@@ -669,9 +674,11 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                             );
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: AppText(
-                                    'Verification email sent. Check your inbox.',
+                                    context
+                                        .l10n
+                                        .onboardingverificationEmailSentCheckYour,
                                   ),
                                 ),
                               );
@@ -679,23 +686,27 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           } catch (_) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: AppText(
-                                    'Could not send the verification email.',
+                                    context
+                                        .l10n
+                                        .onboardingcouldNotSendTheVerification,
                                   ),
                                 ),
                               );
                             }
                           }
                         },
-                        child: const AppText('Resend verification email'),
+                        child: AppText(
+                          context.l10n.onboardingresendVerificationEmail,
+                        ),
                       ),
                       const SizedBox(height: 18),
                       DropdownButtonFormField<String>(
                         initialValue: _type,
-                        decoration: const InputDecoration(
-                          labelText: 'Account type',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.l10n.onboardingAccountType,
+                          border: const OutlineInputBorder(),
                         ),
                         items: ['Freelancer', 'Hirer', 'Company']
                             .map(
@@ -748,7 +759,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       _choice('Location', _governorate, () async {
                         final selected = await chooseProfileOption(
                           context,
-                          title: 'Select governorate',
+                          title: context.l10n.onboardingSelectGovernorate,
                           options: egyptGovernorates,
                           selected: _governorate,
                         );
@@ -757,27 +768,45 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                         }
                       }, required: true),
                       if (_type == 'Company') ...[
-                        _field('Legal company name', required: true),
-                        _field('Company registration number', required: true),
                         _field(
-                          'Official business email',
+                          context.l10n.onboardingLegalCompanyName,
+                          required: true,
+                        ),
+                        _field(
+                          context.l10n.onboardingCompanyRegistrationNumber,
+                          required: true,
+                        ),
+                        _field(
+                          context.l10n.onboardingOfficialBusinessEmail,
                           required: true,
                           keyboard: TextInputType.emailAddress,
                         ),
-                        _field('Company industry', required: true),
-                        _field('About the company', required: true, lines: 3),
-                        _field('Company website', keyboard: TextInputType.url),
+                        _field(
+                          context.l10n.onboardingCompanyIndustry,
+                          required: true,
+                        ),
+                        _field(
+                          context.l10n.onboardingAboutCompany,
+                          required: true,
+                          lines: 3,
+                        ),
+                        _field(
+                          context.l10n.onboardingCompanyWebsite,
+                          keyboard: TextInputType.url,
+                        ),
                         const SizedBox(height: 12),
-                        const AppText(
-                          'Legal documentation',
-                          style: TextStyle(
+                        AppText(
+                          context.l10n.onboardinglegalDocumentation,
+                          style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const AppText(
-                          'Both document categories are required before accepting the company terms.',
+                        AppText(
+                          context
+                              .l10n
+                              .onboardingbothDocumentCategoriesAreRequired,
                         ),
                         const SizedBox(height: 12),
                         for (final category in _companyDocuments.keys) ...[
@@ -796,8 +825,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                                   onPressed: () =>
                                       _chooseCompanyDocuments(category),
                                   icon: const Icon(Icons.upload_file),
-                                  label: const AppText(
-                                    'Select legal documents',
+                                  label: AppText(
+                                    context.l10n.onboardingselectLegalDocuments,
                                   ),
                                 ),
                                 for (final filename
@@ -811,7 +840,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                                     ),
                                     title: Text(filename),
                                     trailing: IconButton(
-                                      tooltip: 'Remove document',
+                                      tooltip:
+                                          context.l10n.onboardingRemoveDocument,
                                       icon: const Icon(Icons.close),
                                       onPressed: () => setState(
                                         () => _companyDocuments[category]!
@@ -824,20 +854,24 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           ),
                           const SizedBox(height: 12),
                         ],
-                        const AppText(
-                          'Frontend preview: select sample documents only. Secure legal document upload and real review require the backend.',
-                          style: TextStyle(color: orange, fontSize: 12),
+                        AppText(
+                          context
+                              .l10n
+                              .onboardingfrontendPreviewSelectSampleDocuments,
+                          style: const TextStyle(color: orange, fontSize: 12),
                         ),
                       ] else ...[
-                        _field('Professional title', required: true),
-                        _field('Bio / About me', lines: 3),
+                        _field(context.l10n.professionalTitle, required: true),
+                        _field(context.l10n.onboardingBioAboutMe, lines: 3),
                         _skillsField(),
-                        _field('Experience', lines: 3),
+                        _field(context.l10n.onboardingExperience, lines: 3),
                         _educationFields(),
                         _professionalLinks(),
                         if (_type != null)
-                          const AppText(
-                            'Identity and selfie verification are required before restricted features are unlocked.',
+                          AppText(
+                            context
+                                .l10n
+                                .onboardingidentityAndSelfieVerificationAre,
                           ),
                       ],
                       const SizedBox(height: 20),
@@ -849,15 +883,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                             : _save,
                         child: AppText(
                           _saving
-                              ? 'Saving…'
-                              : 'Continue to terms & conditions',
+                              ? context.l10n.commonSaving
+                              : context.l10n.authContinueToTerms,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const AppText(
-                        'Profile details are stored on this device until a backend is connected.',
+                      AppText(
+                        context.l10n.onboardingprofileDetailsAreStoredOn,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12),
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ],
                   ),

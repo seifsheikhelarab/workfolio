@@ -93,7 +93,9 @@ class _JobsPageState extends State<JobsPage> {
     } catch (_) {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _error = projects ? 'Could not load projects.' : 'Could not load jobs.';
+        _error = projects
+            ? context.l10n.noticeCouldNotLoadProjects
+            : context.l10n.noticeCouldNotLoadJobs;
         _loading = false;
       });
     }
@@ -170,9 +172,9 @@ class _JobsPageState extends State<JobsPage> {
     required VoidCallback refreshSheet,
   }) async {
     final note = await _promptText(
-      title: 'Apply for this job?',
-      message: 'You are about to apply for ${item['title']}.',
-      hint: 'Add a note for the hirer (optional)',
+      title: context.l10n.jobsApplyForThisJob,
+      message: context.l10n.jobsApplyConfirm(item['title'] as String? ?? ''),
+      hint: context.l10n.workspaceHirerNoteOptional,
       action: 'Send application',
       required: false,
     );
@@ -190,7 +192,7 @@ class _JobsPageState extends State<JobsPage> {
         },
       });
       refreshSheet();
-      _snack('Application submitted.');
+      if (mounted) _snack(context.l10n.jobsApplicationSubmitted);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -203,9 +205,9 @@ class _JobsPageState extends State<JobsPage> {
     required VoidCallback refreshSheet,
   }) async {
     final proposal = await _promptText(
-      title: 'Submit a proposal',
+      title: context.l10n.jobsSubmitProposal,
       message:
-          'Tell ${item['ownerName'] ?? 'the owner'} how you would approach ${item['title']}.',
+          '${context.l10n.jobsTellApproach(item['ownerName'] as String? ?? context.l10n.hiringTheOwner, item['title'] as String? ?? context.l10n.jobsJobLabel)}.',
       hint: 'Your proposal',
       action: 'Send proposal',
       required: true,
@@ -224,7 +226,7 @@ class _JobsPageState extends State<JobsPage> {
         },
       });
       refreshSheet();
-      _snack('Proposal sent.');
+      if (mounted) _snack(context.l10n.jobsProposalSent);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -251,7 +253,7 @@ class _JobsPageState extends State<JobsPage> {
         },
       });
       refreshSheet();
-      _snack('Application withdrawn.');
+      if (mounted) _snack(context.l10n.jobsApplicationWithdrawn);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -362,7 +364,7 @@ class _JobsPageState extends State<JobsPage> {
                   AppText(_error!),
                   TextButton(
                     onPressed: _loadBrowse,
-                    child: const AppText('Retry'),
+                    child: AppText(context.l10n.commonRetry),
                   ),
                 ],
               ),
@@ -393,7 +395,7 @@ class _JobsPageState extends State<JobsPage> {
                 child: TextButton(
                   key: const ValueKey('load-more'),
                   onPressed: () => _loadBrowse(refresh: false),
-                  child: const AppText('Load more'),
+                  child: AppText(context.l10n.feedloadMore),
                 ),
               ),
             ),
@@ -414,7 +416,7 @@ class _JobsPageState extends State<JobsPage> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       AppText(
-        'Find your next opportunity',
+        context.l10n.jobsfindYourNextOpportunity,
         style: TextStyle(
           fontSize: 28,
           color: Theme.of(context).brightness == Brightness.dark
@@ -427,7 +429,7 @@ class _JobsPageState extends State<JobsPage> {
       ),
       const SizedBox(height: 7),
       AppText(
-        'Curated roles where your ideas can make a difference.',
+        context.l10n.jobscuratedRolesWhereYourIdeas,
         style: TextStyle(
           color: Theme.of(context).brightness == Brightness.dark
               ? orange
@@ -444,13 +446,13 @@ class _JobsPageState extends State<JobsPage> {
           const Spacer(),
           IconButton(
             key: const ValueKey('my-applications'),
-            tooltip: 'My applications',
+            tooltip: context.l10n.jobsmyApplications,
             onPressed: _showApplications,
             icon: const Icon(Icons.send_outlined),
           ),
           IconButton(
             key: const ValueKey('saved-opportunities'),
-            tooltip: 'Saved opportunities',
+            tooltip: context.l10n.jobssavedOpportunities,
             onPressed: _showSaved,
             icon: const Icon(Icons.bookmarks_outlined),
           ),
@@ -459,16 +461,16 @@ class _JobsPageState extends State<JobsPage> {
       if (_canManage) ...[
         const SizedBox(height: 12),
         SegmentedButton<_OpportunityScope>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: _OpportunityScope.browse,
-              label: AppText('Browse'),
-              icon: Icon(Icons.search),
+              label: AppText(context.l10n.jobsbrowse),
+              icon: const Icon(Icons.search),
             ),
             ButtonSegment(
               value: _OpportunityScope.manage,
-              label: AppText('Manage'),
-              icon: Icon(Icons.work_outline),
+              label: AppText(context.l10n.jobsmanage),
+              icon: const Icon(Icons.work_outline),
             ),
           ],
           selected: {_scope},
@@ -483,9 +485,15 @@ class _JobsPageState extends State<JobsPage> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: AppText('Job vacancies')),
-          ButtonSegment(value: true, label: AppText('Freelance projects')),
+        segments: [
+          ButtonSegment(
+            value: false,
+            label: AppText(context.l10n.jobsjobVacancies),
+          ),
+          ButtonSegment(
+            value: true,
+            label: AppText(context.l10n.jobsfreelanceProjects),
+          ),
         ],
         selected: {_projectsOnly},
         onSelectionChanged: (values) {
@@ -516,10 +524,7 @@ class _JobsPageState extends State<JobsPage> {
                         controller: searchController,
                         onChanged: _onSearchChanged,
                         decoration: InputDecoration(
-                          hintText: appString(
-                            context,
-                            'Title, skill, or company',
-                          ),
+                          hintText: context.l10n.jobsSearchHint,
                           border: InputBorder.none,
                           isDense: true,
                           contentPadding: EdgeInsets.zero,
@@ -549,7 +554,7 @@ class _JobsPageState extends State<JobsPage> {
           OutlinedButton.icon(
             onPressed: _showFilters,
             icon: const Icon(Icons.tune, size: 18),
-            label: const AppText('Filters'),
+            label: AppText(context.l10n.jobsfilters),
           ),
         ],
       ),
@@ -581,11 +586,11 @@ class _JobsPageState extends State<JobsPage> {
                 : Colors.black26,
           ),
           const SizedBox(height: 10),
-          const AppText(
-            'No opportunities found',
-            style: TextStyle(fontWeight: FontWeight.w600),
+          AppText(
+            context.l10n.jobsnoOpportunitiesFound,
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          const AppText('Try changing your search or filters.'),
+          AppText(context.l10n.jobstryChangingYourSearchOr),
         ],
       ),
     ),

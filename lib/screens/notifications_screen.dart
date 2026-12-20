@@ -56,7 +56,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
       if (!mounted) return;
       setState(() {
         _loadingMore = false;
-        _error = 'Could not load notifications.';
+        _error = context.l10n.noticeCouldNotLoadNotifications;
       });
     }
   }
@@ -98,7 +98,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not mark notifications read.')),
+        SnackBar(
+          content: AppText(
+            context.l10n.notificationscouldNotMarkNotificationsRead,
+          ),
+        ),
       );
     }
   }
@@ -148,13 +152,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
               ),
               TextButton(
                 onPressed: items == null ? null : _markAllRead,
-                child: const AppText('Mark all read'),
+                child: AppText(context.l10n.notificationsmarkAllRead),
               ),
             ],
           ),
           const SizedBox(height: 6),
           AppText(
-            'Likes, reposts, comments, reactions, follows, and more.',
+            context.l10n.notificationslikesRepostsCommentsReactionsFollows,
             style: TextStyle(color: dark ? orange : Colors.black54),
           ),
           const SizedBox(height: 18),
@@ -171,10 +175,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (items.isEmpty)
-            const CardBox(
+            CardBox(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: 28),
-                child: Center(child: AppText('You’re all caught up.')),
+                padding: const EdgeInsets.symmetric(vertical: 28),
+                child: Center(child: AppText(context.l10n.emptyAllCaughtUp)),
               ),
             )
           else
@@ -206,14 +210,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
                             TextSpan(
                               children: [
                                 TextSpan(
-                                  text: appString(context, item.actor),
+                                  text: item.actor,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                TextSpan(
-                                  text: ' ${appString(context, item.message)}',
-                                ),
+                                TextSpan(text: ' ${item.message}'),
                               ],
                             ),
                           ),

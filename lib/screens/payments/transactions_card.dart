@@ -19,13 +19,13 @@ class _TransactionsCard extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppText(
-          'Transaction history',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+        AppText(
+          context.l10n.paymentstransactionHistory,
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
         if (transactions.isEmpty)
-          const AppText('No confirmed transactions yet.')
+          AppText(context.l10n.emptyNoConfirmedTransactions)
         else
           for (final transaction in transactions)
             Padding(

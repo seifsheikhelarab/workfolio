@@ -125,10 +125,9 @@ class JobCard extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton(
                 onPressed: onBookmark,
-                tooltip: appString(
-                  context,
-                  isSaved ? 'Remove from saved' : 'Save job',
-                ),
+                tooltip: isSaved
+                    ? context.l10n.jobsremoveFromSaved
+                    : context.l10n.jobsSaveJob,
                 icon: Icon(
                   isSaved ? Icons.bookmark : Icons.bookmark_border,
                   color: isSaved ? navy : Colors.black45,

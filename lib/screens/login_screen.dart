@@ -159,10 +159,7 @@ class _LoginScreenState extends State<LoginScreen>
       const SizedBox(height: 12),
       _formCard(),
       const SizedBox(height: 20),
-      const AppText(
-        'A better place to build your next chapter.',
-        style: TextStyle(color: ink),
-      ),
+      AppText(context.l10n.authBetterPlace, style: const TextStyle(color: ink)),
     ],
   );
 
@@ -183,22 +180,22 @@ class _LoginScreenState extends State<LoginScreen>
           color: Colors.white.withValues(alpha: .7),
           borderRadius: BorderRadius.circular(30),
         ),
-        child: const Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.auto_awesome_rounded, size: 16, color: orange),
-            SizedBox(width: 7),
+            const Icon(Icons.auto_awesome_rounded, size: 16, color: orange),
+            const SizedBox(width: 7),
             AppText(
-              'A community for creative work',
-              style: TextStyle(color: navy, fontWeight: FontWeight.w600),
+              context.l10n.authCommunityCreativeWork,
+              style: const TextStyle(color: navy, fontWeight: FontWeight.w600),
             ),
           ],
         ),
       ),
       const SizedBox(height: 22),
-      const AppText(
-        'Everyone starts\nsomewhere.',
-        style: TextStyle(
+      AppText(
+        context.l10n.authEveryoneStartsSomewhere,
+        style: const TextStyle(
           fontSize: 52,
           height: 1.08,
           letterSpacing: -1.8,
@@ -209,11 +206,11 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       ),
       const SizedBox(height: 18),
-      const SizedBox(
+      SizedBox(
         width: 480,
         child: AppText(
-          'Meet talented people, find meaningful opportunities, and show the world what you do best.',
-          style: TextStyle(fontSize: 17, height: 1.6, color: ink),
+          context.l10n.authMeetTalentedPeople,
+          style: const TextStyle(fontSize: 17, height: 1.6, color: ink),
         ),
       ),
       const SizedBox(height: 40),
@@ -458,9 +455,9 @@ class _LoginScreenState extends State<LoginScreen>
     return 1;
   }
 
-  Widget _brandName() => const AppText(
-    'workfolio',
-    style: TextStyle(
+  Widget _brandName() => AppText(
+    context.l10n.authworkfolio,
+    style: const TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.w800,
       letterSpacing: -.8,
@@ -496,23 +493,23 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           const SizedBox(height: 26),
           if (_creatingAccount) ...[
-            _label('Full name'),
+            _label(context.l10n.fullName),
             const SizedBox(height: 7),
             TextFormField(
               controller: _name,
               textInputAction: TextInputAction.next,
               decoration: _input(
                 context,
-                'Your name',
+                context.l10n.authYourName,
                 Icons.person_outline_rounded,
               ),
               validator: (v) => (v == null || v.trim().isEmpty)
-                  ? appString(context, 'Enter your name')
+                  ? context.l10n.authEnterYourName
                   : null,
             ),
             const SizedBox(height: 16),
           ],
-          _label('Email address'),
+          _label(context.l10n.authEmailAddress),
           const SizedBox(height: 7),
           TextFormField(
             controller: _email,
@@ -525,16 +522,16 @@ class _LoginScreenState extends State<LoginScreen>
             },
             decoration: _input(
               context,
-              'you@example.com',
+              context.l10n.authEmailHint,
               Icons.mail_outline_rounded,
             ),
             validator: (v) =>
                 (v == null || !v.contains('@') || !v.contains('.'))
-                ? appString(context, 'Enter a valid email address')
+                ? context.l10n.authEnterValidEmail
                 : null,
           ),
           const SizedBox(height: 16),
-          _label('Password'),
+          _label(context.l10n.authPassword),
           const SizedBox(height: 7),
           TextFormField(
             controller: _password,
@@ -550,14 +547,13 @@ class _LoginScreenState extends State<LoginScreen>
             decoration:
                 _input(
                   context,
-                  'At least 8 characters',
+                  context.l10n.authAtLeast8Characters,
                   Icons.lock_outline_rounded,
                 ).copyWith(
                   suffixIcon: IconButton(
-                    tooltip: appString(
-                      context,
-                      _hidePassword ? 'Show password' : 'Hide password',
-                    ),
+                    tooltip: _hidePassword
+                        ? context.l10n.showPassword
+                        : context.l10n.hidePassword,
                     onPressed: () =>
                         setState(() => _hidePassword = !_hidePassword),
                     icon: Icon(
@@ -569,23 +565,23 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                 ),
             validator: (v) => (v == null || v.length < 8)
-                ? appString(context, 'Use at least 8 characters')
+                ? context.l10n.authUseAtLeast8
                 : null,
           ),
           if (_creatingAccount) ...[
             const SizedBox(height: 16),
-            _label('Confirm password'),
+            _label(context.l10n.authConfirmPassword),
             const SizedBox(height: 7),
             TextFormField(
               controller: _confirmPassword,
               obscureText: _hidePassword,
               decoration: _input(
                 context,
-                'Repeat your password',
+                context.l10n.authRepeatPassword,
                 Icons.lock_outline,
               ),
               validator: (value) => value != _password.text
-                  ? appString(context, 'Passwords do not match')
+                  ? context.l10n.passwordsDoNotMatch
                   : null,
             ),
           ],
@@ -603,17 +599,17 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                 ),
                 const SizedBox(width: 6),
-                const Expanded(
+                Expanded(
                   child: AppText(
-                    'Remember me',
-                    style: TextStyle(fontSize: 12, color: ink),
+                    context.l10n.authRememberMe,
+                    style: const TextStyle(fontSize: 12, color: ink),
                   ),
                 ),
                 TextButton(
                   onPressed: _forgotPassword,
-                  child: const AppText(
-                    'Forgot password?',
-                    style: TextStyle(fontSize: 12),
+                  child: AppText(
+                    context.l10n.authForgotPassword,
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ),
               ],
@@ -647,11 +643,11 @@ class _LoginScreenState extends State<LoginScreen>
           Row(
             children: [
               Expanded(child: Divider(color: Colors.grey.shade300)),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: AppText(
-                  'or continue with',
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  context.l10n.authOrContinueWith,
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),
               ),
               Expanded(child: Divider(color: Colors.grey.shade300)),
@@ -661,9 +657,9 @@ class _LoginScreenState extends State<LoginScreen>
           OutlinedButton.icon(
             onPressed: _submitting ? null : _googleSignIn,
             icon: const Icon(Icons.g_mobiledata_rounded, size: 25, color: navy),
-            label: const AppText(
-              'Google',
-              style: TextStyle(color: navy, fontWeight: FontWeight.w600),
+            label: AppText(
+              context.l10n.authGoogle,
+              style: const TextStyle(color: navy, fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: Color(0xffe4e9f1)),
@@ -698,10 +694,14 @@ class _LoginScreenState extends State<LoginScreen>
             ],
           ),
           const SizedBox(height: 8),
-          const AppText(
-            'By continuing, you agree to our Terms and Privacy Policy.',
+          AppText(
+            context.l10n.authTermsNotice,
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 10, height: 1.4, color: Colors.black45),
+            style: const TextStyle(
+              fontSize: 10,
+              height: 1.4,
+              color: Colors.black45,
+            ),
           ),
         ],
       ),
@@ -719,7 +719,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   InputDecoration _input(BuildContext context, String hint, IconData icon) =>
       InputDecoration(
-        hintText: appString(context, hint),
+        hintText: hint,
         prefixIcon: Icon(icon, color: sky, size: 20),
         filled: true,
         fillColor: Colors.white.withValues(alpha: .28),
@@ -912,7 +912,7 @@ class _LoginScreenState extends State<LoginScreen>
           }
 
           return AlertDialog(
-            title: const AppText('Reset your password'),
+            title: AppText(context.l10n.authResetPassword),
             content: SizedBox(
               width: 420,
               child: Column(
@@ -922,27 +922,27 @@ class _LoginScreenState extends State<LoginScreen>
                   TextField(
                     controller: email,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email address',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.l10n.authEmailAddress,
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   if (sent) ...[
                     const SizedBox(height: 12),
                     TextField(
                       controller: token,
-                      decoration: const InputDecoration(
-                        labelText: 'Reset code from email',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.authResetCodeFromEmail,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: password,
                       obscureText: true,
-                      decoration: const InputDecoration(
-                        labelText: 'New password',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.newPassword,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ],
@@ -956,7 +956,7 @@ class _LoginScreenState extends State<LoginScreen>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const AppText('Cancel'),
+                child: AppText(context.l10n.commonCancel),
               ),
               FilledButton(
                 onPressed: busy

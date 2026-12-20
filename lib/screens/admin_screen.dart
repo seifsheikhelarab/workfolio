@@ -48,21 +48,21 @@ class _AdminPageState extends State<AdminPage> {
     listenable: AccountStore.instance,
     builder: (context, _) {
       if (!AccountStore.instance.isAdmin) {
-        return const PageFrame(
+        return PageFrame(
           child: CardBox(
-            key: ValueKey('admin-access-denied'),
+            key: const ValueKey('admin-access-denied'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppText(
-                  'Admin access required',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  context.l10n.adminadminAccessRequired,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                SizedBox(height: 8),
-                AppText(
-                  'This area is restricted to platform administrators. '
-                  'You do not have permission to view admin screens or data.',
-                ),
+                const SizedBox(height: 8),
+                AppText(context.l10n.adminAccessRestrictedFull),
               ],
             ),
           ),
@@ -79,7 +79,7 @@ class _AdminPageState extends State<AdminPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AppText(
-                        'Admin console',
+                        context.l10n.navAdminConsole,
                         style: TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w800,

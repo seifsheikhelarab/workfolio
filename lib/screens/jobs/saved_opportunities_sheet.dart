@@ -43,7 +43,7 @@ class _SavedOpportunitiesSheetState extends State<SavedOpportunitiesSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load saved opportunities.';
+        _error = context.l10n.noticeCouldNotLoadSavedOpportunities;
         _loading = false;
       });
     }
@@ -132,12 +132,12 @@ class _SavedOpportunitiesSheetState extends State<SavedOpportunitiesSheet> {
                       await _unsave(item, project: project);
                       if (sheetContext.mounted) Navigator.pop(sheetContext);
                     },
-                    child: const AppText('Remove from saved'),
+                    child: AppText(context.l10n.jobsremoveFromSaved),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: () => Navigator.pop(sheetContext),
-                    child: const AppText('Close'),
+                    child: AppText(context.l10n.profileclose),
                   ),
                 ],
               ),
@@ -163,10 +163,13 @@ class _SavedOpportunitiesSheetState extends State<SavedOpportunitiesSheet> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: AppText(
-                    'Saved opportunities',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    context.l10n.jobssavedOpportunities,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 IconButton(
@@ -189,11 +192,11 @@ class _SavedOpportunitiesSheetState extends State<SavedOpportunitiesSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const AppText(
-                        'Saved jobs',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      AppText(
+                        context.l10n.jobssavedJobs,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      if (_jobs.isEmpty) const AppText('No saved jobs.'),
+                      if (_jobs.isEmpty) AppText(context.l10n.jobsnoSavedJobs),
                       for (final job in _jobs)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -203,19 +206,19 @@ class _SavedOpportunitiesSheetState extends State<SavedOpportunitiesSheet> {
                             job['companyName'] as String? ?? '',
                           ),
                           trailing: IconButton(
-                            tooltip: 'Remove from saved',
+                            tooltip: context.l10n.jobsremoveFromSaved,
                             icon: const Icon(Icons.bookmark),
                             onPressed: () => _unsave(job, project: false),
                           ),
                           onTap: () => _open(job, project: false),
                         ),
                       const Divider(height: 24),
-                      const AppText(
-                        'Saved projects',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                      AppText(
+                        context.l10n.jobssavedProjects,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       if (_projects.isEmpty)
-                        const AppText('No saved projects.'),
+                        AppText(context.l10n.jobsnoSavedProjects),
                       for (final project in _projects)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
@@ -225,7 +228,7 @@ class _SavedOpportunitiesSheetState extends State<SavedOpportunitiesSheet> {
                             project['ownerName'] as String? ?? '',
                           ),
                           trailing: IconButton(
-                            tooltip: 'Remove from saved',
+                            tooltip: context.l10n.jobsremoveFromSaved,
                             icon: const Icon(Icons.bookmark),
                             onPressed: () => _unsave(project, project: true),
                           ),

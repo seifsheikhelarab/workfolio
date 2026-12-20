@@ -75,7 +75,7 @@ class _HiringPageState extends State<HiringPage> {
       if (!mounted) return;
       setState(() {
         _loadingFreelancers = false;
-        _freelancersError = 'Could not load freelancers.';
+        _freelancersError = context.l10n.noticeCouldNotLoadFreelancers;
       });
     }
   }
@@ -126,7 +126,7 @@ class _HiringPageState extends State<HiringPage> {
                 key: const ValueKey('hiring-sponsor-job'),
                 onPressed: () => showSponsorJobPicker(context),
                 icon: const Icon(Icons.campaign_outlined),
-                label: const AppText('Sponsored job advertisements'),
+                label: AppText(context.l10n.hiringsponsoredJobAdvertisements),
               ),
             ),
           if (widget.onWorkspace != null)
@@ -135,7 +135,7 @@ class _HiringPageState extends State<HiringPage> {
               child: OutlinedButton.icon(
                 onPressed: widget.onWorkspace,
                 icon: const Icon(Icons.work_outline),
-                label: const AppText('Hiring & projects'),
+                label: AppText(context.l10n.hiringhiringProjects),
               ),
             ),
           if (AccountStore.instance.accountRole != AccountRole.freelancer)
@@ -150,12 +150,12 @@ class _HiringPageState extends State<HiringPage> {
                   ),
                 ),
                 icon: const Icon(Icons.folder_open_outlined),
-                label: const AppText('My opportunities'),
+                label: AppText(context.l10n.hiringmyOpportunities),
               ),
             ),
 
           AppText(
-            'Find the right creative',
+            context.l10n.hiringfindTheRightCreative,
             style: TextStyle(
               fontSize: 28,
               color: (Theme.of(context).brightness == Brightness.dark
@@ -168,7 +168,7 @@ class _HiringPageState extends State<HiringPage> {
           ),
           const SizedBox(height: 8),
           AppText(
-            'Bring your ideas to life with talented people ready to make them happen.',
+            context.l10n.hiringbringYourIdeasToLife,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? orange
@@ -195,7 +195,7 @@ class _HiringPageState extends State<HiringPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText(
-                      'Make your next idea real.',
+                      context.l10n.hiringmakeYourNextIdeaReal,
                       style: TextStyle(
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? canvas
@@ -209,8 +209,8 @@ class _HiringPageState extends State<HiringPage> {
                     const SizedBox(height: 8),
                     AppText(
                       (AccountStore.instance.canOpenOpportunityComposer)
-                          ? 'Post your project, explore creative specialists and find the perfect match.'
-                          : 'Explore creative specialists and find the perfect match.',
+                          ? context.l10n.hirePostProjectDescription
+                          : context.l10n.hireExploreSpecialists,
                       style: const TextStyle(
                         color: Color(0xffd1ddf2),
                         height: 1.5,
@@ -259,7 +259,7 @@ class _HiringPageState extends State<HiringPage> {
             children: [
               Expanded(
                 child: AppText(
-                  'Browse by specialty',
+                  context.l10n.hiringbrowseBySpecialty,
                   style: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? canvas
@@ -272,7 +272,7 @@ class _HiringPageState extends State<HiringPage> {
                 ),
               ),
               AppText(
-                'Choose a category',
+                context.l10n.hiringchooseACategory,
                 style: TextStyle(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? orange
@@ -289,43 +289,43 @@ class _HiringPageState extends State<HiringPage> {
             runSpacing: 9,
             children: [
               _SpecialtyChip(
-                label: 'All',
+                label: context.l10n.hiringAll,
                 icon: Icons.grid_view_rounded,
                 selected: selectedSpecialty == 'All',
                 onTap: () => selectSpecialty('All'),
               ),
               _SpecialtyChip(
-                label: 'Graphic design',
+                label: context.l10n.hiringGraphicDesign,
                 icon: Icons.palette_outlined,
                 selected: selectedSpecialty == 'Graphic design',
                 onTap: () => selectSpecialty('Graphic design'),
               ),
               _SpecialtyChip(
-                label: 'UI / UX design',
+                label: context.l10n.hiringUiUxDesign,
                 icon: Icons.devices_outlined,
                 selected: selectedSpecialty == 'UI / UX design',
                 onTap: () => selectSpecialty('UI / UX design'),
               ),
               _SpecialtyChip(
-                label: 'Illustration',
+                label: context.l10n.hiringIllustration,
                 icon: Icons.draw_outlined,
                 selected: selectedSpecialty == 'Illustration',
                 onTap: () => selectSpecialty('Illustration'),
               ),
               _SpecialtyChip(
-                label: 'Motion design',
+                label: context.l10n.hiringMotionDesign,
                 icon: Icons.movie_outlined,
                 selected: selectedSpecialty == 'Motion design',
                 onTap: () => selectSpecialty('Motion design'),
               ),
               _SpecialtyChip(
-                label: 'Photography',
+                label: context.l10n.hiringPhotography,
                 icon: Icons.camera_alt_outlined,
                 selected: selectedSpecialty == 'Photography',
                 onTap: () => selectSpecialty('Photography'),
               ),
               _SpecialtyChip(
-                label: 'Writing',
+                label: context.l10n.hiringWriting,
                 icon: Icons.edit_note_outlined,
                 selected: selectedSpecialty == 'Writing',
                 onTap: () => selectSpecialty('Writing'),
@@ -339,7 +339,7 @@ class _HiringPageState extends State<HiringPage> {
             children: [
               Expanded(
                 child: AppText(
-                  'Recommended freelancers',
+                  context.l10n.hiringrecommendedFreelancers,
                   style: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? canvas
@@ -365,7 +365,7 @@ class _HiringPageState extends State<HiringPage> {
           const SizedBox(height: 5),
           AppText(
             selectedSpecialty == 'All'
-                ? 'Discover creatives you might want to work with.'
+                ? context.l10n.hireDiscoverCreatives
                 : 'Showing freelancers in $selectedSpecialty.',
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
@@ -396,7 +396,7 @@ class _HiringPageState extends State<HiringPage> {
                       });
                       _loadFreelancers();
                     },
-                    child: const AppText('Retry'),
+                    child: AppText(context.l10n.commonRetry),
                   ),
                 ],
               ),
@@ -543,9 +543,12 @@ class FreelancerCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(11),
                 ),
               ),
-              child: const AppText(
-                'View profile',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+              child: AppText(
+                context.l10n.hiringviewProfile,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
@@ -647,7 +650,7 @@ class _EmptyFreelancers extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           AppText(
-            'No freelancers found yet',
+            context.l10n.emptyNoFreelancers,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? canvas
@@ -671,7 +674,7 @@ class _EmptyFreelancers extends StatelessWidget {
           const SizedBox(height: 14),
           TextButton(
             onPressed: onReset,
-            child: const AppText('Show all freelancers'),
+            child: AppText(context.l10n.hiringshowAllFreelancers),
           ),
         ],
       ),

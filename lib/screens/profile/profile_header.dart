@@ -116,12 +116,12 @@ class ProfileHeaderCard extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: onEditProfile,
                       icon: const Icon(Icons.edit_outlined),
-                      label: const AppText('Edit profile'),
+                      label: AppText(context.l10n.profileeditProfile),
                     ),
                     TextButton.icon(
                       onPressed: onShareProfile,
                       icon: const Icon(Icons.share_outlined),
-                      label: const AppText('Share'),
+                      label: AppText(context.l10n.share),
                     ),
                     ListenableBuilder(
                       listenable: AccountStore.instance,
@@ -135,7 +135,7 @@ class ProfileHeaderCard extends StatelessWidget {
                                 ? Icons.add_comment_outlined
                                 : Icons.lock_outline,
                           ),
-                          label: const AppText('Create post'),
+                          label: AppText(context.l10n.profilecreatePost),
                         );
                       },
                     ),
@@ -147,12 +147,12 @@ class ProfileHeaderCard extends StatelessWidget {
                         ),
                       ),
                       icon: const Icon(Icons.payments_outlined),
-                      label: const AppText('Payments'),
+                      label: AppText(context.l10n.paymentspayments),
                     ),
                     OutlinedButton.icon(
                       onPressed: onUploadPortfolio,
                       icon: const Icon(Icons.add_photo_alternate_outlined),
-                      label: const AppText('Upload portfolio media'),
+                      label: AppText(context.l10n.profileuploadPortfolioMedia),
                     ),
                   ],
                 ),

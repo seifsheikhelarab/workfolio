@@ -38,7 +38,7 @@ class _AdminVerificationQueueState extends State<AdminVerificationQueue> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = _adminError(error);
+        _error = _adminError(context, error);
         _loading = false;
       });
     }
@@ -56,9 +56,9 @@ class _AdminVerificationQueueState extends State<AdminVerificationQueue> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const AppText(
-        'Identity and company documents awaiting review.',
-        style: TextStyle(fontSize: 13),
+      AppText(
+        context.l10n.adminidentityAndCompanyDocumentsAwaiting,
+        style: const TextStyle(fontSize: 13),
       ),
       const SizedBox(height: 10),
       _QueueFilters(
@@ -79,7 +79,7 @@ class _AdminVerificationQueueState extends State<AdminVerificationQueue> {
         loading: _loading,
         error: _error,
         onRetry: _load,
-        empty: 'No verification requests in this filter.',
+        empty: context.l10n.adminNoVerificationRequestsFilter,
         children: [
           for (final item in _items)
             CardBox(
@@ -160,7 +160,9 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
     final approved = status == 'approved';
     final confirmed = await _confirmAdminAction(
       context,
-      title: approved ? 'Approve verification?' : 'Reject verification?',
+      title: approved
+          ? context.l10n.adminApproveVerificationConfirm
+          : context.l10n.adminRejectVerificationConfirm,
       message: approved
           ? 'This grants verified status to ${item['subjectName'] ?? item['subjectId']}. The decision is recorded and the account is notified.'
           : 'This marks ${item['subjectName'] ?? item['subjectId']} as rejected. Add a note so the account knows what to fix.',
@@ -182,7 +184,7 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
     } catch (error) {
       if (mounted) {
         setState(() {
-          _error = _adminError(error);
+          _error = _adminError(context, error);
           _busy = false;
         });
       }
@@ -216,18 +218,18 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
               if (item['reviewedAt'] != null)
                 _DetailRow('Reviewed', _adminDate(item['reviewedAt'])),
               const Divider(height: 22),
-              const AppText(
-                'Signed document previews',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              AppText(
+                context.l10n.adminsignedDocumentPreviews,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               _SignedPreview(
-                label: 'ID photo',
+                label: context.l10n.adminIdPhoto,
                 url: item['idPhotoUrl'] as String?,
                 fileKey: item['idPhotoKey'] as String?,
               ),
               _SignedPreview(
-                label: 'Selfie',
+                label: context.l10n.adminSelfie,
                 url: item['selfieUrl'] as String?,
                 fileKey: item['selfieKey'] as String?,
               ),
@@ -247,9 +249,9 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
                   maxLength: 1000,
                   minLines: 2,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Review note (shared with the account)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: context.l10n.adminReviewNoteShared,
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ],
@@ -264,13 +266,13 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const AppText('Close'),
+          child: AppText(context.l10n.profileclose),
         ),
         if (item['status'] == 'pending') ...[
           OutlinedButton(
             key: const ValueKey('verification-reject'),
             onPressed: _busy ? null : () => _decide('rejected'),
-            child: const AppText('Reject'),
+            child: AppText(context.l10n.workspacereject),
           ),
           FilledButton(
             key: const ValueKey('verification-approve'),
@@ -281,7 +283,7 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const AppText('Approve'),
+                : AppText(context.l10n.workspaceapprove),
           ),
         ],
       ],

@@ -32,7 +32,7 @@ class _PayoutMethodDialogState extends State<_PayoutMethodDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Add payout method'),
+    title: AppText(context.l10n.paymentsaddPayoutMethod),
     content: SizedBox(
       width: 460,
       child: SingleChildScrollView(
@@ -41,21 +41,31 @@ class _PayoutMethodDialogState extends State<_PayoutMethodDialog> {
           children: [
             DropdownButtonFormField<String>(
               initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Type'),
-              items: const [
-                DropdownMenuItem(value: 'bank', child: AppText('Bank')),
-                DropdownMenuItem(value: 'wallet', child: AppText('Wallet')),
+              decoration: InputDecoration(labelText: context.l10n.paymentsType),
+              items: [
+                DropdownMenuItem(
+                  value: 'bank',
+                  child: AppText(context.l10n.paymentsbank),
+                ),
+                DropdownMenuItem(
+                  value: 'wallet',
+                  child: AppText(context.l10n.paymentswallet),
+                ),
               ],
               onChanged: (value) => setState(() => _type = value ?? 'bank'),
             ),
             TextField(
               key: const ValueKey('method-account-number'),
               controller: _accountNumber,
-              decoration: const InputDecoration(labelText: 'Account number'),
+              decoration: InputDecoration(
+                labelText: context.l10n.paymentsAccountNumber,
+              ),
             ),
             TextField(
               controller: _accountName,
-              decoration: const InputDecoration(labelText: 'Account name'),
+              decoration: InputDecoration(
+                labelText: context.l10n.paymentsAccountName,
+              ),
             ),
             TextField(
               controller: _type == 'wallet' ? _walletProvider : _bankName,
@@ -65,13 +75,15 @@ class _PayoutMethodDialogState extends State<_PayoutMethodDialog> {
             ),
             TextField(
               controller: _label,
-              decoration: const InputDecoration(labelText: 'Label'),
+              decoration: InputDecoration(
+                labelText: context.l10n.paymentsLabel,
+              ),
             ),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: _isDefault,
               onChanged: (value) => setState(() => _isDefault = value ?? false),
-              title: const AppText('Make this the default method'),
+              title: AppText(context.l10n.paymentsmakeThisTheDefaultMethod),
             ),
           ],
         ),
@@ -80,7 +92,7 @@ class _PayoutMethodDialogState extends State<_PayoutMethodDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const ValueKey('save-payout-method'),
@@ -98,7 +110,7 @@ class _PayoutMethodDialogState extends State<_PayoutMethodDialog> {
             'isDefault': _isDefault,
           });
         },
-        child: const AppText('Save'),
+        child: AppText(context.l10n.save),
       ),
     ],
   );
@@ -139,11 +151,11 @@ class _PayoutRequestDialogState extends State<_PayoutRequestDialog> {
   void _submit() {
     final amount = parseEgpMinor(_amount.text);
     if (amount == null) {
-      setState(() => _error = 'Enter a positive amount.');
+      setState(() => _error = context.l10n.paymentsEnterPositiveAmount);
       return;
     }
     if (amount > widget.availableMinor) {
-      setState(() => _error = 'The amount exceeds your available balance.');
+      setState(() => _error = context.l10n.paymentsAmountExceedsBalance);
       return;
     }
     Navigator.pop(context, {
@@ -155,7 +167,7 @@ class _PayoutRequestDialogState extends State<_PayoutRequestDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Request payout'),
+    title: AppText(context.l10n.paymentsrequestPayout),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -166,7 +178,9 @@ class _PayoutRequestDialogState extends State<_PayoutRequestDialog> {
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             initialValue: _methodId,
-            decoration: const InputDecoration(labelText: 'Payout method'),
+            decoration: InputDecoration(
+              labelText: context.l10n.paymentsPayoutMethod,
+            ),
             items: [
               for (final method in widget.methods)
                 DropdownMenuItem(
@@ -182,11 +196,13 @@ class _PayoutRequestDialogState extends State<_PayoutRequestDialog> {
             key: const ValueKey('payout-amount'),
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Amount (EGP)'),
+            decoration: InputDecoration(
+              labelText: context.l10n.paymentsAmountEgp,
+            ),
           ),
           TextField(
             controller: _note,
-            decoration: const InputDecoration(labelText: 'Note'),
+            decoration: InputDecoration(labelText: context.l10n.paymentsNote),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
@@ -198,12 +214,12 @@ class _PayoutRequestDialogState extends State<_PayoutRequestDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const ValueKey('submit-payout'),
         onPressed: _methodId == null ? null : _submit,
-        child: const AppText('Request'),
+        child: AppText(context.l10n.paymentsrequest),
       ),
     ],
   );

@@ -296,10 +296,10 @@ class _SettingsPageState extends State<SettingsPage> {
                               'Privacy Policy',
                               'Private messages, reports and safety alerts',
                               () => _open(
-                                const SettingsPopup(
+                                SettingsPopup(
                                   title:
-                                      'Privacy Policy — Private Messages & Safety',
-                                  child: TermsSections(chatPrivacyTerms),
+                                      context.l10n.settingsPrivacyPolicyTitle,
+                                  child: const TermsSections(chatPrivacyTerms),
                                 ),
                               ),
                             ),
@@ -325,7 +325,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ? sky
                                     : navy),
                               ),
-                              title: const AppText('Dark mode'),
+                              title: AppText(context.l10n.settingsDarkMode),
                               subtitle: AppText(
                                 widget.darkMode
                                     ? 'Dark appearance is on'
@@ -349,14 +349,16 @@ class _SettingsPageState extends State<SettingsPage> {
                               trailing: DropdownButton<String>(
                                 value: widget.language,
                                 underline: const SizedBox.shrink(),
-                                items: const [
+                                items: [
                                   DropdownMenuItem(
                                     value: 'English',
-                                    child: AppText('English'),
+                                    child: AppText(
+                                      context.l10n.languageEnglish,
+                                    ),
                                   ),
                                   DropdownMenuItem(
                                     value: 'العربية',
-                                    child: AppText('العربية'),
+                                    child: AppText(context.l10n.languageArabic),
                                   ),
                                 ],
                                 onChanged: (v) {
@@ -555,7 +557,7 @@ class _SettingsPageState extends State<SettingsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           TextButton(
             onPressed: () {

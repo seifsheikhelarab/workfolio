@@ -33,7 +33,7 @@ class ProfilePortfolioSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'Media / Portfolio',
+            context.l10n.profilemediaPortfolio,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -51,19 +51,19 @@ class ProfilePortfolioSection extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ChoiceChip(
-                label: const AppText('Photos'),
+                label: AppText(context.l10n.profilephotos),
                 selected: mediaPhotos,
                 onSelected: (_) => onMediaPhotosChanged(true),
               ),
               ChoiceChip(
-                label: const AppText('Files'),
+                label: AppText(context.l10n.profilefiles),
                 selected: !mediaPhotos,
                 onSelected: (_) => onMediaPhotosChanged(false),
               ),
               OutlinedButton.icon(
                 onPressed: onUpload,
                 icon: const Icon(Icons.add),
-                label: const AppText('Upload media'),
+                label: AppText(context.l10n.profileuploadMedia),
               ),
             ],
           ),
@@ -114,8 +114,8 @@ class ProfilePortfolioSection extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: AppText(
                     mediaPhotos
-                        ? 'No photos uploaded yet.'
-                        : 'No files uploaded yet.',
+                        ? context.l10n.profileNoPhotosUploaded
+                        : context.l10n.profileNoFilesUploaded,
                   ),
                 );
               }
@@ -134,7 +134,7 @@ class ProfilePortfolioSection extends StatelessWidget {
                         for (final entry in added)
                           SizedBox(
                             width: tileWidth,
-                            child: _portfolioEntryTile(entry),
+                            child: _portfolioEntryTile(context, entry),
                           ),
                       ],
                     );
@@ -148,69 +148,74 @@ class ProfilePortfolioSection extends StatelessWidget {
     );
   }
 
-  Widget _portfolioEntryTile(ProfileContentEntry entry) => CardBox(
-    padding: const EdgeInsets.all(10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: entry.imageBytes == null
-              ? Container(
-                  height: 125,
-                  color: const Color(0xffdcebf5),
-                  child: Center(
-                    child: Icon(
-                      entry.fileName == null
-                          ? Icons.work_outline_rounded
-                          : Icons.insert_drive_file_outlined,
-                      color: navy,
-                      size: 35,
-                    ),
-                  ),
-                )
-              : Image.memory(
-                  entry.imageBytes!,
-                  height: 125,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
-        ),
-        const SizedBox(height: 6),
-        Row(
+  Widget _portfolioEntryTile(BuildContext context, ProfileContentEntry entry) =>
+      CardBox(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: AppText(
-                entry.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: entry.imageBytes == null
+                  ? Container(
+                      height: 125,
+                      color: const Color(0xffdcebf5),
+                      child: Center(
+                        child: Icon(
+                          entry.fileName == null
+                              ? Icons.work_outline_rounded
+                              : Icons.insert_drive_file_outlined,
+                          color: navy,
+                          size: 35,
+                        ),
+                      ),
+                    )
+                  : Image.memory(
+                      entry.imageBytes!,
+                      height: 125,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
             ),
-            PopupMenuButton<String>(
-              padding: EdgeInsets.zero,
-              onSelected: (_) =>
-                  ProfileContentStore.instance.togglePin(entry.id),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'pin',
-                  child: AppText(entry.pinned ? 'Unpin' : 'Pin to profile'),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: AppText(
+                    entry.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
+                  onSelected: (_) =>
+                      ProfileContentStore.instance.togglePin(entry.id),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'pin',
+                      child: AppText(entry.pinned ? 'Unpin' : 'Pin to profile'),
+                    ),
+                  ],
                 ),
               ],
             ),
+            if (entry.fileName != null) ...[
+              Text(
+                entry.fileName!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              TextButton.icon(
+                onPressed: () => onDownloadFile(entry),
+                icon: const Icon(Icons.download_outlined),
+                label: AppText(context.l10n.profiledownloadFile),
+              ),
+            ],
           ],
         ),
-        if (entry.fileName != null) ...[
-          Text(entry.fileName!, maxLines: 1, overflow: TextOverflow.ellipsis),
-          TextButton.icon(
-            onPressed: () => onDownloadFile(entry),
-            icon: const Icon(Icons.download_outlined),
-            label: const AppText('Download file'),
-          ),
-        ],
-      ],
-    ),
-  );
+      );
 
   Widget _portfolioCard(BuildContext context, int index) {
     return InkWell(
@@ -290,7 +295,7 @@ class ProfilePortfolioSection extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const AppText('Close'),
+            child: AppText(context.l10n.profileclose),
           ),
         ],
       ),

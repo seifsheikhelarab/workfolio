@@ -98,14 +98,14 @@ class _FeedPageState extends State<FeedPage> {
         return;
       }
       await FeedStore.instance.load(refresh: true);
-      showMessage('Your post was published!');
+      if (mounted) showMessage(context.l10n.feedPostPublished);
     }
   }
 
   void showImageMessage() {
     showMessage(
       _canPost
-          ? 'Image upload is not connected yet.'
+          ? context.l10n.profileImageUploadNotConnected
           : AccountStore.instance.postRestrictionMessage,
     );
   }
@@ -208,18 +208,18 @@ class _FeedPageState extends State<FeedPage> {
       TextField(
         controller: _feedSearch,
         onChanged: _onSearchChanged,
-        decoration: const InputDecoration(
-          prefixIcon: Icon(Icons.search),
-          labelText: 'Search the feed',
-          border: OutlineInputBorder(),
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          labelText: context.l10n.feedSearchTheFeed,
+          border: const OutlineInputBorder(),
           isDense: true,
         ),
       ),
       const SizedBox(height: 16),
       SegmentedButton<bool>(
-        segments: const [
-          ButtonSegment(value: false, label: AppText('Explore')),
-          ButtonSegment(value: true, label: AppText('Following')),
+        segments: [
+          ButtonSegment(value: false, label: AppText(context.l10n.feedexplore)),
+          ButtonSegment(value: true, label: AppText(context.l10n.following)),
         ],
         selected: {followingOnly},
         onSelectionChanged: (values) {
@@ -257,13 +257,11 @@ class _FeedPageState extends State<FeedPage> {
       return SliverMainAxisGroup(
         slivers: [
           if (followingOnly && posts.isEmpty)
-            const SliverToBoxAdapter(
+            SliverToBoxAdapter(
               child: CardBox(
                 child: Padding(
-                  padding: EdgeInsets.all(20),
-                  child: AppText(
-                    'No posts from followed accounts yet. Explore and follow people to see their updates here.',
-                  ),
+                  padding: const EdgeInsets.all(20),
+                  child: AppText(context.l10n.emptyNoFollowedPosts),
                 ),
               ),
             ),
@@ -287,7 +285,7 @@ class _FeedPageState extends State<FeedPage> {
             SliverToBoxAdapter(
               child: TextButton(
                 onPressed: () => _loadFeed(refresh: false),
-                child: const AppText('Load more'),
+                child: AppText(context.l10n.feedloadMore),
               ),
             ),
         ],
@@ -327,7 +325,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppText(
-                'Create a post',
+                context.l10n.feedcreateAPost,
                 style: TextStyle(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? canvas
@@ -350,10 +348,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
                   minLines: null,
                   maxLength: 500,
                   decoration: InputDecoration(
-                    hintText: appString(
-                      context,
-                      'What would you like to share?',
-                    ),
+                    hintText: context.l10n.profileWhatWouldYouLikeToShare,
                     alignLabelWithHint: true,
                     filled: true,
                     fillColor: Theme.of(context).brightness == Brightness.dark
@@ -385,7 +380,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const AppText('Cancel'),
+                    child: AppText(context.l10n.commonCancel),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
@@ -394,7 +389,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
                       final text = _controller.text.trim();
                       if (text.isNotEmpty) Navigator.pop(context, text);
                     },
-                    child: const AppText('Post'),
+                    child: AppText(context.l10n.post),
                   ),
                 ],
               ),
@@ -443,7 +438,7 @@ class Composer extends StatelessWidget {
                 ),
                 child: AppText(
                   canPost
-                      ? 'Share an update or a project...'
+                      ? context.l10n.feedShareUpdatePlaceholder
                       : 'Verify your identity to post',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -458,7 +453,7 @@ class Composer extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           IconButton(
-            tooltip: appString(context, 'Add image'),
+            tooltip: context.l10n.feedAddImage,
             onPressed: onImageTap,
             icon: Icon(
               canPost ? Icons.image_outlined : Icons.lock_outline,
@@ -490,7 +485,7 @@ class WelcomeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'Your next big thing\nstarts here.',
+            context.l10n.feedcreateAPost,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? canvas
@@ -502,9 +497,9 @@ class WelcomeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const AppText(
-            'Meet your community. Find your next opportunity.',
-            style: TextStyle(
+          AppText(
+            context.l10n.feedmeetYourCommunityFindYour,
+            style: const TextStyle(
               color: Color(0xffcfdaee),
               fontSize: 12,
               height: 1.5,
@@ -516,7 +511,7 @@ class WelcomeCard extends StatelessWidget {
             child: FilledButton(
               onPressed: onJobs,
               style: FilledButton.styleFrom(backgroundColor: orange),
-              child: const AppText('Explore jobs'),
+              child: AppText(context.l10n.feedexploreJobs),
             ),
           ),
         ],
@@ -580,7 +575,7 @@ class _TalentCardState extends State<TalentCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'People to know',
+            context.l10n.feedpeopleToKnow,
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontFamily: displayFont,
@@ -595,7 +590,7 @@ class _TalentCardState extends State<TalentCard> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: AppText(
-                'No freelancers loaded yet.',
+                context.l10n.feednoFreelancersLoadedYet,
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? orange
@@ -660,7 +655,7 @@ class _TalentCardState extends State<TalentCard> {
             onPressed: _people.isEmpty
                 ? null
                 : () => widget.onHire(_people.first.$1),
-            child: const AppText('See all talent →'),
+            child: AppText(context.l10n.feedseeAllTalent),
           ),
         ],
       ),
@@ -709,7 +704,7 @@ class _TrendingCardState extends State<TrendingCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'Trending skills',
+            context.l10n.feedtrendingSkills,
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontFamily: displayFont,
@@ -722,7 +717,7 @@ class _TrendingCardState extends State<TrendingCard> {
           const SizedBox(height: 13),
           if (_skills.isEmpty)
             AppText(
-              'No skills yet.',
+              context.l10n.feednoSkillsYet,
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? orange

@@ -44,7 +44,7 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load your team contracts. Check your connection.';
+        _error = context.l10n.noticeCouldNotLoadTeamContracts;
       });
     }
   }
@@ -64,7 +64,9 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
         ..showSnackBar(
           SnackBar(
             content: AppText(
-              accept ? 'Team contract accepted.' : 'Team contract declined.',
+              accept
+                  ? context.l10n.workspaceTeamContractAccepted
+                  : context.l10n.workspaceTeamContractDeclined,
             ),
           ),
         );
@@ -77,7 +79,7 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not reach the server.')),
+        SnackBar(content: AppText(context.l10n.serverUnreachable)),
       );
     }
   }
@@ -87,14 +89,12 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppText(
-          'My team contracts',
-          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        AppText(
+          context.l10n.workspacemyTeamContracts,
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
-        const AppText(
-          'Team contracts assigned to you. Accept or decline your share when a company sends one.',
-        ),
+        AppText(context.l10n.workspaceteamContractsAssignedToYou),
         const SizedBox(height: 18),
         if (_loading)
           const Padding(
@@ -108,14 +108,15 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
               children: [
                 AppText(_error!),
                 const SizedBox(height: 8),
-                TextButton(onPressed: _load, child: const AppText('Retry')),
+                TextButton(
+                  onPressed: _load,
+                  child: AppText(context.l10n.commonRetry),
+                ),
               ],
             ),
           )
         else if (_items.isEmpty)
-          const CardBox(
-            child: AppText('No team contracts assigned to you yet.'),
-          )
+          CardBox(child: AppText(context.l10n.emptyNoTeamContracts))
         else
           for (final item in _items) _contractCard(item),
       ],
@@ -178,12 +179,12 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
                 FilledButton(
                   key: ValueKey('team-contract-accept-$id'),
                   onPressed: () => _respond(item, accept: true),
-                  child: const AppText('Accept'),
+                  child: AppText(context.l10n.workspaceaccept),
                 ),
                 OutlinedButton(
                   key: ValueKey('team-contract-decline-$id'),
                   onPressed: () => _respond(item, accept: false),
-                  child: const AppText('Decline'),
+                  child: AppText(context.l10n.workspacedecline),
                 ),
               ],
             ),

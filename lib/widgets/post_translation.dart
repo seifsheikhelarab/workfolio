@@ -65,10 +65,7 @@ class _PostTranslationState extends State<PostTranslation> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = appString(
-          context,
-          'Translation is unavailable for this post.',
-        );
+        _error = context.l10n.translationUnavailable;
         _loading = false;
       });
     }
@@ -93,10 +90,9 @@ class _PostTranslationState extends State<PostTranslation> {
                   )
                 : const Icon(Icons.translate, size: 17),
             label: Text(
-              appString(
-                context,
-                _showTranslation ? 'Hide translation' : 'Show translation',
-              ),
+              _showTranslation
+                  ? context.l10n.hideTranslation
+                  : context.l10n.showTranslation,
             ),
           ),
         ),
@@ -105,10 +101,7 @@ class _PostTranslationState extends State<PostTranslation> {
             padding: const EdgeInsetsDirectional.only(start: 8, bottom: 8),
             child: Text(
               translated == null || translated.isEmpty
-                  ? appString(
-                      context,
-                      'Translation is unavailable for this post.',
-                    )
+                  ? context.l10n.translationUnavailable
                   : translated,
               style:
                   widget.style?.copyWith(fontStyle: FontStyle.italic) ??

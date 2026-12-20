@@ -4,7 +4,7 @@ class PaymentCenterScreen extends StatelessWidget {
   const PaymentCenterScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const AppText('Payments')),
+    appBar: AppBar(title: AppText(context.l10n.paymentspayments)),
     body: Stack(
       children: [
         Positioned.fill(
@@ -96,7 +96,7 @@ class _PaymentCenterState extends State<PaymentCenter> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load your payments. Check your connection.';
+        _error = context.l10n.noticeCouldNotLoadYourPayments;
       });
     }
   }
@@ -120,7 +120,7 @@ class _PaymentCenterState extends State<PaymentCenter> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _loadingTransactions = false);
-      _snack('Could not load more transactions.');
+      _snack(context.l10n.noticeCouldNotLoadMoreTransactions);
     }
   }
 
@@ -144,7 +144,7 @@ class _PaymentCenterState extends State<PaymentCenter> {
     try {
       await ApiClient.instance.createPayoutMethod(body);
       await _load();
-      _snack('Payout method added.');
+      if (mounted) _snack(context.l10n.paymentsPayoutMethodAdded);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -156,7 +156,7 @@ class _PaymentCenterState extends State<PaymentCenter> {
     try {
       await ApiClient.instance.deletePayoutMethod(method['id'] as String);
       await _load();
-      _snack('Payout method removed.');
+      if (mounted) _snack(context.l10n.paymentsPayoutMethodRemoved);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -185,7 +185,7 @@ class _PaymentCenterState extends State<PaymentCenter> {
         note: body['note'] as String? ?? '',
       );
       await _load();
-      _snack('Payout requested.');
+      if (mounted) _snack(context.l10n.paymentsPayoutRequested);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -201,14 +201,12 @@ class _PaymentCenterState extends State<PaymentCenter> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppText(
-            'Payment center',
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+          AppText(
+            context.l10n.paymentspaymentCenter,
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 7),
-          const AppText(
-            'Balances, subscriptions, payouts and receipts from the server.',
-          ),
+          AppText(context.l10n.paymentsbalancesSubscriptionsPayoutsAndReceipts),
           const SizedBox(height: 16),
           if (_loading)
             const Padding(
@@ -222,7 +220,10 @@ class _PaymentCenterState extends State<PaymentCenter> {
                 children: [
                   AppText(_error!),
                   const SizedBox(height: 8),
-                  TextButton(onPressed: _load, child: const AppText('Retry')),
+                  TextButton(
+                    onPressed: _load,
+                    child: AppText(context.l10n.commonRetry),
+                  ),
                 ],
               ),
             )
