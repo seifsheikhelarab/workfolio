@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/account_store.dart';
 import '../data/business_suite.dart';
+import '../data/payment_data.dart';
 import '../widgets/common.dart';
 import 'complete_profile_screen.dart';
 import 'payments_screen.dart';
@@ -45,10 +46,33 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
     try {
       await AccountStore.instance.refreshFromServer();
       await AccountStore.instance.readVerification();
+      if (AccountStore.instance.accountType == 'Company') {
+        try {
+          await AccountStore.instance.refreshCompanySubscription();
+        } catch (_) {
+          // A missing organization leaves the local subscription state.
+        }
+      }
     } catch (_) {
       await AccountStore.instance.initialize();
     }
     if (mounted) setState(() => _checking = false);
+  }
+
+  String? get _organizationId =>
+      AccountStore.instance.activeOrganizationId ??
+      AccountStore.instance.company?.id;
+
+  void _openCheckout() {
+    openPaymentCheckout(
+      context,
+      companyQuote(
+        organizationId: _organizationId,
+        amountMinor:
+            AccountStore.instance.companySubscription.amountMinor ??
+            businessSuiteAnnualMinor,
+      ),
+    );
   }
 
   @override
@@ -68,7 +92,7 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
             if (mounted &&
                 account.companyAccessStage ==
                     CompanyAccessStage.paymentRequired) {
-              openPaymentCheckout(context, companyQuote());
+              _openCheckout();
             }
           });
         }
@@ -162,25 +186,39 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              const AppText(
-                                'EGP 25,000 / year',
-                                style: TextStyle(
+                              AppText(
+                                '${egp(account.companySubscription.amountMinor ?? businessSuiteAnnualMinor)} / year',
+                                style: const TextStyle(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              FilledButton.icon(
-                                onPressed: () => openPaymentCheckout(
-                                  context,
-                                  companyQuote(),
+                              if (account.companySubscriptionExpiresAt !=
+                                  null)
+                                AppText(
+                                  'Current term ends ${MaterialLocalizations.of(context).formatMediumDate(account.companySubscriptionExpiresAt!)} · ${account.companySubscription.status}',
+                                  style: const TextStyle(fontSize: 12),
                                 ),
-                                icon: const Icon(Icons.payments_outlined),
-                                label: const AppText('Pay annual subscription'),
-                              ),
+                              const SizedBox(height: 10),
+                              if (account.canManageCompany)
+                                FilledButton.icon(
+                                  key: const ValueKey(
+                                    'company-access-checkout',
+                                  ),
+                                  onPressed: _openCheckout,
+                                  icon: const Icon(Icons.payments_outlined),
+                                  label: const AppText(
+                                    'Pay annual subscription',
+                                  ),
+                                )
+                              else
+                                const AppText(
+                                  'Only company owners and admins can pay for the subscription.',
+                                  style: TextStyle(fontSize: 12),
+                                ),
                               const SizedBox(height: 8),
                               const AppText(
-                                'Your account opens only after payment confirmation. No payment provider is connected in this preview.',
+                                'Your account opens after the provider confirms payment. Checkout is completed on the secure provider page.',
                                 style: TextStyle(color: orange),
                               ),
                             ] else if (incomplete || rejected)

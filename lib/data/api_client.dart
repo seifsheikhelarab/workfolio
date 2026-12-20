@@ -698,6 +698,89 @@ class ApiClient {
     body: {'fileKey': fileKey, 'note': note},
   );
 
+  // Payments and payouts.
+
+  Future<Map<String, dynamic>> paymentConfig() =>
+      _request('GET', '/api/v1/payments/config');
+
+  Future<Map<String, dynamic>> startWorkspaceCheckout(
+    String workspaceId, {
+    String? successUrl,
+    String? cancelUrl,
+  }) => _request(
+    'POST',
+    '/api/v1/payments/checkout',
+    body: {
+      'workspaceId': workspaceId,
+      if (successUrl != null) 'successUrl': successUrl,
+      if (cancelUrl != null) 'cancelUrl': cancelUrl,
+    },
+  );
+
+  Future<Map<String, dynamic>> paymentSummary() =>
+      _request('GET', '/api/v1/payments/summary');
+
+  Future<Map<String, dynamic>> paymentTransactions({
+    String? cursor,
+    int? limit,
+  }) => _request(
+    'GET',
+    '/api/v1/payments/transactions${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
+  );
+
+  Future<List<Map<String, dynamic>>> payoutMethods() async => _list(
+    await _request('GET', '/api/v1/payments/payout-methods'),
+    'items',
+  );
+
+  Future<Map<String, dynamic>> createPayoutMethod(Map<String, dynamic> body) =>
+      _request('POST', '/api/v1/payments/payout-methods', body: body);
+
+  Future<Map<String, dynamic>> deletePayoutMethod(String id) =>
+      _request('DELETE', '/api/v1/payments/payout-methods/$id');
+
+  Future<List<Map<String, dynamic>>> payouts() async =>
+      _list(await _request('GET', '/api/v1/payments/payouts'), 'items');
+
+  Future<Map<String, dynamic>> requestPayout({
+    required String methodId,
+    required int amountMinor,
+    String note = '',
+  }) => _request(
+    'POST',
+    '/api/v1/payments/payouts',
+    body: {'methodId': methodId, 'amountMinor': amountMinor, 'note': note},
+  );
+
+  Future<Map<String, dynamic>> workspacePayments(String workspaceId) =>
+      _request('GET', '/api/v1/workspaces/$workspaceId/payments');
+
+  // Company subscriptions.
+
+  Future<Map<String, dynamic>> organizationSubscription(
+    String organizationId,
+  ) => _request('GET', '/api/v1/organizations/$organizationId/subscription');
+
+  Future<Map<String, dynamic>> startSubscriptionCheckout(
+    String organizationId,
+  ) => _request(
+    'POST',
+    '/api/v1/organizations/$organizationId/subscription/checkout',
+  );
+
+  Future<Map<String, dynamic>> sponsorJob(
+    String jobId, {
+    String? successUrl,
+    String? cancelUrl,
+  }) => _request(
+    'POST',
+    '/api/v1/jobs/$jobId/sponsor',
+    body: {
+      if (successUrl != null) 'successUrl': successUrl,
+      if (cancelUrl != null) 'cancelUrl': cancelUrl,
+    },
+  );
+
   Future<Map<String, dynamic>> notifications() =>
       _request('GET', '/api/v1/notifications');
 

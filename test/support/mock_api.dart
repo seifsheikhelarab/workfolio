@@ -38,6 +38,38 @@ void installMockApi({
   List<Map<String, dynamic>> offers = const [],
   List<Map<String, dynamic>> workspaces = const [],
   List<Map<String, dynamic>> disputes = const [],
+  Map<String, dynamic> paymentConfig = const {
+    'provider': 'stripe',
+    'currency': 'EGP',
+    'commissionBps': 600,
+    'checkoutEnabled': true,
+    'payoutMethodTypes': ['bank', 'wallet'],
+  },
+  Map<String, dynamic> paymentSummary = const {
+    'currency': 'EGP',
+    'commissionBps': 600,
+    'earnings': {
+      'creditedMinor': 0,
+      'reservedMinor': 0,
+      'paidOutMinor': 0,
+      'availableMinor': 0,
+    },
+    'spending': {'fundedMinor': 0, 'refundedMinor': 0, 'heldMinor': 0},
+    'platformFeeMinor': 0,
+  },
+  List<Map<String, dynamic>> paymentTransactions = const [],
+  List<Map<String, dynamic>> payoutMethods = const [],
+  List<Map<String, dynamic>> payouts = const [],
+  Map<String, dynamic> subscription = const {
+    'status': 'none',
+    'active': false,
+    'plan': null,
+    'startsAt': null,
+    'expiresAt': null,
+    'amountMinor': null,
+  },
+  Map<String, List<Map<String, dynamic>>> workspaceTransactions = const {},
+  String checkoutUrl = 'https://checkout.example.test/session',
   String translatedText = 'Translated post',
   List<http.Request>? requests,
   Future<http.Response>? Function(http.Request request)? handler,
@@ -91,6 +123,12 @@ void installMockApi({
   ];
   final disputeItems = [
     for (final dispute in disputes) Map<String, dynamic>.from(dispute),
+  ];
+  final payoutMethodItems = [
+    for (final method in payoutMethods) Map<String, dynamic>.from(method),
+  ];
+  final payoutItems = [
+    for (final payout in payouts) Map<String, dynamic>.from(payout),
   ];
   var sequence = 0;
 
@@ -206,6 +244,22 @@ void installMockApi({
         'jobId': jobWithdraw.group(1),
         'status': 'withdrawn',
       });
+    }
+    final sponsorJob = RegExp(r'^/api/v1/jobs/([^/]+)/sponsor$').firstMatch(path);
+    if (sponsorJob != null && method == 'POST') {
+      final id = sponsorJob.group(1)!;
+      final job = find(myJobs, id) ?? find(jobs, id);
+      if (job == null) return notFound('Job not found');
+      job['sponsored'] = true;
+      job['sponsoredAt'] = '2026-12-20T00:00:00.000Z';
+      job['sponsoredUntil'] = '2027-01-19T00:00:00.000Z';
+      return json(
+        checkoutFixture(
+          amountMinor: 500000,
+          checkoutUrl: checkoutUrl,
+        ),
+        201,
+      );
     }
 
     // Project actions.
@@ -507,6 +561,103 @@ void installMockApi({
       return json(dispute);
     }
 
+    // Payments, payouts and subscriptions.
+    if (method == 'GET' && path == '/api/v1/payments/config') {
+      return json(paymentConfig);
+    }
+    if (method == 'POST' && path == '/api/v1/payments/checkout') {
+      final workspace = find(
+        workspaceItems,
+        bodyOf(request)['workspaceId'] as String? ?? '',
+      );
+      return json(
+        checkoutFixture(
+          amountMinor: (workspace?['amountMinor'] as num?)?.toInt() ?? 1000000,
+          checkoutUrl: checkoutUrl,
+        ),
+        201,
+      );
+    }
+    if (method == 'GET' && path == '/api/v1/payments/summary') {
+      return json(paymentSummary);
+    }
+    if (method == 'GET' && path == '/api/v1/payments/transactions') {
+      return json({'items': paymentTransactions, 'nextCursor': null});
+    }
+    if (path == '/api/v1/payments/payout-methods') {
+      if (method == 'GET') return json({'items': payoutMethodItems});
+      if (method == 'POST') {
+        final body = bodyOf(request);
+        final account = body['accountNumber'] as String? ?? '';
+        final row = payoutMethodFixture(
+          id: 'method-created-${++sequence}',
+          type: body['type'] as String? ?? 'bank',
+          label: body['label'] as String? ?? '',
+          bankName: body['bankName'] as String? ?? '',
+          accountName: body['accountName'] as String? ?? '',
+          accountLast4: account.length < 4 ? account : account.substring(account.length - 4),
+          walletProvider: body['walletProvider'] as String? ?? '',
+          isDefault: body['isDefault'] as bool? ?? payoutMethodItems.isEmpty,
+        );
+        payoutMethodItems.insert(0, row);
+        return json(row, 201);
+      }
+    }
+    final payoutMethodDelete = RegExp(
+      r'^/api/v1/payments/payout-methods/([^/]+)$',
+    ).firstMatch(path);
+    if (payoutMethodDelete != null && method == 'DELETE') {
+      final id = payoutMethodDelete.group(1)!;
+      final index = payoutMethodItems.indexWhere((item) => item['id'] == id);
+      if (index < 0) return notFound('Payout method not found');
+      payoutMethodItems.removeAt(index);
+      return json({'id': id, 'deleted': true});
+    }
+    if (path == '/api/v1/payments/payouts') {
+      if (method == 'GET') return json({'items': payoutItems});
+      if (method == 'POST') {
+        final body = bodyOf(request);
+        final row = payoutFixture(
+          id: 'payout-created-${++sequence}',
+          methodId: body['methodId'] as String? ?? '',
+          amountMinor: (body['amountMinor'] as num?)?.toInt() ?? 0,
+          note: body['note'] as String? ?? '',
+        );
+        payoutItems.insert(0, row);
+        return json(row, 201);
+      }
+    }
+    final workspacePayments = RegExp(
+      r'^/api/v1/workspaces/([^/]+)/payments$',
+    ).firstMatch(path);
+    if (workspacePayments != null && method == 'GET') {
+      final id = workspacePayments.group(1)!;
+      final workspace = find(workspaceItems, id);
+      if (workspace == null) return notFound('Workspace not found');
+      return json({
+        'paymentStatus': workspace['paymentStatus'] ?? 'unfunded',
+        'items': workspaceTransactions[id] ?? const [],
+      });
+    }
+    final organizationSubscription = RegExp(
+      r'^/api/v1/organizations/([^/]+)/subscription$',
+    ).firstMatch(path);
+    if (organizationSubscription != null && method == 'GET') {
+      return json(subscription);
+    }
+    final organizationSubscriptionCheckout = RegExp(
+      r'^/api/v1/organizations/([^/]+)/subscription/checkout$',
+    ).firstMatch(path);
+    if (organizationSubscriptionCheckout != null && method == 'POST') {
+      return json(
+        checkoutFixture(
+          amountMinor: (subscription['amountMinor'] as num?)?.toInt() ?? 2500000,
+          checkoutUrl: checkoutUrl,
+        ),
+        201,
+      );
+    }
+
     final Object body = switch (path) {
       '/api/v1/jobs' => {'items': jobs, 'nextCursor': null},
       '/api/v1/projects' => {'items': projects, 'nextCursor': null},
@@ -545,6 +696,9 @@ Map<String, dynamic> jobFixture({
   bool saved = false,
   bool applied = false,
   String? applicationStatus,
+  bool sponsored = false,
+  String? sponsoredAt,
+  String? sponsoredUntil,
 }) => {
   'id': id.isEmpty ? 'job-$title' : id,
   'title': title,
@@ -562,6 +716,9 @@ Map<String, dynamic> jobFixture({
   'description': description,
   'deadline': '2027-01-01T00:00:00.000Z',
   'status': 'open',
+  'sponsored': sponsored,
+  'sponsoredAt': sponsoredAt,
+  'sponsoredUntil': sponsoredUntil,
   'viewer': {
     'saved': saved,
     'applied': applied,
@@ -903,4 +1060,97 @@ Map<String, dynamic> disputeFixture({
     'deadline': '2027-01-01T00:00:00.000Z',
   },
   'evidence': evidence,
+};
+
+Map<String, dynamic> checkoutFixture({
+  String intentId = 'intent-1',
+  int amountMinor = 2500000,
+  String currency = 'EGP',
+  String status = 'requires_action',
+  String checkoutUrl = 'https://checkout.example.test/session',
+}) => {
+  'intentId': intentId,
+  'provider': 'stripe',
+  'amountMinor': amountMinor,
+  'currency': currency,
+  'status': status,
+  'checkoutUrl': checkoutUrl,
+};
+
+Map<String, dynamic> transactionFixture({
+  required String id,
+  String type = 'freelancer_credit',
+  String direction = 'in',
+  int amountMinor = 100000,
+  String currency = 'EGP',
+  String note = 'Project payout',
+  String? workspaceId,
+  String? workspaceTitle,
+  String createdAt = '2026-12-20T00:00:00.000Z',
+}) => {
+  'id': id,
+  'type': type,
+  'direction': direction,
+  'amountMinor': amountMinor,
+  'currency': currency,
+  'note': note,
+  'workspaceId': workspaceId,
+  'workspaceTitle': workspaceTitle,
+  'createdAt': createdAt,
+};
+
+Map<String, dynamic> payoutMethodFixture({
+  String id = 'method-1',
+  String type = 'bank',
+  String label = 'Main bank',
+  String bankName = 'Nile Bank',
+  String accountName = 'Sara Mohamed',
+  String accountLast4 = '1234',
+  String walletProvider = '',
+  bool isDefault = true,
+  String createdAt = '2026-12-20T00:00:00.000Z',
+}) => {
+  'id': id,
+  'type': type,
+  'label': label,
+  'bankName': bankName,
+  'accountName': accountName,
+  'accountLast4': accountLast4,
+  'walletProvider': walletProvider,
+  'isDefault': isDefault,
+  'createdAt': createdAt,
+};
+
+Map<String, dynamic> payoutFixture({
+  String id = 'payout-1',
+  String methodId = 'method-1',
+  int amountMinor = 50000,
+  String status = 'pending',
+  String note = '',
+  String createdAt = '2026-12-20T00:00:00.000Z',
+  String? processedAt,
+}) => {
+  'id': id,
+  'methodId': methodId,
+  'amountMinor': amountMinor,
+  'status': status,
+  'note': note,
+  'createdAt': createdAt,
+  'processedAt': processedAt,
+};
+
+Map<String, dynamic> subscriptionFixture({
+  String status = 'none',
+  bool active = false,
+  String? plan,
+  String? startsAt,
+  String? expiresAt,
+  int? amountMinor,
+}) => {
+  'status': status,
+  'active': active,
+  'plan': plan,
+  'startsAt': startsAt,
+  'expiresAt': expiresAt,
+  'amountMinor': amountMinor,
 };

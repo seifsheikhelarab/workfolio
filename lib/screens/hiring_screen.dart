@@ -123,7 +123,8 @@ class _HiringPageState extends State<HiringPage> {
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: OutlinedButton.icon(
-                onPressed: () => openPaymentCheckout(context, sponsoredQuote()),
+                key: const ValueKey('hiring-sponsor-job'),
+                onPressed: () => showSponsorJobPicker(context),
                 icon: const Icon(Icons.campaign_outlined),
                 label: const AppText('Sponsored job advertisements'),
               ),

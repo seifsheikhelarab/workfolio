@@ -11,6 +11,7 @@ import '../data/profile_content_store.dart';
 import '../widgets/common.dart';
 import '../widgets/post_comments.dart';
 import '../data/payment_data.dart';
+import '../data/business_suite.dart';
 import 'payments_screen.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -1127,56 +1128,70 @@ Shared from Workfolio.
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const AppText(
-                        'EGP 25,000 / year',
-                        style: TextStyle(
+                      AppText(
+                        '${egp(account.companySubscription.amountMinor ?? businessSuiteAnnualMinor)} / year',
+                        style: const TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
-                      AppText(
-                        'Approximately USD ${(annualSubscriptionMinor / 100 / configuredEgpPerUsd).toStringAsFixed(0)} / year',
                       ),
                       const SizedBox(height: 8),
                       AppText(
                         account.companySubscriptionActive
                             ? 'Active · Business Suite Pro'
                             : account.isVerified
-                            ? 'Awaiting payment integration'
+                            ? 'Awaiting payment · ${account.companySubscription.status}'
                             : 'Locked · legal approval required',
                       ),
                       const AppText(
                         'Exclusive hiring dashboard, unlimited posts and offers, candidate recommendations and full project team matching.',
                       ),
                       const SizedBox(height: 10),
-                      const AppText('Subscription start: —'),
+                      AppText(
+                        'Subscription start: ${account.companySubscription.startsAt == null ? '—' : MaterialLocalizations.of(context).formatMediumDate(account.companySubscription.startsAt!)}',
+                      ),
                       AppText(
                         account.companySubscriptionExpiresAt == null
                             ? 'Expiration / renewal: —'
                             : 'Expiration / renewal: ${MaterialLocalizations.of(context).formatMediumDate(account.companySubscriptionExpiresAt!)}',
                       ),
-                      const AppText(
-                        'Payment history and receipts: no records connected',
-                      ),
                       const SizedBox(height: 10),
-                      FilledButton.icon(
-                        onPressed: account.companySubscriptionActive
-                            ? null
-                            : () =>
-                                  openPaymentCheckout(context, companyQuote()),
-                        icon: Icon(
-                          account.isVerified
-                              ? Icons.payments_outlined
-                              : Icons.lock_outline,
+                      if (account.canManageCompany)
+                        FilledButton.icon(
+                          key: const ValueKey('profile-subscription-checkout'),
+                          onPressed: account.companySubscriptionActive
+                              ? null
+                              : () => openPaymentCheckout(
+                                  context,
+                                  companyQuote(
+                                    organizationId:
+                                        account.activeOrganizationId ??
+                                        account.company?.id,
+                                    amountMinor:
+                                        account
+                                                .companySubscription
+                                                .amountMinor ??
+                                            businessSuiteAnnualMinor,
+                                  ),
+                                ),
+                          icon: Icon(
+                            account.isVerified
+                                ? Icons.payments_outlined
+                                : Icons.lock_outline,
+                          ),
+                          label: AppText(
+                            account.companySubscriptionActive
+                                ? 'Subscription active'
+                                : account.isVerified
+                                ? 'Pay annual subscription'
+                                : 'View subscription plan',
+                          ),
+                        )
+                      else
+                        const AppText(
+                          'Only company owners and admins can manage the subscription.',
+                          style: TextStyle(fontSize: 12),
                         ),
-                        label: AppText(
-                          account.companySubscriptionActive
-                              ? 'Subscription active'
-                              : account.isVerified
-                              ? 'Pay annual subscription'
-                              : 'View subscription plan',
-                        ),
-                      ),
                     ],
                   ],
                 ),

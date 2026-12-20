@@ -368,6 +368,34 @@ class AccountStore extends ChangeNotifier {
       _companySubscription.expiresAt;
   AccountSubscription get companySubscription => _companySubscription;
 
+  /// The signed-in member's role in the active company organization.
+  String get companyRole {
+    final activeId = activeOrganizationId;
+    for (final organization in organizations) {
+      if (organization.id == activeId) return organization.role;
+    }
+    return company?.role ?? '';
+  }
+
+  /// Empty role means a legacy single-owner company account.
+  bool get canManageCompany =>
+      companyRole.isEmpty ||
+      companyRole == 'owner' ||
+      companyRole == 'admin';
+
+  /// Reads the authoritative subscription state for the active company.
+  Future<AccountSubscription?> refreshCompanySubscription() async {
+    final organizationId = activeOrganizationId ?? company?.id;
+    if (organizationId == null) return null;
+    final json = await ApiClient.instance.organizationSubscription(
+      organizationId,
+    );
+    _companySubscription = AccountSubscription.fromJson(json);
+    await _persistSubscription();
+    notifyListeners();
+    return _companySubscription;
+  }
+
   bool get _hasVerificationDocuments =>
       verificationFiles.length >= 2 ||
       (verification?.documents.length ?? 0) >= 2;

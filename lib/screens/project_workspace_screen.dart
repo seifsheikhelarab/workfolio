@@ -31,6 +31,8 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
   List<Map<String, dynamic>> _offers = const [];
   List<Map<String, dynamic>> _applications = const [];
   List<Map<String, dynamic>> _disputes = const [];
+  final Map<String, Map<String, dynamic>> _workspacePayments = {};
+  final Map<String, String> _workspacePaymentErrors = {};
 
   @override
   void initState() {
@@ -47,15 +49,34 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
         ApiClient.instance.myProjectApplications(),
         ApiClient.instance.disputes(),
       ]);
+      final workspaces = results[0] as List<Map<String, dynamic>>;
+      final payments = <String, Map<String, dynamic>>{};
+      final paymentErrors = <String, String>{};
+      for (final workspace in workspaces) {
+        final id = workspace['id'] as String;
+        try {
+          payments[id] = await ApiClient.instance.workspacePayments(id);
+        } on ApiException catch (error) {
+          paymentErrors[id] = error.message;
+        } catch (_) {
+          paymentErrors[id] = 'Could not load receipts.';
+        }
+      }
       if (!mounted) return;
       setState(() {
-        _workspaces = results[0] as List<Map<String, dynamic>>;
+        _workspaces = workspaces;
         _offers =
             ((results[1] as Map<String, dynamic>)['items'] as List<dynamic>? ??
                     const [])
                 .cast<Map<String, dynamic>>();
         _applications = results[2] as List<Map<String, dynamic>>;
         _disputes = results[3] as List<Map<String, dynamic>>;
+        _workspacePayments
+          ..clear()
+          ..addAll(payments);
+        _workspacePaymentErrors
+          ..clear()
+          ..addAll(paymentErrors);
         _loading = false;
         _error = null;
       });
@@ -115,6 +136,25 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       context,
       MaterialPageRoute(
         builder: (_) => DisputeDetailPage(disputeId: dispute['id'] as String),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  bool _canFund(Map<String, dynamic> workspace) =>
+      workspace['viewerRole'] == 'client' &&
+      workspace['paymentStatus'] == 'unfunded' &&
+      workspace['workStatus'] != 'completed' &&
+      workspace['workStatus'] != 'cancelled';
+
+  Future<void> _fundEscrow(Map<String, dynamic> workspace) async {
+    await openPaymentCheckout(
+      context,
+      projectQuote(
+        workspaceId: workspace['id'] as String,
+        title: workspace['title'] as String? ?? 'Project escrow',
+        recipient: workspace['freelancerName'] as String? ?? 'Freelancer',
+        amountMinor: (workspace['amountMinor'] as num?)?.toInt(),
       ),
     );
     if (mounted) await _load();
@@ -231,24 +271,18 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                   ),
               ];
       case 'Payments':
-        return [
-          const CardBox(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(Icons.payments_outlined, color: sky, size: 32),
-                SizedBox(height: 10),
-                AppText(
-                  'Payments arrive in Phase 4',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 8),
-                AppText(
-                  'Escrow funding, receipts, releases and refunds are not implemented in this client yet. Workspace amounts and statuses stay visible in Active projects.',
-                ),
-              ],
+        if (_workspaces.isEmpty) {
+          return [
+            const _EmptyCard(
+              icon: Icons.payments_outlined,
+              title: 'No project payments yet',
+              detail:
+                  'Escrow funding and receipts appear once you have an active project.',
             ),
-          ),
+          ];
+        }
+        return [
+          for (final workspace in _workspaces) _paymentsCard(workspace),
         ];
       case 'Disputes':
         return _disputes.isEmpty
@@ -334,10 +368,23 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
               'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
             ),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => _openWorkspace(workspace),
-            icon: const Icon(Icons.open_in_new),
-            label: const AppText('Open workspace'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _openWorkspace(workspace),
+                icon: const Icon(Icons.open_in_new),
+                label: const AppText('Open workspace'),
+              ),
+              if (_canFund(workspace))
+                FilledButton.icon(
+                  key: ValueKey('fund-escrow-${workspace['id']}'),
+                  onPressed: () => _fundEscrow(workspace),
+                  icon: const Icon(Icons.lock_outline),
+                  label: const AppText('Fund escrow'),
+                ),
+            ],
           ),
         ],
       ),
@@ -432,22 +479,108 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                   child: const AppText('Decline'),
                 ),
               ],
-              OutlinedButton.icon(
-                onPressed: () => openPaymentCheckout(
-                  context,
-                  PaymentQuote(
-                    purpose: PaymentPurpose.project,
-                    title: offer['title'] as String? ?? 'Official offer',
-                    recipient: offer['recipientName'] as String? ?? '',
-                    amountMinor: amount,
-                  ),
-                ),
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: const AppText('Payment preview'),
-              ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _paymentsCard(Map<String, dynamic> workspace) {
+    final id = workspace['id'] as String;
+    final data = _workspacePayments[id];
+    final items = (data?['items'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+    final status =
+        data?['paymentStatus'] as String? ??
+        workspace['paymentStatus'] as String? ??
+        'unfunded';
+    final error = _workspacePaymentErrors[id];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: CardBox(
+        key: ValueKey('workspace-payments-$id'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: AppText(
+                    workspace['title'] as String? ?? 'Project',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                Chip(label: AppText(_statusLabel(status))),
+              ],
+            ),
+            AppText(
+              '${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · '
+              '${workspace['clientName'] ?? 'Client'} · ${workspace['freelancerName'] ?? 'Freelancer'}',
+            ),
+            if (_canFund(workspace)) ...[
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: ValueKey('payments-fund-$id'),
+                onPressed: () => _fundEscrow(workspace),
+                icon: const Icon(Icons.lock_outline),
+                label: const AppText('Fund escrow'),
+              ),
+            ],
+            const SizedBox(height: 10),
+            if (error != null)
+              AppText(error, style: const TextStyle(color: orange))
+            else if (items.isEmpty)
+              const AppText('No receipts yet.')
+            else
+              for (final item in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        item['direction'] == 'in'
+                            ? Icons.south_west
+                            : Icons.north_east,
+                        size: 17,
+                        color: item['direction'] == 'in' ? sky : orange,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              (item['type'] as String? ?? '').replaceAll(
+                                '_',
+                                ' ',
+                              ),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if ((item['note'] as String? ?? '').isNotEmpty)
+                              AppText(
+                                item['note'] as String,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                          ],
+                        ),
+                      ),
+                      AppText(
+                        '${item['direction'] == 'in' ? '+' : '-'}'
+                        '${egp((item['amountMinor'] as num?)?.toInt() ?? 0)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import '../data/api_client.dart';
 import '../data/payment_data.dart';
 import '../widgets/common.dart';
 import 'opportunity_form.dart';
+import 'payments_screen.dart';
 
 /// Hirer/company management surface for the opportunities they published.
 class OpportunityManagePage extends StatelessWidget {
@@ -179,6 +180,11 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
     );
   }
 
+  Future<void> _sponsor(Map<String, dynamic> item) async {
+    final result = await startJobSponsorship(context, item);
+    if (result != null && mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -260,10 +266,47 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    if (!_projectsOnly && sponsoredLabel(item) != null) ...[
+                      Row(
+                        children: [
+                          Icon(
+                            item['sponsored'] == true
+                                ? Icons.campaign
+                                : Icons.campaign_outlined,
+                            size: 18,
+                            color: item['sponsored'] == true ? sky : orange,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: AppText(
+                              sponsoredLabel(item)!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: item['sponsored'] == true
+                                    ? sky
+                                    : orange,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
+                        if (!_projectsOnly && item['status'] == 'open')
+                          OutlinedButton.icon(
+                            key: ValueKey('sponsor-${item['id']}'),
+                            onPressed: () => _sponsor(item),
+                            icon: const Icon(Icons.campaign_outlined, size: 18),
+                            label: AppText(
+                              item['sponsored'] == true
+                                  ? 'Extend sponsorship'
+                                  : 'Sponsor',
+                            ),
+                          ),
                         OutlinedButton.icon(
                           onPressed: () => _edit(item),
                           icon: const Icon(Icons.edit_outlined, size: 18),
