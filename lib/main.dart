@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -31,21 +32,32 @@ import 'screens/company_business_dashboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  ErrorReporter.install();
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = sentryDsn;
+      options.tracesSampleRate = 0;
+    },
+    appRunner: () async {
+      ErrorReporter.instance = SentryErrorReporter(
+        enabled: sentryDsn.isNotEmpty,
+      );
+      ErrorReporter.install();
 
-  ApiClient.instance.tokenStore = TokenStore.platform();
-  final prefs = await SharedPreferences.getInstance();
-  await PostCommentStore.instance.initialize();
-  await AccountStore.instance.initialize();
-  await ProfileContentStore.instance.initialize();
-  await ApiClient.instance.restoreSession();
+      ApiClient.instance.tokenStore = TokenStore.platform();
+      final prefs = await SharedPreferences.getInstance();
+      await PostCommentStore.instance.initialize();
+      await AccountStore.instance.initialize();
+      await ProfileContentStore.instance.initialize();
+      await ApiClient.instance.restoreSession();
 
-  runApp(
-    WorkfolioApp(
-      initialTextScale: prefs.getDouble('app_text_scale') ?? 1.0,
-      initialLanguage: prefs.getString('app_language') ?? 'English',
-      initialDarkMode: prefs.getBool('app_dark_mode') ?? false,
-    ),
+      runApp(
+        WorkfolioApp(
+          initialTextScale: prefs.getDouble('app_text_scale') ?? 1.0,
+          initialLanguage: prefs.getString('app_language') ?? 'English',
+          initialDarkMode: prefs.getBool('app_dark_mode') ?? false,
+        ),
+      );
+    },
   );
 }
 

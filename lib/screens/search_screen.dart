@@ -110,49 +110,22 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
-    return PageFrame(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const AppText(
-            'Search & discovery',
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _search,
-            onChanged: _onQueryChanged,
-            onSubmitted: (_) => _runSearch(),
-            decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
-              labelText: 'Professionals, skills, companies, opportunities',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final name in _categories)
-                ChoiceChip(
-                  label: AppText(name),
-                  selected: category == name,
-                  onSelected: (_) {
-                    setState(() => category = name);
-                    _runSearch();
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (_loading)
-            const Padding(
+    return SliverPageFrame(
+      // Keeps offscreen result sections built so deep links and finders that
+      // target a later section still resolve without scrolling.
+      scrollCacheExtent: 1200,
+      slivers: [
+        SliverToBoxAdapter(child: _header()),
+        if (_loading)
+          const SliverToBoxAdapter(
+            child: Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_error != null)
-            CardBox(
+            ),
+          )
+        else if (_error != null)
+          SliverToBoxAdapter(
+            child: CardBox(
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Column(
@@ -167,18 +140,80 @@ class _SearchPageState extends State<SearchPage> {
                   ],
                 ),
               ),
-            )
-          else ...[
-            if (_shows('Professionals')) _professionalsSection(),
-            if (_shows('Companies')) _companiesSection(),
-            if (_shows('Jobs')) _jobsSection(),
-            if (_shows('Projects')) _projectsSection(),
-            if (_shows('Posts')) _postsSection(),
-          ],
+            ),
+          )
+        else ...[
+          if (_shows('Professionals')) _professionalsSection(),
+          if (_shows('Companies')) _companiesSection(),
+          if (_shows('Jobs')) _jobsSection(),
+          if (_shows('Projects')) _projectsSection(),
+          if (_shows('Posts')) _postsSection(),
         ],
-      ),
+      ],
     );
   }
+
+  Widget _header() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const AppText(
+        'Search & discovery',
+        style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 16),
+      TextField(
+        controller: _search,
+        onChanged: _onQueryChanged,
+        onSubmitted: (_) => _runSearch(),
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.search),
+          labelText: 'Professionals, skills, companies, opportunities',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final name in _categories)
+            ChoiceChip(
+              label: AppText(name),
+              selected: category == name,
+              onSelected: (_) {
+                setState(() => category = name);
+                _runSearch();
+              },
+            ),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ],
+  );
+
+  Widget _section(
+    String title,
+    String emptyMessage,
+    List<Map<String, dynamic>> items,
+    Widget Function(Map<String, dynamic>) tile,
+  ) => SliverMainAxisGroup(
+    slivers: [
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionTitle(title),
+            if (items.isEmpty) _empty(emptyMessage),
+          ],
+        ),
+      ),
+      SliverList.builder(
+        itemCount: items.length,
+        itemBuilder: (context, index) => tile(items[index]),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: 16)),
+    ],
+  );
 
   Widget _sectionTitle(String title) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
@@ -193,20 +228,12 @@ class _SearchPageState extends State<SearchPage> {
     child: AppText(message),
   );
 
-  Widget _professionalsSection() {
-    final items = _items('professionals');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('Professionals'),
-          if (items.isEmpty) _empty('No professionals found.'),
-          for (final item in items) _professionalTile(item),
-        ],
-      ),
-    );
-  }
+  Widget _professionalsSection() => _section(
+    'Professionals',
+    'No professionals found.',
+    _items('professionals'),
+    _professionalTile,
+  );
 
   Widget _professionalTile(Map<String, dynamic> item) {
     final person = item['user'] as Map<String, dynamic>? ?? const {};
@@ -235,40 +262,31 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget _companiesSection() {
-    final items = _items('companies');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('Companies'),
-          if (items.isEmpty) _empty('No companies found.'),
-          for (final item in items)
-            CardBox(
-              child: ListTile(
-                leading: Avatar(
-                  initials: _initials(item['name'] as String? ?? ''),
-                  color: const Color(0xffffe3d8),
-                  image: (item['logoUrl'] as String? ?? '').isEmpty
-                      ? null
-                      : NetworkImage(item['logoUrl'] as String),
-                ),
-                title: AppText(item['name'] as String? ?? 'Company'),
-                subtitle: AppText(
-                  [
-                    item['industry'] as String? ?? '',
-                    item['location'] as String? ?? '',
-                  ].where((value) => value.isNotEmpty).join(' · '),
-                ),
-                onTap: () => _showCompanyDetails(item),
-                trailing: const Icon(Icons.chevron_right),
-              ),
-            ),
-        ],
+  Widget _companiesSection() => _section(
+    'Companies',
+    'No companies found.',
+    _items('companies'),
+    (item) => CardBox(
+      child: ListTile(
+        leading: Avatar(
+          initials: _initials(item['name'] as String? ?? ''),
+          color: const Color(0xffffe3d8),
+          image: (item['logoUrl'] as String? ?? '').isEmpty
+              ? null
+              : NetworkImage(item['logoUrl'] as String),
+        ),
+        title: AppText(item['name'] as String? ?? 'Company'),
+        subtitle: AppText(
+          [
+            item['industry'] as String? ?? '',
+            item['location'] as String? ?? '',
+          ].where((value) => value.isNotEmpty).join(' · '),
+        ),
+        onTap: () => _showCompanyDetails(item),
+        trailing: const Icon(Icons.chevron_right),
       ),
-    );
-  }
+    ),
+  );
 
   void _showCompanyDetails(Map<String, dynamic> item) {
     final name = item['name'] as String? ?? 'Company';
@@ -392,84 +410,54 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget _jobsSection() {
-    final items = _items('jobs');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('Job vacancies'),
-          if (items.isEmpty) _empty('No jobs found.'),
-          for (final item in items)
-            CardBox(
-              child: ListTile(
-                leading: Avatar(
-                  initials: _initials(item['companyName'] as String? ?? ''),
-                ),
-                title: AppText(item['title'] as String? ?? 'Job'),
-                subtitle: AppText(
-                  [
-                    item['companyName'] as String? ?? '',
-                    item['location'] as String? ?? '',
-                    item['salaryText'] as String? ?? '',
-                  ].where((value) => value.isNotEmpty).join(' · '),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showOpportunityDetails(item, project: false),
-              ),
-            ),
-        ],
+  Widget _jobsSection() => _section(
+    'Job vacancies',
+    'No jobs found.',
+    _items('jobs'),
+    (item) => CardBox(
+      child: ListTile(
+        leading: Avatar(
+          initials: _initials(item['companyName'] as String? ?? ''),
+        ),
+        title: AppText(item['title'] as String? ?? 'Job'),
+        subtitle: AppText(
+          [
+            item['companyName'] as String? ?? '',
+            item['location'] as String? ?? '',
+            item['salaryText'] as String? ?? '',
+          ].where((value) => value.isNotEmpty).join(' · '),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _showOpportunityDetails(item, project: false),
       ),
-    );
-  }
+    ),
+  );
 
-  Widget _projectsSection() {
-    final items = _items('projects');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('Freelance projects'),
-          if (items.isEmpty) _empty('No projects found.'),
-          for (final item in items)
-            CardBox(
-              child: ListTile(
-                leading: Avatar(
-                  initials: _initials(item['ownerName'] as String? ?? ''),
-                ),
-                title: AppText(item['title'] as String? ?? 'Project'),
-                subtitle: AppText(
-                  [
-                    item['ownerName'] as String? ?? '',
-                    item['budgetText'] as String? ?? '',
-                    item['location'] as String? ?? '',
-                  ].where((value) => value.isNotEmpty).join(' · '),
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showOpportunityDetails(item, project: true),
-              ),
-            ),
-        ],
+  Widget _projectsSection() => _section(
+    'Freelance projects',
+    'No projects found.',
+    _items('projects'),
+    (item) => CardBox(
+      child: ListTile(
+        leading: Avatar(
+          initials: _initials(item['ownerName'] as String? ?? ''),
+        ),
+        title: AppText(item['title'] as String? ?? 'Project'),
+        subtitle: AppText(
+          [
+            item['ownerName'] as String? ?? '',
+            item['budgetText'] as String? ?? '',
+            item['location'] as String? ?? '',
+          ].where((value) => value.isNotEmpty).join(' · '),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _showOpportunityDetails(item, project: true),
       ),
-    );
-  }
+    ),
+  );
 
-  Widget _postsSection() {
-    final items = _items('posts');
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionTitle('Posts'),
-          if (items.isEmpty) _empty('No posts found.'),
-          for (final item in items) _postTile(item),
-        ],
-      ),
-    );
-  }
+  Widget _postsSection() =>
+      _section('Posts', 'No posts found.', _items('posts'), _postTile);
 
   Widget _postTile(Map<String, dynamic> item) {
     final post = FeedPost.fromJson(item);

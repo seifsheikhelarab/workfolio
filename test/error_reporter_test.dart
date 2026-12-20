@@ -46,4 +46,20 @@ void main() {
     expect(lines.first, contains('context=unit'));
     expect(lines.first, contains('StateError'));
   });
+
+  test('the Sentry reporter is a console no-op without a DSN', () {
+    final lines = <String>[];
+    final original = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) {
+      if (message != null) lines.add(message);
+    };
+    addTearDown(() => debugPrint = original);
+
+    const SentryErrorReporter(
+      enabled: false,
+    ).report(StateError('boom'), StackTrace.current, context: 'unit');
+
+    expect(lines.first, contains('context=unit'));
+    expect(lines.first, contains('StateError'));
+  });
 }

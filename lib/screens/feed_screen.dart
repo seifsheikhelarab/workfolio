@@ -114,162 +114,186 @@ class _FeedPageState extends State<FeedPage> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: AccountStore.instance,
-      builder: (context, _) => PageFrame(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final narrow =
-                box.maxWidth < 900 &&
-                !(widget.foldableOpen && box.maxWidth >= 600);
+      builder: (context, _) => SliverPageFrame(
+        slivers: [
+          SliverToBoxAdapter(child: _header(context)),
+          SliverLayoutBuilder(
+            builder: (context, constraints) {
+              final narrow =
+                  constraints.crossAxisExtent < 900 &&
+                  !(widget.foldableOpen && constraints.crossAxisExtent >= 600);
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AppText(
-                  _todayLabel(),
-                  style: TextStyle(
-                    color: (Theme.of(context).brightness == Brightness.dark
-                        ? orange
-                        : Colors.black45),
-                    fontSize: 13,
+              final feedSlivers = <Widget>[
+                SliverToBoxAdapter(
+                  child: Composer(
+                    onCreatePost: createPost,
+                    onImageTap: showImageMessage,
+                    canPost: _canPost,
                   ),
                 ),
-                const SizedBox(height: 7),
-                AppText(
-                  _greeting(),
-                  style: TextStyle(
-                    fontSize: 29,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: displayFont,
-                    fontFamilyFallback: const ['Roboto', 'Arial'],
-                    color: (Theme.of(context).brightness == Brightness.dark
-                        ? canvas
-                        : navy),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                TextField(
-                  controller: _feedSearch,
-                  onChanged: _onSearchChanged,
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    labelText: 'Search the feed',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: AppText('Explore')),
-                    ButtonSegment(value: true, label: AppText('Following')),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                _feedList(),
+              ];
+
+              final sidebar = Column(
+                children: [
+                  WelcomeCard(onJobs: widget.onJobs),
+                  const SizedBox(height: 16),
+                  TalentCard(onHire: widget.onHire),
+                  const SizedBox(height: 16),
+                  TrendingCard(onSkillTap: widget.onSkillTap),
+                ],
+              );
+
+              if (narrow) {
+                return SliverMainAxisGroup(
+                  slivers: [
+                    ...feedSlivers,
+                    if (!followingOnly) SliverToBoxAdapter(child: sidebar),
                   ],
-                  selected: {followingOnly},
-                  onSelectionChanged: (values) {
-                    setState(() => followingOnly = values.first);
-                    _loadFeed();
-                  },
-                ),
-                const SizedBox(height: 16),
-                Flex(
-                  direction: narrow ? Axis.vertical : Axis.horizontal,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ExpandedIf(
-                      narrow: narrow,
-                      child: Column(
-                        children: [
-                          Composer(
-                            onCreatePost: createPost,
-                            onImageTap: showImageMessage,
-                            canPost: _canPost,
-                          ),
-                          const SizedBox(height: 16),
-                          AnimatedBuilder(
-                            animation: FeedStore.instance,
-                            builder: (context, _) {
-                              final store = FeedStore.instance;
-                              final posts = store.posts;
-                              if (store.loading && posts.isEmpty) {
-                                return const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 30),
-                                  child: Center(
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                );
-                              }
-                              if (store.error != null && store.posts.isEmpty) {
-                                return CardBox(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 20,
-                                    ),
-                                    child: Center(child: AppText(store.error!)),
-                                  ),
-                                );
-                              }
-                              return Column(
-                                children: [
-                                  if (followingOnly && posts.isEmpty)
-                                    const CardBox(
-                                      child: Padding(
-                                        padding: EdgeInsets.all(20),
-                                        child: AppText(
-                                          'No posts from followed accounts yet. Explore and follow people to see their updates here.',
-                                        ),
-                                      ),
-                                    ),
-                                  for (final post in posts)
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        bottom: 16,
-                                      ),
-                                      child: post.kind == 'project'
-                                          ? ServerProjectPost(
-                                              post: post,
-                                              onHire: widget.onHire,
-                                              onMessage: showMessage,
-                                            )
-                                          : ServerPostCard(
-                                              post: post,
-                                              onMessage: showMessage,
-                                            ),
-                                    ),
-                                  if (store.nextCursor != null)
-                                    TextButton(
-                                      onPressed: () =>
-                                          _loadFeed(refresh: false),
-                                      child: const AppText('Load more'),
-                                    ),
-                                ],
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!narrow) const SizedBox(width: 20),
-                    if (!followingOnly)
-                      SizedBox(
-                        width: narrow ? double.infinity : 295,
-                        child: Column(
-                          children: [
-                            WelcomeCard(onJobs: widget.onJobs),
-                            const SizedBox(height: 16),
-                            TalentCard(onHire: widget.onHire),
-                            const SizedBox(height: 16),
-                            TrendingCard(onSkillTap: widget.onSkillTap),
-                          ],
+                );
+              }
+
+              return SliverCrossAxisGroup(
+                slivers: [
+                  SliverCrossAxisExpanded(
+                    flex: 1,
+                    sliver: SliverMainAxisGroup(slivers: feedSlivers),
+                  ),
+                  if (!followingOnly)
+                    SliverConstrainedCrossAxis(
+                      maxExtent: 315,
+                      sliver: SliverPadding(
+                        padding: const EdgeInsets.only(left: 20),
+                        sliver: SliverToBoxAdapter(
+                          child: SizedBox(width: 295, child: sidebar),
                         ),
                       ),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
+
+  Widget _header(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AppText(
+        _todayLabel(),
+        style: TextStyle(
+          color: (Theme.of(context).brightness == Brightness.dark
+              ? orange
+              : Colors.black45),
+          fontSize: 13,
+        ),
+      ),
+      const SizedBox(height: 7),
+      AppText(
+        _greeting(),
+        style: TextStyle(
+          fontSize: 29,
+          fontWeight: FontWeight.w800,
+          fontFamily: displayFont,
+          fontFamilyFallback: const ['Roboto', 'Arial'],
+          color: (Theme.of(context).brightness == Brightness.dark
+              ? canvas
+              : navy),
+        ),
+      ),
+      const SizedBox(height: 22),
+      TextField(
+        controller: _feedSearch,
+        onChanged: _onSearchChanged,
+        decoration: const InputDecoration(
+          prefixIcon: Icon(Icons.search),
+          labelText: 'Search the feed',
+          border: OutlineInputBorder(),
+          isDense: true,
+        ),
+      ),
+      const SizedBox(height: 16),
+      SegmentedButton<bool>(
+        segments: const [
+          ButtonSegment(value: false, label: AppText('Explore')),
+          ButtonSegment(value: true, label: AppText('Following')),
+        ],
+        selected: {followingOnly},
+        onSelectionChanged: (values) {
+          setState(() => followingOnly = values.first);
+          _loadFeed();
+        },
+      ),
+      const SizedBox(height: 16),
+    ],
+  );
+
+  Widget _feedList() => AnimatedBuilder(
+    animation: FeedStore.instance,
+    builder: (context, _) {
+      final store = FeedStore.instance;
+      final posts = store.posts;
+      if (store.loading && posts.isEmpty) {
+        return const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 30),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        );
+      }
+      if (store.error != null && posts.isEmpty) {
+        return SliverToBoxAdapter(
+          child: CardBox(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: AppText(store.error!)),
+            ),
+          ),
+        );
+      }
+      return SliverMainAxisGroup(
+        slivers: [
+          if (followingOnly && posts.isEmpty)
+            const SliverToBoxAdapter(
+              child: CardBox(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: AppText(
+                    'No posts from followed accounts yet. Explore and follow people to see their updates here.',
+                  ),
+                ),
+              ),
+            ),
+          SliverList.builder(
+            itemCount: posts.length,
+            itemBuilder: (context, index) {
+              final post = posts[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: post.kind == 'project'
+                    ? ServerProjectPost(
+                        post: post,
+                        onHire: widget.onHire,
+                        onMessage: showMessage,
+                      )
+                    : ServerPostCard(post: post, onMessage: showMessage),
+              );
+            },
+          ),
+          if (store.nextCursor != null)
+            SliverToBoxAdapter(
+              child: TextButton(
+                onPressed: () => _loadFeed(refresh: false),
+                child: const AppText('Load more'),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _CreatePostDialog extends StatefulWidget {

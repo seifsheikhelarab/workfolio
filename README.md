@@ -22,6 +22,8 @@ Useful build-time values:
 - `--dart-define=WORKFOLIO_API_URL=https://...` overrides the API base URL
   (default: the deployed Workers URL in `lib/data/api_client.dart`).
 - `--dart-define=GOOGLE_CLIENT_ID=...` enables Google sign-in.
+- `--dart-define=SENTRY_DSN=https://...` enables Sentry crash reporting. With
+  no DSN the reporter is a no-op (debug builds still print to the console).
 
 ## What is wired
 
@@ -55,6 +57,16 @@ Large screens are split by responsibility:
   `lib/screens/payments/` holds the checkout and sponsor dialogs, the payment
   center, summary/subscription/sponsorship/payout/transaction cards and the
   payout dialogs.
+- `lib/screens/profile_screen.dart` is the profile page state and layout.
+  `lib/screens/profile/` holds the header card, activity card, portfolio
+  section, edit dialog, verification card and company subscription card.
+- `lib/screens/jobs_screen.dart` is the jobs page state, loading and sliver
+  layout. `lib/screens/jobs/` holds the job card, details sheet, filters sheet,
+  application prompt/sheet and saved opportunities sheet.
+
+Feed, jobs and search scroll through `SliverPageFrame`
+(`CustomScrollView` + `SliverList.builder`) so long result lists only build the
+rows near the viewport. Admin queues keep their existing layout.
 
 ## Localization
 
@@ -141,9 +153,11 @@ runtime; tighten them again when the engine allows it.
 
 `ErrorReporter` (`lib/data/error_reporter.dart`) is the crash-reporting seam.
 `main()` routes `FlutterError.onError` and `PlatformDispatcher.instance.onError`
-through it. The default `ConsoleErrorReporter` prints structured details in
-debug and only the context and error type in release. Swap
-`ErrorReporter.instance` for a Sentry/Crashlytics adapter when one is added.
+through it. When `--dart-define=SENTRY_DSN=...` is set, a `SentryErrorReporter`
+sends uncaught errors to Sentry (and mirrors them to the console in debug);
+without a DSN it is a no-op except for the console output. `ConsoleErrorReporter`
+prints structured details in debug and only the context and error type in
+release.
 
 ## Tests and CI
 
@@ -152,13 +166,15 @@ debug and only the context and error type in release. Swap
 - `dart format --set-exit-if-changed lib test`.
 
 `.github/workflows/ci.yml` runs formatting, analysis, tests and
-`flutter build web --release` on the stable Flutter channel. The Android build
-is not in CI yet because it needs the Android SDK and a signing key.
+`flutter build web --release` on the stable Flutter channel. It also has an
+Android job that sets up Java 17 and runs `flutter build apk --debug`; debug
+builds use the debug key, so no signing secrets are required.
 
 ## Known gaps
 
 - Web bearer tokens live in `localStorage` (see Token storage).
-- Crash reporting only reaches the console until a real reporter is plugged in.
+- Crash reporting needs a `SENTRY_DSN` at build time; without one it only
+  reaches the console.
 - Push/email notification delivery needs a service.
 - Server-side privacy visibility enforcement is partial.
 - Localization outside the Settings screens is incomplete.

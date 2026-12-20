@@ -1,4 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+
+/// Sentry DSN supplied at build time: `--dart-define=SENTRY_DSN=https://...`.
+const sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
 /// Receives uncaught application errors.
 ///
@@ -35,5 +39,30 @@ class ConsoleErrorReporter implements ErrorReporter {
       '[error] context=$context type=${error.runtimeType} message=$error',
     );
     if (stack != null) debugPrint(stack.toString());
+  }
+}
+
+/// Sends uncaught errors to Sentry, and mirrors them to the console in debug.
+///
+/// When [enabled] is false (no DSN configured) this is a no-op apart from the
+/// debug console output, so local builds keep working without a Sentry account.
+class SentryErrorReporter implements ErrorReporter {
+  const SentryErrorReporter({
+    required this.enabled,
+    this.console = const ConsoleErrorReporter(),
+  });
+
+  final bool enabled;
+  final ErrorReporter console;
+
+  @override
+  void report(Object error, StackTrace? stack, {String context = 'app'}) {
+    if (kDebugMode) console.report(error, stack, context: context);
+    if (!enabled) return;
+    Sentry.captureException(
+      error,
+      stackTrace: stack,
+      withScope: (scope) => scope.setTag('context', context),
+    );
   }
 }
