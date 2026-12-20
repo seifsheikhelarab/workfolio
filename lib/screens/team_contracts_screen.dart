@@ -159,7 +159,9 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
           ),
           if (deadline != null)
             AppText(
-              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+              context.l10n.deadlineLabel(
+                MaterialLocalizations.of(context).formatMediumDate(deadline),
+              ),
             ),
           if ((contract['scope'] as String? ?? '').isNotEmpty)
             AppText(contract['scope'] as String),

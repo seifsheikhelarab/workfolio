@@ -7,12 +7,12 @@ import 'common.dart';
 import 'post_comments.dart';
 import 'post_translation.dart';
 
-String _timeAgo(DateTime time) {
+String _timeAgo(BuildContext context, DateTime time) {
   final elapsed = DateTime.now().difference(time);
-  if (elapsed.inMinutes < 1) return 'now';
-  if (elapsed.inHours < 1) return '${elapsed.inMinutes}m ago';
-  if (elapsed.inDays < 1) return '${elapsed.inHours}h ago';
-  if (elapsed.inDays < 7) return '${elapsed.inDays}d ago';
+  if (elapsed.inMinutes < 1) return context.l10n.timeJustNow;
+  if (elapsed.inHours < 1) return context.l10n.minutesAgo(elapsed.inMinutes);
+  if (elapsed.inDays < 1) return context.l10n.hoursAgo(elapsed.inHours);
+  if (elapsed.inDays < 7) return context.l10n.daysAgo(elapsed.inDays);
   return '${time.day}/${time.month}/${time.year}';
 }
 
@@ -78,7 +78,7 @@ class ServerPostCard extends StatelessWidget {
                     AppText(
                       [
                         if (post.authorHeadline.isNotEmpty) post.authorHeadline,
-                        _timeAgo(post.createdAt),
+                        _timeAgo(context, post.createdAt),
                       ].join(' · '),
                       style: TextStyle(
                         color: dark ? orange : Colors.black45,
@@ -242,7 +242,7 @@ class ServerProjectPost extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${post.authorHeadline.isEmpty ? context.l10n.feedprojectOpportunity : post.authorHeadline} · ${_timeAgo(post.createdAt)}',
+                      '${post.authorHeadline.isEmpty ? context.l10n.feedprojectOpportunity : post.authorHeadline} · ${_timeAgo(context, post.createdAt)}',
                       style: TextStyle(
                         color: dark ? orange : Colors.black45,
                         fontSize: 12,

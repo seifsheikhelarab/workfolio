@@ -187,7 +187,12 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                                 ),
                               ),
                               AppText(
-                                '${egp(account.companySubscription.amountMinor ?? businessSuiteAnnualMinor)} / year',
+                                context.l10n.perYear(
+                                  egp(
+                                    account.companySubscription.amountMinor ??
+                                        businessSuiteAnnualMinor,
+                                  ),
+                                ),
                                 style: const TextStyle(
                                   fontSize: 26,
                                   fontWeight: FontWeight.w800,

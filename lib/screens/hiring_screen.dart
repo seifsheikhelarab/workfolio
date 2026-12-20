@@ -352,7 +352,7 @@ class _HiringPageState extends State<HiringPage> {
                 ),
               ),
               AppText(
-                '${filteredFreelancers.length} found',
+                context.l10n.foundCount(filteredFreelancers.length),
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? orange
@@ -366,7 +366,7 @@ class _HiringPageState extends State<HiringPage> {
           AppText(
             selectedSpecialty == 'All'
                 ? context.l10n.hireDiscoverCreatives
-                : 'Showing freelancers in $selectedSpecialty.',
+                : context.l10n.showingFreelancersIn(selectedSpecialty),
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? orange
@@ -661,7 +661,7 @@ class _EmptyFreelancers extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           AppText(
-            'There are no recommended freelancers in $specialty right now.',
+            context.l10n.noRecommendedFreelancersIn(specialty),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark

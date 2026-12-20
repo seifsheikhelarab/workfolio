@@ -369,7 +369,9 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             '${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · Payment ${_statusLabel(workspace['paymentStatus'])}',
           ),
           if (deadline != null)
-            AppText('Deadline: ${DateFormat.yMMMd().format(deadline)}'),
+            AppText(
+              context.l10n.deadlineLabel(DateFormat.yMMMd().format(deadline)),
+            ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -430,7 +432,9 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             '${egp(amount)} · Commission ${egp((offer['commissionMinor'] as num?)?.toInt() ?? 0)} · Net ${egp((offer['netMinor'] as num?)?.toInt() ?? 0)}',
           ),
           if (deadline != null)
-            AppText('Deadline: ${DateFormat.yMMMd().format(deadline)}'),
+            AppText(
+              context.l10n.deadlineLabel(DateFormat.yMMMd().format(deadline)),
+            ),
           if ((offer['description'] as String? ?? '').isNotEmpty)
             AppText(offer['description'] as String),
           const SizedBox(height: 8),
@@ -832,10 +836,14 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
                 if (amount != null && amount > 0) ...[
                   const SizedBox(height: 12),
                   AppText(
-                    'Workfolio commission (6%): ${egp(projectCommissionMinor(amount))}',
+                    context.l10n.commissionAmount(
+                      egp(projectCommissionMinor(amount)),
+                    ),
                   ),
                   AppText(
-                    'Net freelancer earnings (94%): ${egp(projectNetMinor(amount))}',
+                    context.l10n.netFreelancerEarnings(
+                      egp(projectNetMinor(amount)),
+                    ),
                   ),
                 ],
                 if (_error != null) ...[

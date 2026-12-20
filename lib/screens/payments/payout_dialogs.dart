@@ -174,7 +174,7 @@ class _PayoutRequestDialogState extends State<_PayoutRequestDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppText('Available: ${egp(widget.availableMinor)}'),
+          AppText(context.l10n.availableAmount(egp(widget.availableMinor))),
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
             initialValue: _methodId,

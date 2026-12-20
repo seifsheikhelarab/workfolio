@@ -40,7 +40,7 @@ class _SubscriptionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          AppText('${egp(amount)} / year'),
+          AppText(context.l10n.perYear(egp(amount))),
           AppText(
             active
                 ? 'Active until ${expiresAt == null ? 'the server term end' : DateFormat.yMMMd().format(expiresAt)}'

@@ -120,7 +120,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   String _timeAgo(DateTime time) {
     final elapsed = DateTime.now().difference(time);
-    if (elapsed.inMinutes < 1) return 'now';
+    if (elapsed.inMinutes < 1) return context.l10n.timeJustNow;
     if (elapsed.inHours < 1) return '${elapsed.inMinutes}m';
     if (elapsed.inDays < 1) return '${elapsed.inHours}h';
     if (elapsed.inDays < 7) return '${elapsed.inDays}d';

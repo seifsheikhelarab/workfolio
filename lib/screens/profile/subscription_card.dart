@@ -30,7 +30,12 @@ class CompanySubscriptionCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             AppText(
-              '${egp(account.companySubscription.amountMinor ?? businessSuiteAnnualMinor)} / year',
+              context.l10n.perYear(
+                egp(
+                  account.companySubscription.amountMinor ??
+                      businessSuiteAnnualMinor,
+                ),
+              ),
               style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),

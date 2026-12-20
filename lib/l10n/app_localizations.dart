@@ -5161,6 +5161,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Suspend'**
   String get adminSuspendLabel;
+
+  /// No description provided for @deadlineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline: {date}'**
+  String deadlineLabel(String date);
+
+  /// No description provided for @availableAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Available: {amount}'**
+  String availableAmount(String amount);
+
+  /// No description provided for @totalProjectFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Total project fee: {amount}'**
+  String totalProjectFee(String amount);
+
+  /// No description provided for @commissionAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Workfolio commission (6%): {amount}'**
+  String commissionAmount(String amount);
+
+  /// No description provided for @freelancerNetEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Freelancer net earnings (94%): {amount}'**
+  String freelancerNetEarnings(String amount);
+
+  /// No description provided for @netFreelancerEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Net freelancer earnings (94%): {amount}'**
+  String netFreelancerEarnings(String amount);
+
+  /// No description provided for @perYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} / year'**
+  String perYear(String amount);
+
+  /// No description provided for @foundCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing found} one{{count} found} other{{count} found}}'**
+  String foundCount(int count);
+
+  /// No description provided for @briefsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} brief} other{{count} briefs}}'**
+  String briefsCount(int count);
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} selected} other{{count} selected}}'**
+  String selectedCount(int count);
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d ago'**
+  String daysAgo(int count);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h ago'**
+  String hoursAgo(int count);
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m ago'**
+  String minutesAgo(int count);
+
+  /// No description provided for @showingFreelancersIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing freelancers in {specialty}.'**
+  String showingFreelancersIn(String specialty);
+
+  /// No description provided for @noRecommendedFreelancersIn.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no recommended freelancers in {specialty} right now.'**
+  String noRecommendedFreelancersIn(String specialty);
+
+  /// No description provided for @websiteNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Website {number}'**
+  String websiteNumber(int number);
+
+  /// No description provided for @timeJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get timeJustNow;
 }
 
 class _AppLocalizationsDelegate

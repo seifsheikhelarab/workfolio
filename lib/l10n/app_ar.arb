@@ -843,5 +843,22 @@
   "adminBanMessagePermanent": "يُسجَّل خروج المستخدم من التطبيق حتى يلغي المشرف حظره. يُحفظ السبب على الحساب.",
   "adminBanMessageDays": "يُسجَّل خروج المستخدم من التطبيق حتى تنتهي مدة التعليق. يُحفظ السبب على الحساب.",
   "adminBanLabel": "حظر",
-  "adminSuspendLabel": "تعليق"
+  "adminSuspendLabel": "تعليق",
+  "deadlineLabel": "الموعد النهائي: {date}",
+  "availableAmount": "المتاح: {amount}",
+  "totalProjectFee": "إجمالي قيمة المشروع: {amount}",
+  "commissionAmount": "عمولة ووركفوليو (6%): {amount}",
+  "freelancerNetEarnings": "صافي أرباح المستقل (94%): {amount}",
+  "netFreelancerEarnings": "صافي أرباح المستقل (94%): {amount}",
+  "perYear": "{amount} / سنة",
+  "foundCount": "{count, plural, zero{لا نتائج} one{نتيجة واحدة} two{نتيجتان} few{{count} نتائج} many{{count} نتيجة} other{{count} نتيجة}}",
+  "briefsCount": "{count, plural, zero{لا موجزات} one{موجز واحد} two{موجزان} few{{count} موجزات} many{{count} موجزًا} other{{count} موجز}}",
+  "selectedCount": "{count, plural, zero{لم يتم اختيار شيء} one{اختيار واحد} two{اختياران} few{{count} اختيارات} many{{count} اختيارًا} other{{count} اختيار}}",
+  "daysAgo": "{count, plural, one{منذ يوم} two{منذ يومين} few{منذ {count} أيام} many{منذ {count} يومًا} other{منذ {count} يوم}}",
+  "hoursAgo": "{count, plural, one{منذ ساعة} two{منذ ساعتين} few{منذ {count} ساعات} many{منذ {count} ساعة} other{منذ {count} ساعة}}",
+  "minutesAgo": "{count, plural, one{منذ دقيقة} two{منذ دقيقتين} few{منذ {count} دقائق} many{منذ {count} دقيقة} other{منذ {count} دقيقة}}",
+  "showingFreelancersIn": "عرض المستقلين في {specialty}.",
+  "noRecommendedFreelancersIn": "لا يوجد مستقلون موصى بهم في {specialty} الآن.",
+  "websiteNumber": "الموقع {number}",
+  "timeJustNow": "الآن"
 }

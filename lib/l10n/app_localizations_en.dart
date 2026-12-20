@@ -2760,4 +2760,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminSuspendLabel => 'Suspend';
+
+  @override
+  String deadlineLabel(String date) {
+    return 'Deadline: $date';
+  }
+
+  @override
+  String availableAmount(String amount) {
+    return 'Available: $amount';
+  }
+
+  @override
+  String totalProjectFee(String amount) {
+    return 'Total project fee: $amount';
+  }
+
+  @override
+  String commissionAmount(String amount) {
+    return 'Workfolio commission (6%): $amount';
+  }
+
+  @override
+  String freelancerNetEarnings(String amount) {
+    return 'Freelancer net earnings (94%): $amount';
+  }
+
+  @override
+  String netFreelancerEarnings(String amount) {
+    return 'Net freelancer earnings (94%): $amount';
+  }
+
+  @override
+  String perYear(String amount) {
+    return '$amount / year';
+  }
+
+  @override
+  String foundCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count found',
+      one: '$count found',
+      zero: 'Nothing found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String briefsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count briefs',
+      one: '$count brief',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selected',
+      one: '$count selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '${count}d ago';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '${count}h ago';
+  }
+
+  @override
+  String minutesAgo(int count) {
+    return '${count}m ago';
+  }
+
+  @override
+  String showingFreelancersIn(String specialty) {
+    return 'Showing freelancers in $specialty.';
+  }
+
+  @override
+  String noRecommendedFreelancersIn(String specialty) {
+    return 'There are no recommended freelancers in $specialty right now.';
+  }
+
+  @override
+  String websiteNumber(int number) {
+    return 'Website $number';
+  }
+
+  @override
+  String get timeJustNow => 'now';
 }

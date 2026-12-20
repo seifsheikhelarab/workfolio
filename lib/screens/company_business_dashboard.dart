@@ -689,7 +689,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
               for (final role in roles) Chip(label: AppText(role)),
               Chip(label: AppText(request['status'] as String? ?? 'open')),
               if (briefKeys.isNotEmpty)
-                Chip(label: AppText('${briefKeys.length} briefs')),
+                Chip(
+                  label: AppText(context.l10n.briefsCount(briefKeys.length)),
+                ),
             ],
           ),
         ],
@@ -770,7 +772,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
           ),
           if (deadline != null)
             AppText(
-              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+              context.l10n.deadlineLabel(
+                MaterialLocalizations.of(context).formatMediumDate(deadline),
+              ),
             ),
           const SizedBox(height: 6),
           for (final participant in participants)

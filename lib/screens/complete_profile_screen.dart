@@ -451,7 +451,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       children: [
         _choice(
           'Skills',
-          _skills.isEmpty ? null : '${_skills.length} selected',
+          _skills.isEmpty ? null : context.l10n.selectedCount(_skills.length),
           () async {
             final selected = await chooseProfileSkills(
               context,
@@ -534,18 +534,22 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _choice('Website ${i + 1}', _links[i].website, () async {
-                final link = _links[i];
-                final selected = await chooseProfileOption(
-                  context,
-                  title: context.l10n.onboardingSelectWebsite,
-                  options: professionalWebsites,
-                  selected: link.website,
-                );
-                if (mounted && _links.contains(link) && selected != null) {
-                  setState(() => link.website = selected);
-                }
-              }),
+              child: _choice(
+                context.l10n.websiteNumber(i + 1),
+                _links[i].website,
+                () async {
+                  final link = _links[i];
+                  final selected = await chooseProfileOption(
+                    context,
+                    title: context.l10n.onboardingSelectWebsite,
+                    options: professionalWebsites,
+                    selected: link.website,
+                  );
+                  if (mounted && _links.contains(link) && selected != null) {
+                    setState(() => link.website = selected);
+                  }
+                },
+              ),
             ),
             if (_links.length > 1)
               IconButton(

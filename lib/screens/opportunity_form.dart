@@ -528,12 +528,16 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                           ),
                         ],
                         if (isProject && amount != null) ...[
-                          AppText('Total project fee: ${egp(amount!)}'),
+                          AppText(context.l10n.totalProjectFee(egp(amount!))),
                           AppText(
-                            'Workfolio commission (6%): ${egp(projectCommissionMinor(amount!))}',
+                            context.l10n.commissionAmount(
+                              egp(projectCommissionMinor(amount!)),
+                            ),
                           ),
                           AppText(
-                            'Freelancer net earnings (94%): ${egp(projectNetMinor(amount!))}',
+                            context.l10n.freelancerNetEarnings(
+                              egp(projectNetMinor(amount!)),
+                            ),
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 14),

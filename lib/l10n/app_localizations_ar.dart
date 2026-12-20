@@ -2739,4 +2739,144 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminSuspendLabel => 'تعليق';
+
+  @override
+  String deadlineLabel(String date) {
+    return 'الموعد النهائي: $date';
+  }
+
+  @override
+  String availableAmount(String amount) {
+    return 'المتاح: $amount';
+  }
+
+  @override
+  String totalProjectFee(String amount) {
+    return 'إجمالي قيمة المشروع: $amount';
+  }
+
+  @override
+  String commissionAmount(String amount) {
+    return 'عمولة ووركفوليو (6%): $amount';
+  }
+
+  @override
+  String freelancerNetEarnings(String amount) {
+    return 'صافي أرباح المستقل (94%): $amount';
+  }
+
+  @override
+  String netFreelancerEarnings(String amount) {
+    return 'صافي أرباح المستقل (94%): $amount';
+  }
+
+  @override
+  String perYear(String amount) {
+    return '$amount / سنة';
+  }
+
+  @override
+  String foundCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count نتيجة',
+      many: '$count نتيجة',
+      few: '$count نتائج',
+      two: 'نتيجتان',
+      one: 'نتيجة واحدة',
+      zero: 'لا نتائج',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String briefsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count موجز',
+      many: '$count موجزًا',
+      few: '$count موجزات',
+      two: 'موجزان',
+      one: 'موجز واحد',
+      zero: 'لا موجزات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String selectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count اختيار',
+      many: '$count اختيارًا',
+      few: '$count اختيارات',
+      two: 'اختياران',
+      one: 'اختيار واحد',
+      zero: 'لم يتم اختيار شيء',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String daysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count يوم',
+      many: 'منذ $count يومًا',
+      few: 'منذ $count أيام',
+      two: 'منذ يومين',
+      one: 'منذ يوم',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count ساعة',
+      many: 'منذ $count ساعة',
+      few: 'منذ $count ساعات',
+      two: 'منذ ساعتين',
+      one: 'منذ ساعة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String minutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'منذ $count دقيقة',
+      many: 'منذ $count دقيقة',
+      few: 'منذ $count دقائق',
+      two: 'منذ دقيقتين',
+      one: 'منذ دقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String showingFreelancersIn(String specialty) {
+    return 'عرض المستقلين في $specialty.';
+  }
+
+  @override
+  String noRecommendedFreelancersIn(String specialty) {
+    return 'لا يوجد مستقلون موصى بهم في $specialty الآن.';
+  }
+
+  @override
+  String websiteNumber(int number) {
+    return 'الموقع $number';
+  }
+
+  @override
+  String get timeJustNow => 'الآن';
 }

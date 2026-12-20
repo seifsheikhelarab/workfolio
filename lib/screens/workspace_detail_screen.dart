@@ -421,7 +421,9 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
           ),
           AppText('Payment: ${_statusLabel(workspace['paymentStatus'])}'),
           if (deadline != null)
-            AppText('Deadline: ${DateFormat.yMMMd().format(deadline)}'),
+            AppText(
+              context.l10n.deadlineLabel(DateFormat.yMMMd().format(deadline)),
+            ),
           const SizedBox(height: 8),
           Chip(
             avatar: const Icon(Icons.person_outline, size: 18),
