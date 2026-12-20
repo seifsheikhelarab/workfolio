@@ -40,14 +40,21 @@ void main() {
     }
     if (organizationRole != null) {
       AccountStore.instance.organizations = [
-        AccountOrganization(id: 'org-1', name: 'Example Co', role: organizationRole),
+        AccountOrganization(
+          id: 'org-1',
+          name: 'Example Co',
+          role: organizationRole,
+        ),
       ];
       AccountStore.instance.company = AccountStore.instance.organizations.first;
       AccountStore.instance.activeOrganizationId = 'org-1';
     }
   }
 
-  Future<void> pumpCenter(WidgetTester tester, {CheckoutLauncher? launcher}) async {
+  Future<void> pumpCenter(
+    WidgetTester tester, {
+    CheckoutLauncher? launcher,
+  }) async {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -55,9 +62,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SingleChildScrollView(
-            child: PaymentCenter(launcher: launcher),
-          ),
+          body: SingleChildScrollView(child: PaymentCenter(launcher: launcher)),
         ),
       ),
     );
@@ -79,135 +84,144 @@ void main() {
     },
   );
 
-  test('payment API covers config, summary, ledger, methods and payouts', () async {
-    final requests = <http.Request>[];
-    installMockApi(
-      requests: requests,
-      paymentConfig: const {
-        'provider': 'stripe',
-        'currency': 'EGP',
-        'commissionBps': 600,
-        'checkoutEnabled': true,
-        'payoutMethodTypes': ['bank', 'wallet'],
-      },
-      paymentSummary: const {
-        'currency': 'EGP',
-        'commissionBps': 600,
-        'earnings': {
-          'creditedMinor': 300000,
-          'reservedMinor': 50000,
-          'paidOutMinor': 10000,
-          'availableMinor': 240000,
+  test(
+    'payment API covers config, summary, ledger, methods and payouts',
+    () async {
+      final requests = <http.Request>[];
+      installMockApi(
+        requests: requests,
+        paymentConfig: const {
+          'provider': 'stripe',
+          'currency': 'EGP',
+          'commissionBps': 600,
+          'checkoutEnabled': true,
+          'payoutMethodTypes': ['bank', 'wallet'],
         },
-        'spending': {
-          'fundedMinor': 1000000,
-          'refundedMinor': 0,
-          'heldMinor': 940000,
+        paymentSummary: const {
+          'currency': 'EGP',
+          'commissionBps': 600,
+          'earnings': {
+            'creditedMinor': 300000,
+            'reservedMinor': 50000,
+            'paidOutMinor': 10000,
+            'availableMinor': 240000,
+          },
+          'spending': {
+            'fundedMinor': 1000000,
+            'refundedMinor': 0,
+            'heldMinor': 940000,
+          },
+          'platformFeeMinor': 60000,
         },
-        'platformFeeMinor': 60000,
-      },
-      paymentTransactions: [
-        transactionFixture(
-          id: 'tx-1',
-          type: 'freelancer_credit',
-          workspaceId: 'ws-1',
-          workspaceTitle: 'Website redesign',
-        ),
-      ],
-      payoutMethods: [payoutMethodFixture(id: 'method-1')],
-      payouts: [payoutFixture(id: 'payout-1')],
-      workspaces: [workspaceFixture(id: 'ws-1', paymentStatus: 'held')],
-      workspaceTransactions: {
-        'ws-1': [
+        paymentTransactions: [
           transactionFixture(
-            id: 'tx-escrow',
-            type: 'escrow_in',
-            direction: 'out',
-            amountMinor: 1000000,
-            note: 'Escrow funded',
+            id: 'tx-1',
+            type: 'freelancer_credit',
+            workspaceId: 'ws-1',
+            workspaceTitle: 'Website redesign',
           ),
         ],
-      },
-      subscription: subscriptionFixture(
-        status: 'active',
-        active: true,
-        plan: 'business_suite_pro',
-        expiresAt: '2027-12-20T00:00:00.000Z',
-        amountMinor: 2500000,
-      ),
-      myJobs: [jobFixture(id: 'job-1', title: 'Brand designer')],
-    );
+        payoutMethods: [payoutMethodFixture(id: 'method-1')],
+        payouts: [payoutFixture(id: 'payout-1')],
+        workspaces: [workspaceFixture(id: 'ws-1', paymentStatus: 'held')],
+        workspaceTransactions: {
+          'ws-1': [
+            transactionFixture(
+              id: 'tx-escrow',
+              type: 'escrow_in',
+              direction: 'out',
+              amountMinor: 1000000,
+              note: 'Escrow funded',
+            ),
+          ],
+        },
+        subscription: subscriptionFixture(
+          status: 'active',
+          active: true,
+          plan: 'business_suite_pro',
+          expiresAt: '2027-12-20T00:00:00.000Z',
+          amountMinor: 2500000,
+        ),
+        myJobs: [jobFixture(id: 'job-1', title: 'Brand designer')],
+      );
 
-    final api = ApiClient.instance;
-    expect((await api.paymentConfig())['commissionBps'], 600);
-    final summary = await api.paymentSummary();
-    expect(
-      (summary['earnings'] as Map<String, dynamic>)['availableMinor'],
-      240000,
-    );
-    final ledger = await api.paymentTransactions(limit: 20);
-    expect((ledger['items'] as List).single['workspaceTitle'], 'Website redesign');
+      final api = ApiClient.instance;
+      expect((await api.paymentConfig())['commissionBps'], 600);
+      final summary = await api.paymentSummary();
+      expect(
+        (summary['earnings'] as Map<String, dynamic>)['availableMinor'],
+        240000,
+      );
+      final ledger = await api.paymentTransactions(limit: 20);
+      expect(
+        (ledger['items'] as List).single['workspaceTitle'],
+        'Website redesign',
+      );
 
-    final methods = await api.payoutMethods();
-    expect(methods.single['accountLast4'], '1234');
-    final created = await api.createPayoutMethod({
-      'type': 'bank',
-      'accountNumber': '12345678',
-      'accountName': 'Sara Mohamed',
-      'bankName': 'Nile Bank',
-      'label': 'Salary account',
-    });
-    expect(created['accountLast4'], '5678');
-    await api.deletePayoutMethod('method-1');
+      final methods = await api.payoutMethods();
+      expect(methods.single['accountLast4'], '1234');
+      final created = await api.createPayoutMethod({
+        'type': 'bank',
+        'accountNumber': '12345678',
+        'accountName': 'Sara Mohamed',
+        'bankName': 'Nile Bank',
+        'label': 'Salary account',
+      });
+      expect(created['accountLast4'], '5678');
+      await api.deletePayoutMethod('method-1');
 
-    final payout = await api.requestPayout(
-      methodId: created['id'] as String,
-      amountMinor: 50000,
-      note: 'Monthly',
-    );
-    expect(payout['amountMinor'], 50000);
-    expect((await api.payouts()).first['id'], payout['id']);
+      final payout = await api.requestPayout(
+        methodId: created['id'] as String,
+        amountMinor: 50000,
+        note: 'Monthly',
+      );
+      expect(payout['amountMinor'], 50000);
+      expect((await api.payouts()).first['id'], payout['id']);
 
-    final workspacePayments = await api.workspacePayments('ws-1');
-    expect(workspacePayments['paymentStatus'], 'held');
-    expect((workspacePayments['items'] as List).single['note'], 'Escrow funded');
+      final workspacePayments = await api.workspacePayments('ws-1');
+      expect(workspacePayments['paymentStatus'], 'held');
+      expect(
+        (workspacePayments['items'] as List).single['note'],
+        'Escrow funded',
+      );
 
-    final subscription = await api.organizationSubscription('org-1');
-    expect(subscription['active'], true);
-    final subscriptionCheckout = await api.startSubscriptionCheckout('org-1');
-    expect(subscriptionCheckout['checkoutUrl'], isNotEmpty);
+      final subscription = await api.organizationSubscription('org-1');
+      expect(subscription['active'], true);
+      final subscriptionCheckout = await api.startSubscriptionCheckout('org-1');
+      expect(subscriptionCheckout['checkoutUrl'], isNotEmpty);
 
-    final sponsorCheckout = await api.sponsorJob('job-1');
-    expect(sponsorCheckout['amountMinor'], 500000);
+      final sponsorCheckout = await api.sponsorJob('job-1');
+      expect(sponsorCheckout['amountMinor'], 500000);
 
-    expect(
-      requests.map((request) => '${request.method} ${request.url.path}'),
-      containsAll([
-        'GET /api/v1/payments/config',
-        'GET /api/v1/payments/summary',
-        'GET /api/v1/payments/transactions',
-        'GET /api/v1/payments/payout-methods',
-        'POST /api/v1/payments/payout-methods',
-        'DELETE /api/v1/payments/payout-methods/method-1',
-        'GET /api/v1/payments/payouts',
-        'POST /api/v1/payments/payouts',
-        'GET /api/v1/workspaces/ws-1/payments',
-        'GET /api/v1/organizations/org-1/subscription',
-        'POST /api/v1/organizations/org-1/subscription/checkout',
-        'POST /api/v1/jobs/job-1/sponsor',
-      ]),
-    );
-    final payoutRequest = requests.firstWhere(
-      (request) =>
-          request.method == 'POST' &&
-          request.url.path == '/api/v1/payments/payouts',
-    );
-    expect(jsonDecode(payoutRequest.body), {
-      'methodId': created['id'],
-      'amountMinor': 50000,
-      'note': 'Monthly',
-    });
-  });
+      expect(
+        requests.map((request) => '${request.method} ${request.url.path}'),
+        containsAll([
+          'GET /api/v1/payments/config',
+          'GET /api/v1/payments/summary',
+          'GET /api/v1/payments/transactions',
+          'GET /api/v1/payments/payout-methods',
+          'POST /api/v1/payments/payout-methods',
+          'DELETE /api/v1/payments/payout-methods/method-1',
+          'GET /api/v1/payments/payouts',
+          'POST /api/v1/payments/payouts',
+          'GET /api/v1/workspaces/ws-1/payments',
+          'GET /api/v1/organizations/org-1/subscription',
+          'POST /api/v1/organizations/org-1/subscription/checkout',
+          'POST /api/v1/jobs/job-1/sponsor',
+        ]),
+      );
+      final payoutRequest = requests.firstWhere(
+        (request) =>
+            request.method == 'POST' &&
+            request.url.path == '/api/v1/payments/payouts',
+      );
+      expect(jsonDecode(payoutRequest.body), {
+        'methodId': created['id'],
+        'amountMinor': 50000,
+        'note': 'Monthly',
+      });
+    },
+  );
 
   testWidgets('checkout dialog starts the server checkout and opens its URL', (
     tester,
@@ -256,44 +270,46 @@ void main() {
     );
   });
 
-  testWidgets('checkout keeps the link visible when the platform cannot open it', (
-    tester,
-  ) async {
-    await setAccount(type: 'Hirer', verified: true);
-    installMockApi(
-      workspaces: [workspaceFixture(id: 'ws-1')],
-      checkoutUrl: 'https://checkout.example.test/escrow',
-    );
-    tester.view.physicalSize = const Size(1200, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: PaymentCheckoutDialog(
-          quote: projectQuote(
-            workspaceId: 'ws-1',
-            title: 'Website redesign',
-            recipient: 'Sara Mohamed',
+  testWidgets(
+    'checkout keeps the link visible when the platform cannot open it',
+    (tester) async {
+      await setAccount(type: 'Hirer', verified: true);
+      installMockApi(
+        workspaces: [workspaceFixture(id: 'ws-1')],
+        checkoutUrl: 'https://checkout.example.test/escrow',
+      );
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PaymentCheckoutDialog(
+            quote: projectQuote(
+              workspaceId: 'ws-1',
+              title: 'Website redesign',
+              recipient: 'Sara Mohamed',
+            ),
+            launcher: (_) => false,
           ),
-          launcher: (_) => false,
         ),
-      ),
-    );
-    await tester.tap(find.byKey(const ValueKey('confirm-checkout')));
-    await tester.pumpAndSettle();
+      );
+      await tester.tap(find.byKey(const ValueKey('confirm-checkout')));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('https://checkout.example.test/escrow'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const ValueKey('open-checkout-again')), findsOneWidget);
-  });
+      expect(find.text('https://checkout.example.test/escrow'), findsOneWidget);
+      expect(find.byKey(const ValueKey('open-checkout-again')), findsOneWidget);
+    },
+  );
 
   testWidgets('company checkout posts to the organization subscription', (
     tester,
   ) async {
-    await setAccount(type: 'Company', verified: true, organizationRole: 'owner');
+    await setAccount(
+      type: 'Company',
+      verified: true,
+      organizationRole: 'owner',
+    );
     final requests = <http.Request>[];
     String? opened;
     installMockApi(requests: requests);
@@ -410,11 +426,7 @@ void main() {
           'paidOutMinor': 0,
           'availableMinor': 250000,
         },
-        'spending': {
-          'fundedMinor': 0,
-          'refundedMinor': 0,
-          'heldMinor': 0,
-        },
+        'spending': {'fundedMinor': 0, 'refundedMinor': 0, 'heldMinor': 0},
         'platformFeeMinor': 0,
       },
       payoutMethods: [payoutMethodFixture(id: 'method-1')],
@@ -467,7 +479,11 @@ void main() {
   testWidgets('company payment center is server-driven and hides payouts', (
     tester,
   ) async {
-    await setAccount(type: 'Company', verified: true, organizationRole: 'owner');
+    await setAccount(
+      type: 'Company',
+      verified: true,
+      organizationRole: 'owner',
+    );
     final requests = <http.Request>[];
     installMockApi(
       requests: requests,
@@ -501,7 +517,11 @@ void main() {
   testWidgets('company member sees the subscription state, not the checkout', (
     tester,
   ) async {
-    await setAccount(type: 'Company', verified: true, organizationRole: 'member');
+    await setAccount(
+      type: 'Company',
+      verified: true,
+      organizationRole: 'member',
+    );
     installMockApi(subscription: subscriptionFixture(status: 'none'));
     await pumpCenter(tester);
 
@@ -513,41 +533,48 @@ void main() {
     );
   });
 
-  testWidgets('company owner starts the subscription checkout from the center', (
-    tester,
-  ) async {
-    await setAccount(type: 'Company', verified: true, organizationRole: 'owner');
-    final requests = <http.Request>[];
-    String? opened;
-    installMockApi(
-      requests: requests,
-      subscription: subscriptionFixture(status: 'none'),
-    );
-    await pumpCenter(
-      tester,
-      launcher: (url) {
-        opened = url;
-        return true;
-      },
-    );
+  testWidgets(
+    'company owner starts the subscription checkout from the center',
+    (tester) async {
+      await setAccount(
+        type: 'Company',
+        verified: true,
+        organizationRole: 'owner',
+      );
+      final requests = <http.Request>[];
+      String? opened;
+      installMockApi(
+        requests: requests,
+        subscription: subscriptionFixture(status: 'none'),
+      );
+      await pumpCenter(
+        tester,
+        launcher: (url) {
+          opened = url;
+          return true;
+        },
+      );
 
-    await tester.ensureVisible(find.byKey(const ValueKey('subscription-checkout')));
-    await tester.tap(find.byKey(const ValueKey('subscription-checkout')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('confirm-checkout')));
-    await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('subscription-checkout')),
+      );
+      await tester.tap(find.byKey(const ValueKey('subscription-checkout')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('confirm-checkout')));
+      await tester.pumpAndSettle();
 
-    expect(opened, isNotNull);
-    expect(
-      requests.any(
-        (request) =>
-            request.method == 'POST' &&
-            request.url.path ==
-                '/api/v1/organizations/org-1/subscription/checkout',
-      ),
-      isTrue,
-    );
-  });
+      expect(opened, isNotNull);
+      expect(
+        requests.any(
+          (request) =>
+              request.method == 'POST' &&
+              request.url.path ==
+                  '/api/v1/organizations/org-1/subscription/checkout',
+        ),
+        isTrue,
+      );
+    },
+  );
 
   testWidgets('hirer payment center offers sponsorship and no payouts', (
     tester,
@@ -578,9 +605,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: HiringPage(onChoose: (_) {}),
-        ),
+        home: Scaffold(body: HiringPage(onChoose: (_) {})),
       ),
     );
     await tester.pumpAndSettle();
@@ -650,5 +675,35 @@ void main() {
     expect(find.text('Final release'), findsOneWidget);
     expect(find.text('Payments arrive in Phase 4'), findsNothing);
     expect(find.text('No receipts yet.'), findsNothing);
+  });
+
+  testWidgets('transaction history loads the next page with its cursor', (
+    tester,
+  ) async {
+    await setAccount(type: 'Freelancer', verified: true);
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      transactionPageSize: 1,
+      paymentTransactions: [
+        transactionFixture(id: 'tx-1', type: 'escrow_in'),
+        transactionFixture(id: 'tx-2', type: 'payout'),
+      ],
+    );
+    await pumpCenter(tester);
+
+    expect(find.text('escrow_in'), findsOneWidget);
+    expect(find.text('payout'), findsNothing);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('load-more-transactions')),
+    );
+    await tester.tap(find.byKey(const ValueKey('load-more-transactions')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('payout'), findsOneWidget);
+    final page = requests.lastWhere(
+      (request) => request.url.path == '/api/v1/payments/transactions',
+    );
+    expect(page.url.queryParameters['cursor'], '1');
   });
 }

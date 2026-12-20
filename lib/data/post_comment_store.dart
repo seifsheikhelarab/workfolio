@@ -123,35 +123,9 @@ class PostCommentStore extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _comments
-      ..clear()
-      ..addAll({
-        'sara-post': [
-          const PostComment(
-            id: 'sara-comment-1',
-            author: 'Mariam Hassan',
-            text: 'Love the warm color palette!',
-            reactions: {'Love': 2},
-          ),
-          const PostComment(
-            id: 'sara-comment-2',
-            author: 'Omar Samir',
-            text: 'Such a beautiful direction.',
-            reactions: {'Appreciate': 1},
-          ),
-        ],
-        'ahmed-post': [
-          const PostComment(
-            id: 'ahmed-comment-1',
-            author: 'Layla Nabil',
-            text: 'This sounds like an exciting opportunity!',
-            reactions: {'Like': 1},
-          ),
-        ],
-      });
-    _loaded.addAll(_comments.keys);
+    _comments.clear();
+    _loaded.clear();
     notifyListeners();
-    await _persist();
   }
 
   Future<void> loadComments(String postId) async {
@@ -179,9 +153,17 @@ class PostCommentStore extends ChangeNotifier {
   }) async {
     final value = text.trim();
     if (value.isEmpty) return false;
+    if (parentCommentId != null &&
+        !commentsFor(postId).any((comment) => comment.id == parentCommentId)) {
+      return false;
+    }
     try {
-      if (ApiClient.instance.isAuthenticated && parentCommentId == null) {
-        final data = await ApiClient.instance.addComment(postId, value);
+      if (ApiClient.instance.isAuthenticated) {
+        final data = await ApiClient.instance.addComment(
+          postId,
+          value,
+          parentCommentId: parentCommentId,
+        );
         (_comments[postId] ??= []).add(_fromServer(data));
         notifyListeners();
         await _persist();
@@ -248,8 +230,9 @@ class PostCommentStore extends ChangeNotifier {
         commentId,
         reaction.toLowerCase(),
       );
-      final reactions = (data['reactions'] as Map<String, dynamic>? ?? {})
-          .map((key, value) => MapEntry(_label(key), value as int));
+      final reactions = (data['reactions'] as Map<String, dynamic>? ?? {}).map(
+        (key, value) => MapEntry(_label(key), value as int),
+      );
       final mine = data['myReaction'] as String?;
       comments[index] = comments[index].copyWith(
         myReaction: mine == null ? null : _label(mine),
@@ -312,10 +295,8 @@ class PostCommentStore extends ChangeNotifier {
       _storageKey,
       jsonEncode(
         _comments.map(
-          (key, value) => MapEntry(
-            key,
-            value.map((comment) => comment.toJson()).toList(),
-          ),
+          (key, value) =>
+              MapEntry(key, value.map((comment) => comment.toJson()).toList()),
         ),
       ),
     );

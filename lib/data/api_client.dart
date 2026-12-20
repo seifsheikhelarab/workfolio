@@ -339,8 +339,18 @@ class ApiClient {
   Future<Map<String, dynamic>> postComments(String postId) =>
       _request('GET', '/api/v1/posts/$postId/comments');
 
-  Future<Map<String, dynamic>> addComment(String postId, String body) =>
-      _request('POST', '/api/v1/posts/$postId/comments', body: {'body': body});
+  Future<Map<String, dynamic>> addComment(
+    String postId,
+    String body, {
+    String? parentCommentId,
+  }) => _request(
+    'POST',
+    '/api/v1/posts/$postId/comments',
+    body: {
+      'body': body,
+      if (parentCommentId != null) 'parentCommentId': parentCommentId,
+    },
+  );
 
   Future<Map<String, dynamic>> reactToComment(String commentId, String type) =>
       _request(
@@ -351,12 +361,14 @@ class ApiClient {
 
   // Messaging.
 
-  Future<Map<String, dynamic>> conversations({String? cursor, int? limit}) =>
-      _request(
-        'GET',
-        '/api/v1/messages/conversations'
+  Future<Map<String, dynamic>> conversations({
+    String? cursor,
+    int? limit,
+  }) => _request(
+    'GET',
+    '/api/v1/messages/conversations'
         '${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
-      );
+  );
 
   Future<Map<String, dynamic>> createConversation(String userId) => _request(
     'POST',
@@ -371,7 +383,7 @@ class ApiClient {
   }) => _request(
     'GET',
     '/api/v1/messages/conversations/$id/messages'
-    '${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
+        '${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
   );
 
   Future<Map<String, dynamic>> sendMessage(
@@ -415,11 +427,10 @@ class ApiClient {
     body: {'category': category, 'subject': subject, 'question': question},
   );
 
-  Future<Map<String, dynamic>> adminConsultations({String? status}) =>
-      _request(
-        'GET',
-        '/api/v1/admin/consultations${_query({if (status != null) 'status': status})}',
-      );
+  Future<Map<String, dynamic>> adminConsultations({String? status}) => _request(
+    'GET',
+    '/api/v1/admin/consultations${_query({if (status != null) 'status': status})}',
+  );
 
   Future<Map<String, dynamic>> answerConsultation(String id, String response) =>
       _request(
@@ -434,13 +445,14 @@ class ApiClient {
   static List<Map<String, dynamic>> _rowsOf(Map<String, dynamic> data) =>
       (data['data'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
 
-  Future<List<Map<String, dynamic>>> adminVerifications({String? status}) async =>
-      _rowsOf(
-        await _request(
-          'GET',
-          '/api/v1/admin/verification${_query({if (status != null) 'status': status})}',
-        ),
-      );
+  Future<List<Map<String, dynamic>>> adminVerifications({
+    String? status,
+  }) async => _rowsOf(
+    await _request(
+      'GET',
+      '/api/v1/admin/verification${_query({if (status != null) 'status': status})}',
+    ),
+  );
 
   Future<Map<String, dynamic>> adminReviewVerification(
     String id, {
@@ -452,13 +464,14 @@ class ApiClient {
     body: {'status': status, if (note.isNotEmpty) 'note': note},
   );
 
-  Future<List<Map<String, dynamic>>> adminReports({String? status}) async =>
-      _rowsOf(
-        await _request(
-          'GET',
-          '/api/v1/admin/reports${_query({if (status != null) 'status': status})}',
-        ),
-      );
+  Future<List<Map<String, dynamic>>> adminReports({
+    String? status,
+  }) async => _rowsOf(
+    await _request(
+      'GET',
+      '/api/v1/admin/reports${_query({if (status != null) 'status': status})}',
+    ),
+  );
 
   Future<Map<String, dynamic>> adminResolveReport(
     String id, {
@@ -477,13 +490,14 @@ class ApiClient {
     },
   );
 
-  Future<List<Map<String, dynamic>>> adminFeedback({String? status}) async =>
-      _rowsOf(
-        await _request(
-          'GET',
-          '/api/v1/admin/feedback${_query({if (status != null) 'status': status})}',
-        ),
-      );
+  Future<List<Map<String, dynamic>>> adminFeedback({
+    String? status,
+  }) async => _rowsOf(
+    await _request(
+      'GET',
+      '/api/v1/admin/feedback${_query({if (status != null) 'status': status})}',
+    ),
+  );
 
   Future<Map<String, dynamic>> adminTriageFeedback(
     String id, {
@@ -510,13 +524,14 @@ class ApiClient {
     },
   );
 
-  Future<List<Map<String, dynamic>>> adminSafetyAlerts({String? status}) async =>
-      _rowsOf(
-        await _request(
-          'GET',
-          '/api/v1/admin/safety-alerts${_query({if (status != null) 'status': status})}',
-        ),
-      );
+  Future<List<Map<String, dynamic>>> adminSafetyAlerts({
+    String? status,
+  }) async => _rowsOf(
+    await _request(
+      'GET',
+      '/api/v1/admin/safety-alerts${_query({if (status != null) 'status': status})}',
+    ),
+  );
 
   Future<List<Map<String, dynamic>>> adminSafetyAlertMessages(
     String id,
@@ -534,13 +549,14 @@ class ApiClient {
     body: {'status': status},
   );
 
-  Future<List<Map<String, dynamic>>> adminDisputes({String? status}) async =>
-      _rowsOf(
-        await _request(
-          'GET',
-          '/api/v1/admin/disputes${_query({if (status != null) 'status': status})}',
-        ),
-      );
+  Future<List<Map<String, dynamic>>> adminDisputes({
+    String? status,
+  }) async => _rowsOf(
+    await _request(
+      'GET',
+      '/api/v1/admin/disputes${_query({if (status != null) 'status': status})}',
+    ),
+  );
 
   Future<Map<String, dynamic>> adminDispute(String id) =>
       _request('GET', '/api/v1/admin/disputes/$id');
@@ -562,13 +578,14 @@ class ApiClient {
     },
   );
 
-  Future<List<Map<String, dynamic>>> adminPayouts({String? status}) async =>
-      _rowsOf(
-        await _request(
-          'GET',
-          '/api/v1/admin/payouts${_query({if (status != null) 'status': status})}',
-        ),
-      );
+  Future<List<Map<String, dynamic>>> adminPayouts({
+    String? status,
+  }) async => _rowsOf(
+    await _request(
+      'GET',
+      '/api/v1/admin/payouts${_query({if (status != null) 'status': status})}',
+    ),
+  );
 
   Future<Map<String, dynamic>> adminProcessPayout(
     String id, {
@@ -1097,12 +1114,14 @@ class ApiClient {
     body: {'accept': accept},
   );
 
-  Future<Map<String, dynamic>> notifications({String? cursor, int? limit}) =>
-      _request(
-        'GET',
-        '/api/v1/notifications'
+  Future<Map<String, dynamic>> notifications({
+    String? cursor,
+    int? limit,
+  }) => _request(
+    'GET',
+    '/api/v1/notifications'
         '${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
-      );
+  );
 
   Future<Map<String, dynamic>> markNotificationRead(String id) =>
       _request('POST', '/api/v1/notifications/$id/read');
@@ -1133,15 +1152,11 @@ class ApiClient {
   }
 
   /// Opens the server-sent events stream with the session bearer token.
-  Stream<List<int>> openEvents() => openEventStream(
-    _uri('/api/v1/events'),
-    {
-      'accept': 'text/event-stream',
-      'cache-control': 'no-cache',
-      if (_token != null) 'authorization': 'Bearer $_token',
-    },
-    _client,
-  );
+  Stream<List<int>> openEvents() => openEventStream(_uri('/api/v1/events'), {
+    'accept': 'text/event-stream',
+    'cache-control': 'no-cache',
+    if (_token != null) 'authorization': 'Bearer $_token',
+  }, _client);
 
   Future<Map<String, dynamic>> toggleFollow(String userId) =>
       _request('POST', '/api/v1/profiles/$userId/follow');

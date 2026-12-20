@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
-import 'package:workfolio/data/activity_store.dart';
 import 'package:workfolio/screens/feed_screen.dart';
 import 'package:workfolio/screens/jobs_screen.dart';
 import 'package:workfolio/screens/login_screen.dart';
@@ -14,7 +13,6 @@ import 'support/mock_api.dart';
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    await ActivityStore.instance.initialize();
     installMockApi(
       jobs: [jobFixture(title: 'Product Designer')],
       projects: [
@@ -29,22 +27,6 @@ void main() {
         postFixture(author: 'Ahmed Mostafa'),
       ],
     );
-  });
-
-  test('following state is persisted and observable', () async {
-    await ActivityStore.instance.setFollowing('Sara Mohamed', true);
-    expect(
-      ActivityStore.instance.followedProfiles.value,
-      contains('Sara Mohamed'),
-    );
-    expect(
-      (await SharedPreferences.getInstance()).getStringList(
-        'followed_profiles',
-      ),
-      contains('Sara Mohamed'),
-    );
-    await ActivityStore.instance.setFollowing('Sara Mohamed', false);
-    expect(ActivityStore.instance.isFollowing('Sara Mohamed'), isFalse);
   });
 
   test(

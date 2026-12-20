@@ -215,4 +215,65 @@ void main() {
     expect(find.text('Saved job'), findsOneWidget);
     expect(find.text('Saved project'), findsOneWidget);
   });
+
+  testWidgets('saved rows open details and can be unsaved', (tester) async {
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      savedJobs: [jobFixture(title: 'Saved job', id: 'job-saved')],
+    );
+    await setAccount('Freelancer');
+    await pumpJobs(tester);
+
+    await tapVisible(tester, find.byKey(const ValueKey('saved-opportunities')));
+    await tapVisible(tester, find.text('Saved job'));
+    expect(find.text('A design role'), findsOneWidget);
+    await tapVisible(tester, find.text('Remove from saved'));
+
+    expect(requests.last.url.path, '/api/v1/jobs/job-saved/save');
+    await tester.pumpAndSettle();
+    expect(find.text('Saved job'), findsNothing);
+  });
+
+  testWidgets('my applications lists jobs and projects and withdraws', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      myJobApplications: [
+        {
+          'id': 'app-1',
+          'jobId': 'job-1',
+          'jobTitle': 'Brand role',
+          'companyName': 'Nile Labs',
+          'status': 'pending',
+          'createdAt': '2026-12-20T00:00:00.000Z',
+        },
+      ],
+      myProjectApplications: [
+        {
+          'id': 'p-app-1',
+          'projectId': 'project-1',
+          'projectTitle': 'Brand sprint',
+          'status': 'pending',
+          'proposal': 'I can help',
+          'createdAt': '2026-12-20T00:00:00.000Z',
+        },
+      ],
+    );
+    await setAccount('Freelancer');
+    await pumpJobs(tester);
+
+    await tapVisible(tester, find.byKey(const ValueKey('my-applications')));
+    expect(find.text('Brand role'), findsOneWidget);
+    expect(find.text('Brand sprint'), findsOneWidget);
+
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Withdraw').first);
+    expect(requests.last.url.path, '/api/v1/jobs/job-1/apply/withdraw');
+    expect(find.textContaining('withdrawn'), findsOneWidget);
+
+    await tapVisible(tester, find.widgetWithText(TextButton, 'Withdraw').first);
+    expect(requests.last.url.path, '/api/v1/projects/project-1/apply/withdraw');
+  });
 }

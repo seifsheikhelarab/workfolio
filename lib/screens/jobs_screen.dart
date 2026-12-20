@@ -387,7 +387,10 @@ class _JobsPageState extends State<JobsPage> {
                         'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(item['deadline'] as String))}',
                       ),
                     if (!_projectsOnly && sponsoredLabel(item) != null)
-                      _detailRow(Icons.campaign_outlined, sponsoredLabel(item)!),
+                      _detailRow(
+                        Icons.campaign_outlined,
+                        sponsoredLabel(item)!,
+                      ),
                     if (_projectsOnly)
                       _detailRow(
                         Icons.people_outline,
@@ -596,6 +599,17 @@ class _JobsPageState extends State<JobsPage> {
     builder: (_) => const _SavedOpportunitiesSheet(),
   );
 
+  Future<void> _showApplications() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => const _ApplicationsSheet(),
+  );
+
   Future<void> _showFilters() async {
     String tempMode = _selectedMode;
     final result = await showModalBottomSheet<String>(
@@ -717,6 +731,12 @@ class _JobsPageState extends State<JobsPage> {
                   ),
                 ),
               const Spacer(),
+              IconButton(
+                key: const ValueKey('my-applications'),
+                tooltip: 'My applications',
+                onPressed: _showApplications,
+                icon: const Icon(Icons.send_outlined),
+              ),
               IconButton(
                 key: const ValueKey('saved-opportunities'),
                 tooltip: 'Saved opportunities',
@@ -1131,6 +1151,10 @@ class _SavedOpportunitiesSheetState extends State<_SavedOpportunitiesSheet> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final results = await Future.wait([
         ApiClient.instance.savedJobs(),
@@ -1149,6 +1173,105 @@ class _SavedOpportunitiesSheetState extends State<_SavedOpportunitiesSheet> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _unsave(
+    Map<String, dynamic> item, {
+    required bool project,
+  }) async {
+    final id = item['id'] as String? ?? '';
+    try {
+      if (project) {
+        await ApiClient.instance.toggleProjectSave(id);
+      } else {
+        await ApiClient.instance.toggleJobSave(id);
+      }
+      if (!mounted) return;
+      setState(() {
+        if (project) {
+          _projects = [
+            for (final entry in _projects)
+              if (entry['id'] != id) entry,
+          ];
+        } else {
+          _jobs = [
+            for (final entry in _jobs)
+              if (entry['id'] != id) entry,
+          ];
+        }
+      });
+    } on ApiException catch (error) {
+      if (mounted) _showError(error.message);
+    } catch (_) {
+      if (mounted) _showError('Could not reach the server.');
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  void _open(Map<String, dynamic> item, {required bool project}) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => GlassSurface(
+        radius: 24,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText(
+                item['title'] as String? ?? 'Untitled',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              AppText(
+                [
+                  project
+                      ? item['ownerName'] as String? ?? ''
+                      : item['companyName'] as String? ?? '',
+                  item['location'] as String? ?? '',
+                ].where((value) => value.isNotEmpty).join(' · '),
+              ),
+              if ((item['description'] as String? ?? '').isNotEmpty) ...[
+                const SizedBox(height: 12),
+                AppText(
+                  item['description'] as String,
+                  style: const TextStyle(height: 1.5),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () async {
+                      await _unsave(item, project: project);
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    },
+                    child: const AppText('Remove from saved'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const AppText('Close'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -1204,6 +1327,12 @@ class _SavedOpportunitiesSheetState extends State<_SavedOpportunitiesSheet> {
                           subtitle: AppText(
                             job['companyName'] as String? ?? '',
                           ),
+                          trailing: IconButton(
+                            tooltip: 'Remove from saved',
+                            icon: const Icon(Icons.bookmark),
+                            onPressed: () => _unsave(job, project: false),
+                          ),
+                          onTap: () => _open(job, project: false),
                         ),
                       const Divider(height: 24),
                       const AppText(
@@ -1220,7 +1349,186 @@ class _SavedOpportunitiesSheetState extends State<_SavedOpportunitiesSheet> {
                           subtitle: AppText(
                             project['ownerName'] as String? ?? '',
                           ),
+                          trailing: IconButton(
+                            tooltip: 'Remove from saved',
+                            icon: const Icon(Icons.bookmark),
+                            onPressed: () => _unsave(project, project: true),
+                          ),
+                          onTap: () => _open(project, project: true),
                         ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ApplicationsSheet extends StatefulWidget {
+  const _ApplicationsSheet();
+
+  @override
+  State<_ApplicationsSheet> createState() => _ApplicationsSheetState();
+}
+
+class _ApplicationsSheetState extends State<_ApplicationsSheet> {
+  List<Map<String, dynamic>> _jobs = const [];
+  List<Map<String, dynamic>> _projects = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final results = await Future.wait([
+        ApiClient.instance.myJobApplications(),
+        ApiClient.instance.myProjectApplications(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _jobs = results[0];
+        _projects = results[1];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load your applications.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _withdraw(
+    Map<String, dynamic> item, {
+    required bool project,
+  }) async {
+    final id = item['id'] as String? ?? '';
+    try {
+      if (project) {
+        await ApiClient.instance.withdrawProjectApplication(
+          item['projectId'] as String? ?? '',
+        );
+      } else {
+        await ApiClient.instance.withdrawJobApplication(
+          item['jobId'] as String? ?? '',
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        final updated = {...item, 'status': 'withdrawn'};
+        if (project) {
+          _projects = [
+            for (final entry in _projects) entry['id'] == id ? updated : entry,
+          ];
+        } else {
+          _jobs = [
+            for (final entry in _jobs) entry['id'] == id ? updated : entry,
+          ];
+        }
+      });
+    } on ApiException catch (error) {
+      if (mounted) _showError(error.message);
+    } catch (_) {
+      if (mounted) _showError('Could not reach the server.');
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  Widget _applicationTile(Map<String, dynamic> item, {required bool project}) {
+    final status = item['status'] as String? ?? 'applied';
+    final canWithdraw = status != 'withdrawn' && status != 'rejected';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: AppText(
+        item[project ? 'projectTitle' : 'jobTitle'] as String? ?? '',
+      ),
+      subtitle: AppText(
+        [
+          status,
+          if (!project) item['companyName'] as String? ?? '',
+          item['createdAt'] as String? ?? '',
+        ].where((value) => value.isNotEmpty).join(' · '),
+      ),
+      trailing: canWithdraw
+          ? TextButton(
+              onPressed: () => _withdraw(item, project: project),
+              child: const AppText('Withdraw'),
+            )
+          : null,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    radius: 24,
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * .75,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: AppText(
+                    'My applications',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              AppText(_error!)
+            else
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppText(
+                        'Job applications',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      if (_jobs.isEmpty) const AppText('No job applications.'),
+                      for (final item in _jobs)
+                        _applicationTile(item, project: false),
+                      const Divider(height: 24),
+                      const AppText(
+                        'Project proposals',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      if (_projects.isEmpty)
+                        const AppText('No project proposals.'),
+                      for (final item in _projects)
+                        _applicationTile(item, project: true),
                     ],
                   ),
                 ),

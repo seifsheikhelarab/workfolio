@@ -206,25 +206,31 @@ class TopBar extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final item in [
-              if (AccountStore.instance.rolePolicy.allowedSections
-                  .contains(Section.business))
-                (
-                  Section.business,
-                  'Business Suite',
-                  'Business Suite Pro',
-                  Icons.dashboard_outlined,
-                ),
-              if (AccountStore.instance.rolePolicy.allowedSections
-                  .contains(Section.admin))
-                (
-                  Section.admin,
-                  'Admin',
-                  'Admin console',
-                  Icons.admin_panel_settings_outlined,
-                ),
-              ..._items,
-            ])
+            for (final item
+                in [
+                  if (AccountStore.instance.rolePolicy.allowedSections.contains(
+                    Section.business,
+                  ))
+                    (
+                      Section.business,
+                      'Business Suite',
+                      'Business Suite Pro',
+                      Icons.dashboard_outlined,
+                    ),
+                  if (AccountStore.instance.rolePolicy.allowedSections.contains(
+                    Section.admin,
+                  ))
+                    (
+                      Section.admin,
+                      'Admin',
+                      'Admin console',
+                      Icons.admin_panel_settings_outlined,
+                    ),
+                  ..._items,
+                ].where(
+                  (item) => AccountStore.instance.rolePolicy.allowedSections
+                      .contains(item.$1),
+                ))
               _TopNavLink(
                 icon: item.$4,
                 label: compact ? item.$2 : item.$2,

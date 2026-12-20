@@ -16,16 +16,14 @@ Future<void> openPaymentCheckout(
   builder: (_) => PaymentCheckoutDialog(quote: quote, launcher: launcher),
 );
 
-PaymentQuote companyQuote({
-  String? organizationId,
-  int? amountMinor,
-}) => PaymentQuote(
-  purpose: PaymentPurpose.subscription,
-  title: businessSuiteName,
-  recipient: 'Workfolio',
-  amountMinor: amountMinor ?? businessSuiteAnnualMinor,
-  organizationId: organizationId,
-);
+PaymentQuote companyQuote({String? organizationId, int? amountMinor}) =>
+    PaymentQuote(
+      purpose: PaymentPurpose.subscription,
+      title: businessSuiteName,
+      recipient: 'Workfolio',
+      amountMinor: amountMinor ?? businessSuiteAnnualMinor,
+      organizationId: organizationId,
+    );
 
 PaymentQuote sponsoredQuote({String? jobId}) => PaymentQuote(
   purpose: PaymentPurpose.sponsored,
@@ -156,7 +154,8 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
         if (quote.organizationId == null) {
           return 'No company organization is connected to this account yet.';
         }
-        if (account.companyAccessStage == CompanyAccessStage.applicationRequired ||
+        if (account.companyAccessStage ==
+                CompanyAccessStage.applicationRequired ||
             account.companyAccessStage == CompanyAccessStage.underReview) {
           return 'Legal company verification must be approved before payment.';
         }
@@ -180,9 +179,8 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
     try {
       final quote = widget.quote;
       final result = switch (quote.purpose) {
-        PaymentPurpose.project => await ApiClient.instance.startWorkspaceCheckout(
-          quote.workspaceId!,
-        ),
+        PaymentPurpose.project =>
+          await ApiClient.instance.startWorkspaceCheckout(quote.workspaceId!),
         PaymentPurpose.subscription =>
           await ApiClient.instance.startSubscriptionCheckout(
             quote.organizationId!,
@@ -193,7 +191,11 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
       };
       final url = result['checkoutUrl'] as String? ?? '';
       if (url.isEmpty) {
-        throw ApiException(502, 'invalid_response', 'No checkout link returned.');
+        throw ApiException(
+          502,
+          'invalid_response',
+          'No checkout link returned.',
+        );
       }
       final opened = (widget.launcher ?? openExternalUrl)(url);
       if (!mounted) return;
@@ -321,9 +323,8 @@ class _PaymentCheckoutDialogState extends State<PaymentCheckoutDialog> {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     key: const ValueKey('open-checkout-again'),
-                    onPressed: () => (widget.launcher ?? openExternalUrl)(
-                      _checkoutUrl!,
-                    ),
+                    onPressed: () =>
+                        (widget.launcher ?? openExternalUrl)(_checkoutUrl!),
                     icon: const Icon(Icons.open_in_new, size: 18),
                     label: const AppText('Open checkout'),
                   ),
@@ -529,6 +530,8 @@ class _PaymentCenterState extends State<PaymentCenter> {
   Map<String, dynamic> _config = const {};
   Map<String, dynamic> _summary = const {};
   List<Map<String, dynamic>> _transactions = const [];
+  String? _transactionsCursor;
+  bool _loadingTransactions = false;
   List<Map<String, dynamic>> _methods = const [];
   List<Map<String, dynamic>> _payouts = const [];
   Map<String, dynamic>? _subscription;
@@ -571,9 +574,9 @@ class _PaymentCenterState extends State<PaymentCenter> {
       setState(() {
         _config = config;
         _summary = summary;
-        _transactions =
-            (transactions['items'] as List<dynamic>? ?? const [])
-                .cast<Map<String, dynamic>>();
+        _transactions = (transactions['items'] as List<dynamic>? ?? const [])
+            .cast<Map<String, dynamic>>();
+        _transactionsCursor = transactions['nextCursor'] as String?;
         _methods = methods;
         _payouts = payouts;
         _subscription = subscription;
@@ -592,6 +595,29 @@ class _PaymentCenterState extends State<PaymentCenter> {
         _loading = false;
         _error = 'Could not load your payments. Check your connection.';
       });
+    }
+  }
+
+  Future<void> _loadMoreTransactions() async {
+    final cursor = _transactionsCursor;
+    if (cursor == null || _loadingTransactions) return;
+    setState(() => _loadingTransactions = true);
+    try {
+      final page = await ApiClient.instance.paymentTransactions(cursor: cursor);
+      if (!mounted) return;
+      setState(() {
+        _transactions = [
+          ..._transactions,
+          ...(page['items'] as List<dynamic>? ?? const [])
+              .cast<Map<String, dynamic>>(),
+        ];
+        _transactionsCursor = page['nextCursor'] as String?;
+        _loadingTransactions = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingTransactions = false);
+      _snack('Could not load more transactions.');
     }
   }
 
@@ -949,7 +975,9 @@ class _PaymentCenterState extends State<PaymentCenter> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.payments_outlined, color: sky),
-              title: AppText(egp((payout['amountMinor'] as num?)?.toInt() ?? 0)),
+              title: AppText(
+                egp((payout['amountMinor'] as num?)?.toInt() ?? 0),
+              ),
               subtitle: AppText(
                 '${payout['status'] ?? 'pending'}'
                 '${(payout['note'] as String? ?? '').isEmpty ? '' : ' · ${payout['note']}'}',
@@ -1004,14 +1032,16 @@ class _PaymentCenterState extends State<PaymentCenter> {
                       children: [
                         AppText(
                           (transaction['workspaceTitle'] as String? ??
-                                  transaction['type'] as String? ??
-                                  'Transaction'),
+                              transaction['type'] as String? ??
+                              'Transaction'),
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         AppText(
                           [
-                            (transaction['type'] as String? ?? '')
-                                .replaceAll('_', ' '),
+                            (transaction['type'] as String? ?? '').replaceAll(
+                              '_',
+                              ' ',
+                            ),
                             if ((transaction['note'] as String? ?? '')
                                 .isNotEmpty)
                               transaction['note'] as String,
@@ -1033,6 +1063,14 @@ class _PaymentCenterState extends State<PaymentCenter> {
                 ],
               ),
             ),
+        if (_transactionsCursor != null)
+          TextButton(
+            key: const ValueKey('load-more-transactions'),
+            onPressed: _loadingTransactions ? null : _loadMoreTransactions,
+            child: AppText(
+              _loadingTransactions ? 'Loading...' : 'Load more transactions',
+            ),
+          ),
       ],
     ),
   );
@@ -1089,9 +1127,7 @@ class _PayoutMethodDialogState extends State<_PayoutMethodDialog> {
             TextField(
               key: const ValueKey('method-account-number'),
               controller: _accountNumber,
-              decoration: const InputDecoration(
-                labelText: 'Account number',
-              ),
+              decoration: const InputDecoration(labelText: 'Account number'),
             ),
             TextField(
               controller: _accountName,
@@ -1110,8 +1146,7 @@ class _PayoutMethodDialogState extends State<_PayoutMethodDialog> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               value: _isDefault,
-              onChanged: (value) =>
-                  setState(() => _isDefault = value ?? false),
+              onChanged: (value) => setState(() => _isDefault = value ?? false),
               title: const AppText('Make this the default method'),
             ),
           ],

@@ -34,7 +34,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Map<String, String> professionalDetails = {};
   List<String> savedSkills = const [];
   bool _mediaPhotos = true;
-  bool _showSamplePortfolio = true;
 
   List<Map<String, String>> projects = [];
 
@@ -106,7 +105,6 @@ class _ProfilePageState extends State<ProfilePage> {
       role = prefs.getString('profile_role') ?? role;
       location = prefs.getString('profile_location') ?? location;
       bio = prefs.getString('profile_bio') ?? bio;
-      _showSamplePortfolio = !prefs.containsKey('profile_email');
       savedSkills =
           prefs.getStringList('profile_skills_list') ??
           (prefs.getString('profile_skills') ?? '')
@@ -1113,9 +1111,7 @@ Shared from Workfolio.
                               ? _submitVerification
                               : null,
                           icon: const Icon(Icons.send_outlined),
-                          label: const AppText(
-                            'Submit company verification',
-                          ),
+                          label: const AppText('Submit company verification'),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1169,9 +1165,9 @@ Shared from Workfolio.
                                         account.company?.id,
                                     amountMinor:
                                         account
-                                                .companySubscription
-                                                .amountMinor ??
-                                            businessSuiteAnnualMinor,
+                                            .companySubscription
+                                            .amountMinor ??
+                                        businessSuiteAnnualMinor,
                                   ),
                                 ),
                           icon: Icon(
@@ -1300,7 +1296,7 @@ Shared from Workfolio.
                   ],
                 ),
                 const SizedBox(height: 13),
-                if (_mediaPhotos && _showSamplePortfolio)
+                if (_mediaPhotos && projects.isNotEmpty)
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final isSmall = constraints.maxWidth < 500;
@@ -1342,16 +1338,14 @@ Shared from Workfolio.
                         )
                         .toList();
                     if (added.isEmpty)
-                      return _showSamplePortfolio && _mediaPhotos
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              child: AppText(
-                                _mediaPhotos
-                                    ? 'No photos uploaded yet.'
-                                    : 'No files uploaded yet.',
-                              ),
-                            );
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: AppText(
+                          _mediaPhotos
+                              ? 'No photos uploaded yet.'
+                              : 'No files uploaded yet.',
+                        ),
+                      );
 
                     return Padding(
                       padding: const EdgeInsets.only(top: 12),
@@ -1462,9 +1456,9 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       await AccountStore.instance.setProfilePhoto(bytes);
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: AppText(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: AppText(error.message)));
       }
       return;
     }

@@ -18,6 +18,7 @@ void installMockApi({
   List<Map<String, dynamic>> myProjects = const [],
   List<Map<String, dynamic>> jobApplications = const [],
   List<Map<String, dynamic>> projectApplications = const [],
+  List<Map<String, dynamic>> myJobApplications = const [],
   List<Map<String, dynamic>> myProjectApplications = const [],
   List<Map<String, dynamic>> savedJobs = const [],
   List<Map<String, dynamic>> savedProjects = const [],
@@ -34,6 +35,8 @@ void installMockApi({
   int? conversationPageSize,
   List<Map<String, dynamic>> notifications = const [],
   int notificationPageSize = 30,
+  Map<String, List<Map<String, dynamic>>> postComments = const {},
+  String commentAuthor = 'Example User',
   List<Map<String, dynamic>> devices = const [],
   List<Map<String, dynamic>> freelancers = const [],
   Map<String, dynamic> me = const {},
@@ -66,6 +69,7 @@ void installMockApi({
     'platformFeeMinor': 0,
   },
   List<Map<String, dynamic>> paymentTransactions = const [],
+  int? transactionPageSize,
   List<Map<String, dynamic>> payoutMethods = const [],
   List<Map<String, dynamic>> payouts = const [],
   Map<String, dynamic> subscription = const {
@@ -218,6 +222,12 @@ void installMockApi({
   final notificationItems = [
     for (final item in notifications) Map<String, dynamic>.from(item),
   ];
+  final commentItems = <String, List<Map<String, dynamic>>>{
+    for (final entry in postComments.entries)
+      entry.key: [
+        for (final item in entry.value) Map<String, dynamic>.from(item),
+      ],
+  };
   final deviceItems = [
     for (final item in devices) Map<String, dynamic>.from(item),
   ];
@@ -407,6 +417,64 @@ void installMockApi({
       if (index < 0) return notFound('Device not found');
       deviceItems.removeAt(index);
       return json({'ok': true});
+    }
+
+    // Post comments.
+    final commentsRoute = RegExp(
+      r'^/api/v1/posts/([^/]+)/comments$',
+    ).firstMatch(path);
+    if (commentsRoute != null) {
+      final postId = commentsRoute.group(1)!;
+      final items = commentItems.putIfAbsent(postId, () => []);
+      if (method == 'GET') return json({'items': items});
+      if (method == 'POST') {
+        final body = bodyOf(request);
+        final row = <String, dynamic>{
+          'id': 'comment-${++sequence}',
+          'postId': postId,
+          'author': {'id': 'user-me', 'name': commentAuthor},
+          'body': body['body'] as String? ?? '',
+          'parentCommentId': body['parentCommentId'],
+          'reactions': <String, int>{},
+          'myReaction': null,
+          'createdAt': '2026-12-20T00:00:00.000Z',
+        };
+        items.add(row);
+        return json(row, 201);
+      }
+    }
+    final commentReaction = RegExp(
+      r'^/api/v1/comments/([^/]+)/reaction$',
+    ).firstMatch(path);
+    if (commentReaction != null && method == 'POST') {
+      final id = commentReaction.group(1)!;
+      for (final items in commentItems.values) {
+        for (final item in items) {
+          if (item['id'] != id) continue;
+          final type = bodyOf(request)['type'] as String? ?? 'like';
+          final reactions = Map<String, int>.from(
+            item['reactions'] as Map? ?? const {},
+          );
+          if (type.isEmpty) {
+            final previous = item['myReaction'] as String?;
+            if (previous != null) {
+              final left = (reactions[previous] ?? 1) - 1;
+              if (left <= 0) {
+                reactions.remove(previous);
+              } else {
+                reactions[previous] = left;
+              }
+            }
+            item['myReaction'] = null;
+          } else {
+            reactions[type] = (reactions[type] ?? 0) + 1;
+            item['myReaction'] = type;
+          }
+          item['reactions'] = reactions;
+          return json(item);
+        }
+      }
+      return notFound('Comment not found');
     }
 
     final profileAction = RegExp(
@@ -839,7 +907,20 @@ void installMockApi({
       return json(paymentSummary);
     }
     if (method == 'GET' && path == '/api/v1/payments/transactions') {
-      return json({'items': paymentTransactions, 'nextCursor': null});
+      if (transactionPageSize == null) {
+        return json({'items': paymentTransactions, 'nextCursor': null});
+      }
+      final offset =
+          int.tryParse(request.url.queryParameters['cursor'] ?? '') ?? 0;
+      final start = math.min(offset, paymentTransactions.length);
+      final end = math.min(
+        start + transactionPageSize,
+        paymentTransactions.length,
+      );
+      return json({
+        'items': paymentTransactions.sublist(start, end),
+        'nextCursor': end < paymentTransactions.length ? '$end' : null,
+      });
     }
     if (path == '/api/v1/payments/payout-methods') {
       if (method == 'GET') return json({'items': payoutMethodItems});
@@ -1271,7 +1352,7 @@ void installMockApi({
       '/api/v1/me/projects' => myProjects,
       '/api/v1/me/saved-jobs' => savedJobs,
       '/api/v1/me/saved-projects' => savedProjects,
-      '/api/v1/me/applications' => const <Object>[],
+      '/api/v1/me/applications' => myJobApplications,
       '/api/v1/me/project-applications' => myProjectApplications,
       '/api/v1/me/opportunity-quota' => opportunityQuota,
       '/api/v1/posts' => {'items': posts, 'nextCursor': null},

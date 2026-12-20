@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
-import 'package:workfolio/data/activity_store.dart';
 import 'package:workfolio/data/profile_content_store.dart';
 import 'package:workfolio/screens/feed_screen.dart';
 import 'package:workfolio/screens/profile_screen.dart';
@@ -19,7 +18,6 @@ void main() {
       'verification_submitted': pending,
     });
     await AccountStore.instance.initialize();
-    await ActivityStore.instance.initialize();
     await ProfileContentStore.instance.initialize();
   }
 

@@ -329,10 +329,8 @@ class AccountStore extends ChangeNotifier {
   Uint8List? selfiePhotoBytes;
   Uint8List? profilePhotoBytes;
 
-  AccountRole get accountRole => deriveAccountRole(
-    platformRole: platformRole,
-    accountType: accountType,
-  );
+  AccountRole get accountRole =>
+      deriveAccountRole(platformRole: platformRole, accountType: accountType);
 
   AccountRolePolicy get rolePolicy => AccountRolePolicy(
     role: accountRole,
@@ -364,8 +362,7 @@ class AccountStore extends ChangeNotifier {
       companyTermsAccepted &&
       _hasVerificationDocuments &&
       _companySubscription.live;
-  DateTime? get companySubscriptionExpiresAt =>
-      _companySubscription.expiresAt;
+  DateTime? get companySubscriptionExpiresAt => _companySubscription.expiresAt;
   AccountSubscription get companySubscription => _companySubscription;
 
   /// The signed-in member's role in the active company organization.
@@ -379,9 +376,7 @@ class AccountStore extends ChangeNotifier {
 
   /// Empty role means a legacy single-owner company account.
   bool get canManageCompany =>
-      companyRole.isEmpty ||
-      companyRole == 'owner' ||
-      companyRole == 'admin';
+      companyRole.isEmpty || companyRole == 'owner' || companyRole == 'admin';
 
   /// Reads the authoritative subscription state for the active company.
   Future<AccountSubscription?> refreshCompanySubscription() async {
@@ -562,8 +557,7 @@ class AccountStore extends ChangeNotifier {
     companyRegistration = prefs.getString('company_registration') ?? '';
     activeOrganizationId =
         prefs.getString('active_organization_id') ?? activeOrganizationId;
-    freelancerCategories =
-        prefs.getStringList('freelancer_categories') ?? [];
+    freelancerCategories = prefs.getStringList('freelancer_categories') ?? [];
     verificationFiles = prefs.getStringList('verification_files') ?? [];
     isVerified = prefs.getBool('account_verified') ?? false;
     verificationSubmitted = prefs.getBool('verification_submitted') ?? false;
@@ -765,9 +759,7 @@ class AccountStore extends ChangeNotifier {
         }
       }
     }
-    subscriptionSource ??= organizations.isEmpty
-        ? null
-        : organizations.first;
+    subscriptionSource ??= organizations.isEmpty ? null : organizations.first;
     if (subscriptionSource != null) {
       _companySubscription = subscriptionSource.subscription;
       await _persistSubscription(prefs);
@@ -1005,9 +997,7 @@ class AccountStore extends ChangeNotifier {
     FeedStore.instance.clear();
     await PostCommentStore.instance.clear();
     await ProfileContentStore.instance.clear();
-    ActivityStore.instance.notifications.value = const [];
-    ActivityStore.instance.setServerUnread(0);
-    ActivityStore.instance.followedProfiles.value = const {};
+    ActivityStore.instance.clear();
     final prefs = await SharedPreferences.getInstance();
     for (final key in prefs.getKeys().toList()) {
       if (_appLevelKeys.contains(key)) continue;
@@ -1184,8 +1174,7 @@ class AccountStore extends ChangeNotifier {
     if (accountType == 'Company') {
       if (verificationFiles.length < 2 || !companyTermsAccepted) return;
       final organizationId = activeOrganizationId ?? company?.id;
-      final commercial =
-          _companyDocumentBytes['commercial_registration'];
+      final commercial = _companyDocumentBytes['commercial_registration'];
       final tax = _companyDocumentBytes['tax_supporting'];
       if (ApiClient.instance.isAuthenticated &&
           organizationId != null &&

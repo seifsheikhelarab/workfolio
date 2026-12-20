@@ -260,12 +260,133 @@ class _SearchPageState extends State<SearchPage> {
                     item['location'] as String? ?? '',
                   ].where((value) => value.isNotEmpty).join(' · '),
                 ),
-                onTap: () =>
-                    widget.onJobs(item['name'] as String? ?? '', false),
+                onTap: () => _showCompanyDetails(item),
                 trailing: const Icon(Icons.chevron_right),
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  void _showCompanyDetails(Map<String, dynamic> item) {
+    final name = item['name'] as String? ?? 'Company';
+    final logoUrl = item['logoUrl'] as String? ?? '';
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          24,
+          MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Avatar(
+                    initials: _initials(name),
+                    color: const Color(0xffffe3d8),
+                    image: logoUrl.isEmpty ? null : NetworkImage(logoUrl),
+                    size: 52,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppText(
+                          name,
+                          style: const TextStyle(
+                            fontSize: 21,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        AppText(
+                          [
+                            item['industry'] as String? ?? '',
+                            item['location'] as String? ?? '',
+                          ].where((value) => value.isNotEmpty).join(' · '),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if ((item['about'] as String? ?? '').isNotEmpty) ...[
+                AppText(
+                  item['about'] as String,
+                  style: const TextStyle(height: 1.5),
+                ),
+                const SizedBox(height: 16),
+              ],
+              const AppText(
+                'Open jobs',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              FutureBuilder<Map<String, dynamic>>(
+                future: ApiClient.instance.jobs(q: name),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  final jobs =
+                      (snapshot.data?['items'] as List<dynamic>? ?? const [])
+                          .cast<Map<String, dynamic>>();
+                  if (jobs.isEmpty) {
+                    return const AppText('No open jobs right now.');
+                  }
+                  return Column(
+                    children: [
+                      for (final job in jobs)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: AppText(job['title'] as String? ?? ''),
+                          subtitle: AppText(job['location'] as String? ?? ''),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.pop(sheetContext);
+                            _showOpportunityDetails(job, project: false);
+                          },
+                        ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Wrap(
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      child: const AppText('Close'),
+                    ),
+                    FilledButton(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        widget.onJobs(name, false);
+                      },
+                      child: const AppText('Search all jobs'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

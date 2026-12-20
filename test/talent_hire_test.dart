@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:workfolio/data/activity_store.dart';
 import 'package:workfolio/screens/talent_profile_screen.dart';
 
 import 'support/mock_api.dart';
@@ -11,7 +10,6 @@ void main() {
     'profile offers Hire alongside Follow and Message for the viewed talent',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      await ActivityStore.instance.initialize();
       installMockApi(profile: profileDetailFixture());
       await tester.pumpWidget(
         MaterialApp(

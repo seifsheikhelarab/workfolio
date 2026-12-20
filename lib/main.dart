@@ -31,7 +31,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final prefs = await SharedPreferences.getInstance();
-  await ActivityStore.instance.initialize();
   await PostCommentStore.instance.initialize();
   await AccountStore.instance.initialize();
   await ProfileContentStore.instance.initialize();
