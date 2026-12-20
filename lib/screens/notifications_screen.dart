@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/activity_store.dart';
 import '../data/api_client.dart';
@@ -119,7 +120,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (elapsed.inHours < 1) return '${elapsed.inMinutes}m';
     if (elapsed.inDays < 1) return '${elapsed.inHours}h';
     if (elapsed.inDays < 7) return '${elapsed.inDays}d';
-    return '${time.day}/${time.month}/${time.year}';
+    return DateFormat('d/M/y').format(time);
   }
 
   @override

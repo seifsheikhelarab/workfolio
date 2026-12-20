@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/account_store.dart';
 import '../data/api_client.dart';
@@ -370,9 +371,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             '${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · Payment ${_statusLabel(workspace['paymentStatus'])}',
           ),
           if (deadline != null)
-            AppText(
-              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
-            ),
+            AppText('Deadline: ${DateFormat.yMMMd().format(deadline)}'),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -433,9 +432,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             '${egp(amount)} · Commission ${egp((offer['commissionMinor'] as num?)?.toInt() ?? 0)} · Net ${egp((offer['netMinor'] as num?)?.toInt() ?? 0)}',
           ),
           if (deadline != null)
-            AppText(
-              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
-            ),
+            AppText('Deadline: ${DateFormat.yMMMd().format(deadline)}'),
           if ((offer['description'] as String? ?? '').isNotEmpty)
             AppText(offer['description'] as String),
           const SizedBox(height: 8),
@@ -696,8 +693,9 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
     'Agreed price (EGP)': TextEditingController(
       text: widget.offer == null
           ? ''
-          : (((widget.offer!['amountMinor'] as num?)?.toInt() ?? 0) / 100)
-                .toStringAsFixed(2),
+          : NumberFormat('0.00').format(
+              ((widget.offer!['amountMinor'] as num?)?.toInt() ?? 0) / 100,
+            ),
     ),
     'Deliverables': TextEditingController(
       text: widget.offer?['deliverables'] as String? ?? '',

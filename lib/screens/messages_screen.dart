@@ -502,6 +502,25 @@ class _MessagesPageState extends State<MessagesPage> {
     final field = dark
         ? const Color(0xff202b3a).withValues(alpha: .62)
         : Colors.white.withValues(alpha: .25);
+    final query = _searchController.text.trim().toLowerCase();
+    final visibleConversations = <int>[
+      for (var i = 0; i < _conversations.length; i++)
+        if (_conversations[i].name.toLowerCase().contains(query)) i,
+    ];
+    final Widget? conversationStatus = _loading
+        ? const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        : _error != null
+        ? Padding(padding: const EdgeInsets.all(18), child: AppText(_error!))
+        : _conversations.isEmpty
+        ? const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: AppText('No conversations yet.')),
+          )
+        : null;
+    final showLoadMore = _conversationsNextCursor != null;
 
     return PageFrame(
       child: Column(
@@ -594,50 +613,23 @@ class _MessagesPageState extends State<MessagesPage> {
                                 ),
                               ),
                               Expanded(
-                                child: ListView(
+                                child: ListView.builder(
                                   padding: EdgeInsets.zero,
-                                  children: [
-                                    if (_loading)
-                                      const Padding(
-                                        padding: EdgeInsets.all(24),
-                                        child: Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                      )
-                                    else if (_error != null)
-                                      Padding(
-                                        padding: const EdgeInsets.all(18),
-                                        child: AppText(_error!),
-                                      )
-                                    else if (_conversations.isEmpty)
-                                      const Padding(
-                                        padding: EdgeInsets.all(24),
-                                        child: Center(
-                                          child: AppText(
-                                            'No conversations yet.',
-                                          ),
-                                        ),
-                                      ),
-                                    for (
-                                      var i = 0;
-                                      i < _conversations.length;
-                                      i++
-                                    )
-                                      if (_conversations[i].name
-                                          .toLowerCase()
-                                          .contains(
-                                            _searchController.text
-                                                .trim()
-                                                .toLowerCase(),
-                                          ))
-                                        _ConversationTile(
-                                          conversation: _conversations[i],
-                                          selected: i == _selectedIndex,
-                                          dark: dark,
-                                          onTap: () => _openConversation(i),
-                                        ),
-                                    if (_conversationsNextCursor != null)
-                                      Padding(
+                                  itemCount:
+                                      (conversationStatus == null ? 0 : 1) +
+                                      visibleConversations.length +
+                                      (showLoadMore ? 1 : 0),
+                                  itemBuilder: (context, index) {
+                                    if (conversationStatus != null &&
+                                        index == 0) {
+                                      return conversationStatus;
+                                    }
+                                    final position =
+                                        index -
+                                        (conversationStatus == null ? 0 : 1);
+                                    if (position >=
+                                        visibleConversations.length) {
+                                      return Padding(
                                         padding: const EdgeInsets.all(8),
                                         child: TextButton(
                                           onPressed: _loadingMoreConversations
@@ -653,8 +645,16 @@ class _MessagesPageState extends State<MessagesPage> {
                                                 : 'Load more conversations',
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                      );
+                                    }
+                                    final i = visibleConversations[position];
+                                    return _ConversationTile(
+                                      conversation: _conversations[i],
+                                      selected: i == _selectedIndex,
+                                      dark: dark,
+                                      onTap: () => _openConversation(i),
+                                    );
+                                  },
                                 ),
                               ),
                             ],
@@ -1097,9 +1097,10 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
           else
             SizedBox(
               height: 280,
-              child: ListView(
+              child: ListView.builder(
                 shrinkWrap: true,
-                children: [for (final item in _results) _resultTile(item)],
+                itemCount: _results.length,
+                itemBuilder: (context, index) => _resultTile(_results[index]),
               ),
             ),
         ],

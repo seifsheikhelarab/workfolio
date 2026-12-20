@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../data/api_client.dart';
 import '../data/artifact_picker.dart';
@@ -417,9 +418,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
           ),
           AppText('Payment: ${_statusLabel(workspace['paymentStatus'])}'),
           if (deadline != null)
-            AppText(
-              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
-            ),
+            AppText('Deadline: ${DateFormat.yMMMd().format(deadline)}'),
           const SizedBox(height: 8),
           Chip(
             avatar: const Icon(Icons.person_outline, size: 18),
@@ -613,5 +612,5 @@ String _statusLabel(Object? status) {
 String _shortDate(Object? value) {
   final date = DateTime.tryParse(value?.toString() ?? '');
   if (date == null) return '';
-  return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  return DateFormat('yyyy-MM-dd').format(date.toLocal());
 }

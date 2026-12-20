@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../data/account_store.dart';
 import '../data/api_client.dart';
@@ -385,7 +386,7 @@ class _JobsPageState extends State<JobsPage> {
                     if (item['deadline'] != null)
                       _detailRow(
                         Icons.calendar_month,
-                        'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(item['deadline'] as String))}',
+                        'Deadline: ${DateFormat.yMMMd().format(DateTime.parse(item['deadline'] as String))}',
                       ),
                     if (!_projectsOnly && sponsoredLabel(item) != null)
                       _detailRow(

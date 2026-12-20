@@ -1,0 +1,260 @@
+part of '../admin_screen.dart';
+
+// ---------------------------------------------------------------------------
+// Payouts queue.
+// ---------------------------------------------------------------------------
+
+class AdminPayoutsQueue extends StatefulWidget {
+  const AdminPayoutsQueue({super.key});
+
+  @override
+  State<AdminPayoutsQueue> createState() => _AdminPayoutsQueueState();
+}
+
+class _AdminPayoutsQueueState extends State<AdminPayoutsQueue> {
+  String? _status;
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final items = await ApiClient.instance.adminPayouts(status: _status);
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = _adminError(error);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _process(Map<String, dynamic> item) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _PayoutProcessDialog(item: item),
+    );
+    if (changed == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const AppText(
+        'Withdrawal requests. Paying writes a ledger entry.',
+        style: TextStyle(fontSize: 13),
+      ),
+      const SizedBox(height: 10),
+      _QueueFilters(
+        options: const [
+          ('All', null),
+          ('Pending', 'pending'),
+          ('Approved', 'approved'),
+          ('Rejected', 'rejected'),
+          ('Paid', 'paid'),
+        ],
+        selected: _status,
+        onSelected: (value) {
+          setState(() => _status = value);
+          _load();
+        },
+      ),
+      const SizedBox(height: 14),
+      _QueueBody(
+        loading: _loading,
+        error: _error,
+        onRetry: _load,
+        empty: 'No payout requests in this filter.',
+        children: [
+          for (final item in _items)
+            CardBox(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppText(
+                          item['userName'] as String? ?? 'Freelancer',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      _StatusChip(item['status'] as String? ?? 'pending'),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  AppText(
+                    '${egp((item['amountMinor'] as num?)?.toInt() ?? 0)} · '
+                    'method ${item['methodId'] ?? ''} · '
+                    '${_adminDate(item['createdAt'])}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  if ((item['note'] as String? ?? '').isNotEmpty)
+                    AppText(item['note'] as String),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: OutlinedButton.icon(
+                      key: ValueKey('payout-open-${item['id']}'),
+                      onPressed: () => _process(item),
+                      icon: const Icon(Icons.payments_outlined, size: 18),
+                      label: const AppText('Process'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _PayoutProcessDialog extends StatefulWidget {
+  const _PayoutProcessDialog({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  State<_PayoutProcessDialog> createState() => _PayoutProcessDialogState();
+}
+
+class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
+  final _note = TextEditingController();
+  late String? _status = _allowedStatuses.isEmpty
+      ? null
+      : _allowedStatuses.first;
+  bool _busy = false;
+  String? _error;
+
+  List<String> get _allowedStatuses => switch (widget.item['status']) {
+    'pending' => const ['approved', 'rejected'],
+    'approved' => const ['paid', 'rejected'],
+    _ => const <String>[],
+  };
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final status = _status;
+    if (status == null) return;
+    final confirmed = await _confirmAdminAction(
+      context,
+      title: status == 'paid'
+          ? 'Mark payout as paid?'
+          : status == 'approved'
+          ? 'Approve this payout?'
+          : 'Reject this payout?',
+      message: status == 'paid'
+          ? 'This records the payment in the ledger and notifies the freelancer. It cannot be undone.'
+          : 'The request moves to $status and the freelancer is notified.',
+      confirmLabel: _adminTitle(status),
+      destructive: status == 'rejected',
+    );
+    if (!confirmed || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ApiClient.instance.adminProcessPayout(
+        widget.item['id'] as String,
+        status: status,
+        note: _note.text.trim(),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = _adminError(error);
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const AppText('Process payout'),
+    content: SizedBox(
+      width: 520,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _DetailRow(
+              'Request',
+              '${egp((widget.item['amountMinor'] as num?)?.toInt() ?? 0)} · '
+                  '${widget.item['status']}',
+            ),
+            _DetailRow('User', widget.item['userName'] as String? ?? ''),
+            const Divider(height: 20),
+            if (_allowedStatuses.isEmpty)
+              const AppText('This request has already been finalized.')
+            else
+              DropdownButtonFormField<String>(
+                key: const ValueKey('payout-status'),
+                initialValue: _status,
+                decoration: const InputDecoration(
+                  labelText: 'New status',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  for (final status in _allowedStatuses)
+                    DropdownMenuItem(
+                      value: status,
+                      child: AppText(_adminTitle(status)),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _status = value),
+              ),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('payout-note'),
+              controller: _note,
+              maxLength: 500,
+              decoration: const InputDecoration(
+                labelText: 'Processing note',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_error != null)
+              AppText(_error!, style: const TextStyle(color: orange)),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: _busy ? null : () => Navigator.pop(context),
+        child: const AppText('Cancel'),
+      ),
+      FilledButton(
+        key: const ValueKey('payout-confirm'),
+        onPressed: _busy || _status == null ? null : _submit,
+        child: const AppText('Apply'),
+      ),
+    ],
+  );
+}

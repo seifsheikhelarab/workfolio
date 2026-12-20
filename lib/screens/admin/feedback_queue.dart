@@ -1,0 +1,251 @@
+part of '../admin_screen.dart';
+
+// ---------------------------------------------------------------------------
+// Feedback queue.
+// ---------------------------------------------------------------------------
+
+class AdminFeedbackQueue extends StatefulWidget {
+  const AdminFeedbackQueue({super.key});
+
+  @override
+  State<AdminFeedbackQueue> createState() => _AdminFeedbackQueueState();
+}
+
+class _AdminFeedbackQueueState extends State<AdminFeedbackQueue> {
+  String? _status;
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final items = await ApiClient.instance.adminFeedback(status: _status);
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _error = null;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = _adminError(error);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _triage(Map<String, dynamic> item) async {
+    final changed = await showDialog<bool>(
+      context: context,
+      builder: (_) => _FeedbackTriageDialog(item: item),
+    );
+    if (changed == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const AppText(
+        'Product feedback submitted by users.',
+        style: TextStyle(fontSize: 13),
+      ),
+      const SizedBox(height: 10),
+      _QueueFilters(
+        options: const [
+          ('All', null),
+          ('Open', 'open'),
+          ('Triaged', 'triaged'),
+          ('Resolved', 'resolved'),
+          ('Dismissed', 'dismissed'),
+        ],
+        selected: _status,
+        onSelected: (value) {
+          setState(() => _status = value);
+          _load();
+        },
+      ),
+      const SizedBox(height: 14),
+      _QueueBody(
+        loading: _loading,
+        error: _error,
+        onRetry: _load,
+        empty: 'No feedback in this filter.',
+        children: [
+          for (final item in _items)
+            CardBox(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppText(
+                          item['subject'] as String? ?? 'Feedback',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      _StatusChip(item['status'] as String? ?? 'open'),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  AppText(
+                    '${_adminTitle(item['type'] as String? ?? '')} · '
+                    '${item['userName'] ?? item['userEmail'] ?? 'Guest'} · '
+                    '${_adminDate(item['createdAt'])}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 4),
+                  AppText(
+                    item['body'] as String? ?? '',
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if ((item['reviewNote'] as String? ?? '').isNotEmpty)
+                    AppText(
+                      'Review note: ${item['reviewNote']}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: OutlinedButton.icon(
+                      key: ValueKey('feedback-open-${item['id']}'),
+                      onPressed: () => _triage(item),
+                      icon: const Icon(Icons.rate_review_outlined, size: 18),
+                      label: const AppText('Triage'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
+class _FeedbackTriageDialog extends StatefulWidget {
+  const _FeedbackTriageDialog({required this.item});
+  final Map<String, dynamic> item;
+
+  @override
+  State<_FeedbackTriageDialog> createState() => _FeedbackTriageDialogState();
+}
+
+class _FeedbackTriageDialogState extends State<_FeedbackTriageDialog> {
+  final _note = TextEditingController();
+  late String _status = widget.item['status'] as String? ?? 'open';
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ApiClient.instance.adminTriageFeedback(
+        widget.item['id'] as String,
+        status: _status,
+        note: _note.text.trim(),
+      );
+      if (mounted) Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _error = _adminError(error);
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    return AlertDialog(
+      title: AppText(item['subject'] as String? ?? 'Feedback'),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _DetailRow('From', item['userName'] as String? ?? 'Guest'),
+              _DetailRow('Email', item['userEmail'] as String? ?? '—'),
+              _DetailRow('Type', _adminTitle(item['type'] as String? ?? '')),
+              const SizedBox(height: 6),
+              AppText(item['body'] as String? ?? ''),
+              const Divider(height: 22),
+              DropdownButtonFormField<String>(
+                key: const ValueKey('feedback-status'),
+                initialValue: _status,
+                decoration: const InputDecoration(
+                  labelText: 'Status',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'open', child: AppText('Open')),
+                  DropdownMenuItem(value: 'triaged', child: AppText('Triaged')),
+                  DropdownMenuItem(
+                    value: 'resolved',
+                    child: AppText('Resolved'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'dismissed',
+                    child: AppText('Dismissed'),
+                  ),
+                ],
+                onChanged: (value) => setState(() => _status = value ?? 'open'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('feedback-note'),
+                controller: _note,
+                maxLength: 2000,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Review note',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (_error != null)
+                AppText(_error!, style: const TextStyle(color: orange)),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: const AppText('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('feedback-confirm'),
+          onPressed: _busy ? null : _submit,
+          child: const AppText('Save triage'),
+        ),
+      ],
+    );
+  }
+}

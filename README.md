@@ -41,6 +41,29 @@ Useful build-time values:
   not lost.
 - **Account actions**: logout ends the real backend session.
 
+## Screen structure
+
+Large screens are split by responsibility:
+
+- `lib/screens/admin_screen.dart` is the admin shell (`AdminPage`, queue
+  navigation and access guard). Each moderation queue lives in
+  `lib/screens/admin/` (`verification_queue.dart`, `reports_queue.dart`,
+  `feedback_queue.dart`, `disputes_queue.dart`, `payouts_queue.dart`,
+  `safety_queue.dart`, `consultations_queue.dart`, `users_queue.dart`) with
+  shared dialogs and table pieces in `shared.dart`.
+- `lib/screens/payments_screen.dart` keeps the payment entry points.
+  `lib/screens/payments/` holds the checkout and sponsor dialogs, the payment
+  center, summary/subscription/sponsorship/payout/transaction cards and the
+  payout dialogs.
+
+## Localization
+
+Dates, times, numbers and EGP amounts are formatted with `package:intl`
+(`DateFormat`, `NumberFormat`) in notifications, payments, jobs and workspace
+screens. User-facing strings are still English literals outside the Settings
+screens; the next step is the full ARB/`gen-l10n` migration so every screen
+reads from the localization delegates that are already configured.
+
 ## Token storage
 
 The bearer token is persisted through `TokenStore`

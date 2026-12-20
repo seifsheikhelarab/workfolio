@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 enum PaymentPurpose { project, subscription, sponsored }
 
 int? parseEgpMinor(String input) {
@@ -10,14 +12,9 @@ int? parseEgpMinor(String input) {
   return minor > 0 ? minor : null;
 }
 
-String egp(int minor) {
-  final digits = (minor ~/ 100).toString();
-  final grouped = digits.replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => ',',
-  );
-  return 'EGP $grouped.${(minor % 100).toString().padLeft(2, '0')}';
-}
+final _egpFormat = NumberFormat('#,##0.00', 'en');
+
+String egp(int minor) => 'EGP ${_egpFormat.format(minor / 100)}';
 
 int projectCommissionMinor(int agreedMinor) => (agreedMinor * 6 + 50) ~/ 100;
 int projectNetMinor(int agreedMinor) =>
@@ -33,10 +30,8 @@ String? sponsoredLabel(Map<String, dynamic> job) {
   return null;
 }
 
-String _shortDate(DateTime value) {
-  final local = value.toLocal();
-  return '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
-}
+String _shortDate(DateTime value) =>
+    DateFormat('yyyy-MM-dd').format(value.toLocal());
 
 /// What a checkout is for. The server prices every checkout; the client only
 /// names the target (workspace, organization or job) and displays the result.
