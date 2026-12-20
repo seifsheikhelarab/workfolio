@@ -13,7 +13,10 @@ class NotificationsPage extends StatefulWidget {
 
 class _NotificationsPageState extends State<NotificationsPage> {
   List<ActivityNotification>? _items;
+  String? _nextCursor;
+  int _unread = 0;
   String? _error;
+  bool _loadingMore = false;
 
   @override
   void initState() {
@@ -21,33 +24,61 @@ class _NotificationsPageState extends State<NotificationsPage> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({String? cursor, bool append = false}) async {
+    if (append) setState(() => _loadingMore = true);
     try {
-      final data = await ApiClient.instance.notifications();
+      final data = await ApiClient.instance.notifications(cursor: cursor);
       final items = (data['items'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>()
-          .map((json) {
-            final actor = json['actor'] as Map<String, dynamic>?;
-            return ActivityNotification(
-              id: json['id'] as String,
-              actor: actor?['name'] as String? ?? 'Someone',
-              message: json['message'] as String? ?? '',
-              kind: json['kind'] as String? ?? 'system',
-              createdAt:
-                  DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-                  DateTime.now(),
-              unread: json['readAt'] == null,
-            );
-          })
+          .map(ActivityNotification.fromServerJson)
           .toList();
-      ActivityStore.instance.replaceAll(items);
-      if (mounted) setState(() => _items = items);
+      final unread =
+          (data['unread'] as num?)?.toInt() ??
+          items.where((item) => item.unread).length;
+      if (!mounted) return;
+      setState(() {
+        _items = append ? [...?_items, ...items] : items;
+        _nextCursor = data['nextCursor'] as String?;
+        _unread = unread;
+        _loadingMore = false;
+        _error = null;
+      });
+      ActivityStore.instance.replaceAll(_items!);
+      ActivityStore.instance.setServerUnread(unread);
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (!mounted) return;
+      setState(() {
+        _loadingMore = false;
+        _error = error.message;
+      });
     } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Could not load notifications.');
-      }
+      if (!mounted) return;
+      setState(() {
+        _loadingMore = false;
+        _error = 'Could not load notifications.';
+      });
+    }
+  }
+
+  Future<void> _markRead(ActivityNotification item) async {
+    if (!item.unread) return;
+    try {
+      final data = await ApiClient.instance.markNotificationRead(item.id);
+      if (!mounted) return;
+      setState(() {
+        _items = [
+          for (final entry in _items ?? const <ActivityNotification>[])
+            entry.id == item.id ? entry.copyWith(unread: false) : entry,
+        ];
+        _unread = (data['unread'] as num?)?.toInt() ?? _unread - 1;
+      });
+      ActivityStore.instance.replaceAll(_items!);
+      ActivityStore.instance.setServerUnread(_unread);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(error.message)));
     }
   }
 
@@ -56,14 +87,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (items == null) return;
     try {
       await ApiClient.instance.markNotificationsRead();
-    } catch (_) {
-      // Keep the local read state; the next load reconciles with the server.
-    }
-    await ActivityStore.instance.markAllRead();
-    if (mounted) {
+      if (!mounted) return;
       setState(() {
         _items = [for (final item in items) item.copyWith(unread: false)];
+        _unread = 0;
       });
+      ActivityStore.instance.replaceAll(_items!);
+      ActivityStore.instance.setServerUnread(0);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Could not mark notifications read.')),
+      );
     }
   }
 
@@ -74,6 +109,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     'comment' => Icons.mode_comment_rounded,
     'comment_reply' => Icons.reply_rounded,
     'comment_reaction' => Icons.add_reaction_rounded,
+    'message' => Icons.chat_bubble_outline_rounded,
     _ => Icons.notifications_rounded,
   };
 
@@ -99,7 +135,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             children: [
               Expanded(
                 child: AppText(
-                  'Notifications',
+                  _unread > 0 ? 'Notifications ($_unread)' : 'Notifications',
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
@@ -155,6 +191,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                         color: Colors.transparent,
                         child: ListTile(
                           tileColor: Colors.transparent,
+                          onTap: item.unread ? () => _markRead(item) : null,
                           leading: CircleAvatar(
                             backgroundColor: item.kind == 'like'
                                 ? orange.withValues(alpha: .14)
@@ -196,6 +233,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
                               : null,
                         ),
                       ),
+                    ),
+                  ),
+                if (_nextCursor != null)
+                  TextButton(
+                    onPressed: _loadingMore
+                        ? null
+                        : () => _load(cursor: _nextCursor, append: true),
+                    child: AppText(
+                      _loadingMore ? 'Loading...' : 'Load more notifications',
                     ),
                   ),
               ],

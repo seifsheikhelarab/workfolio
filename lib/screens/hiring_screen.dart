@@ -5,6 +5,7 @@ import '../data/api_client.dart';
 import '../data/account_store.dart';
 import 'payments_screen.dart';
 import 'opportunity_form.dart';
+import 'opportunity_manage_screen.dart';
 
 class HiringPage extends StatefulWidget {
   const HiringPage({super.key, required this.onChoose, this.onWorkspace});
@@ -41,9 +42,7 @@ class _HiringPageState extends State<HiringPage> {
 
   Future<void> _loadFreelancers() async {
     try {
-      final data = await ApiClient.instance.freelancers();
-      final items = (data['data'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
+      final items = await ApiClient.instance.freelancers();
       final people = <(String, String, String, String, String)>[];
       for (final item in items) {
         final person = item['user'] as Map<String, dynamic>? ?? const {};
@@ -120,11 +119,12 @@ class _HiringPageState extends State<HiringPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (AccountStore.instance.accountType != 'Freelancer')
+          if (AccountStore.instance.canPublishOpportunities)
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: OutlinedButton.icon(
-                onPressed: () => openPaymentCheckout(context, sponsoredQuote()),
+                key: const ValueKey('hiring-sponsor-job'),
+                onPressed: () => showSponsorJobPicker(context),
                 icon: const Icon(Icons.campaign_outlined),
                 label: const AppText('Sponsored job advertisements'),
               ),
@@ -136,6 +136,21 @@ class _HiringPageState extends State<HiringPage> {
                 onPressed: widget.onWorkspace,
                 icon: const Icon(Icons.work_outline),
                 label: const AppText('Hiring & projects'),
+              ),
+            ),
+          if (AccountStore.instance.accountRole != AccountRole.freelancer)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: OutlinedButton.icon(
+                key: const ValueKey('manage-opportunities'),
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OpportunityManagePage(),
+                  ),
+                ),
+                icon: const Icon(Icons.folder_open_outlined),
+                label: const AppText('My opportunities'),
               ),
             ),
 
@@ -193,8 +208,7 @@ class _HiringPageState extends State<HiringPage> {
                     ),
                     const SizedBox(height: 8),
                     AppText(
-                      (AccountStore.instance.accountType == 'Hirer' ||
-                              AccountStore.instance.companySubscriptionActive)
+                      (AccountStore.instance.canOpenOpportunityComposer)
                           ? 'Post your project, explore creative specialists and find the perfect match.'
                           : 'Explore creative specialists and find the perfect match.',
                       style: const TextStyle(
@@ -216,8 +230,9 @@ class _HiringPageState extends State<HiringPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       textContent,
-                      if ((AccountStore.instance.accountType == 'Hirer' ||
-                          AccountStore.instance.companySubscriptionActive)) ...[
+                      if ((AccountStore
+                          .instance
+                          .canOpenOpportunityComposer)) ...[
                         const SizedBox(height: 19),
                         button,
                       ],
@@ -228,8 +243,7 @@ class _HiringPageState extends State<HiringPage> {
                 return Row(
                   children: [
                     Expanded(child: textContent),
-                    if ((AccountStore.instance.accountType == 'Hirer' ||
-                        AccountStore.instance.companySubscriptionActive)) ...[
+                    if ((AccountStore.instance.canOpenOpportunityComposer)) ...[
                       const SizedBox(width: 15),
                       button,
                     ],

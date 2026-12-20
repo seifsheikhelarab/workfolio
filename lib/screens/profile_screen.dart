@@ -11,6 +11,7 @@ import '../data/profile_content_store.dart';
 import '../widgets/common.dart';
 import '../widgets/post_comments.dart';
 import '../data/payment_data.dart';
+import '../data/business_suite.dart';
 import 'payments_screen.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -33,7 +34,6 @@ class _ProfilePageState extends State<ProfilePage> {
   Map<String, String> professionalDetails = {};
   List<String> savedSkills = const [];
   bool _mediaPhotos = true;
-  bool _showSamplePortfolio = true;
 
   List<Map<String, String>> projects = [];
 
@@ -105,7 +105,6 @@ class _ProfilePageState extends State<ProfilePage> {
       role = prefs.getString('profile_role') ?? role;
       location = prefs.getString('profile_location') ?? location;
       bio = prefs.getString('profile_bio') ?? bio;
-      _showSamplePortfolio = !prefs.containsKey('profile_email');
       savedSkills =
           prefs.getStringList('profile_skills_list') ??
           (prefs.getString('profile_skills') ?? '')
@@ -1049,19 +1048,50 @@ Shared from Workfolio.
                       ),
                     if (account.accountType == 'Company') ...[
                       const SizedBox(height: 9),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final files = await pickVerificationDocuments();
-                          if (files.isNotEmpty) {
-                            await account.saveVerificationFiles(files);
-                          }
-                        },
-                        icon: const Icon(Icons.upload_file),
-                        label: const AppText('Select legal documents'),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final files =
+                                  await pickVerificationDocumentFiles();
+                              if (files.isEmpty) return;
+                              final file = files.first;
+                              await account.saveCompanyDocument(
+                                category: 'commercial_registration',
+                                name: file.name,
+                                bytes: file.bytes,
+                              );
+                            },
+                            icon: const Icon(Icons.upload_file),
+                            label: const AppText('Commercial registration'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final files =
+                                  await pickVerificationDocumentFiles();
+                              if (files.isEmpty) return;
+                              final file = files.first;
+                              await account.saveCompanyDocument(
+                                category: 'tax_supporting',
+                                name: file.name,
+                                bytes: file.bytes,
+                              );
+                            },
+                            icon: const Icon(Icons.upload_file),
+                            label: const AppText('Tax / supporting documents'),
+                          ),
+                        ],
                       ),
                       const AppText(
-                        'Select sample files only. Secure document upload and administrative review are not connected.',
+                        'Both categories are required. Documents are uploaded securely when you submit.',
                       ),
+                      if (account.verificationRejected)
+                        AppText(
+                          'Rejected${(account.verificationReviewNote ?? '').isEmpty ? '' : ': ${account.verificationReviewNote}'}',
+                          style: const TextStyle(color: orange),
+                        ),
 
                       AppText(
                         '${account.verificationFiles.length} legal files selected.',
@@ -1069,6 +1099,19 @@ Shared from Workfolio.
                           color: Theme.of(context).brightness == Brightness.dark
                               ? orange
                               : Colors.black54,
+                        ),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton.icon(
+                          onPressed:
+                              account.verificationFiles.length >= 2 &&
+                                  account.companyTermsAccepted &&
+                                  !account.verificationSubmitted
+                              ? _submitVerification
+                              : null,
+                          icon: const Icon(Icons.send_outlined),
+                          label: const AppText('Submit company verification'),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1081,56 +1124,70 @@ Shared from Workfolio.
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const AppText(
-                        'EGP 25,000 / year',
-                        style: TextStyle(
+                      AppText(
+                        '${egp(account.companySubscription.amountMinor ?? businessSuiteAnnualMinor)} / year',
+                        style: const TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
-                      AppText(
-                        'Approximately USD ${(annualSubscriptionMinor / 100 / configuredEgpPerUsd).toStringAsFixed(0)} / year',
                       ),
                       const SizedBox(height: 8),
                       AppText(
                         account.companySubscriptionActive
                             ? 'Active · Business Suite Pro'
                             : account.isVerified
-                            ? 'Awaiting payment integration'
+                            ? 'Awaiting payment · ${account.companySubscription.status}'
                             : 'Locked · legal approval required',
                       ),
                       const AppText(
                         'Exclusive hiring dashboard, unlimited posts and offers, candidate recommendations and full project team matching.',
                       ),
                       const SizedBox(height: 10),
-                      const AppText('Subscription start: —'),
+                      AppText(
+                        'Subscription start: ${account.companySubscription.startsAt == null ? '—' : MaterialLocalizations.of(context).formatMediumDate(account.companySubscription.startsAt!)}',
+                      ),
                       AppText(
                         account.companySubscriptionExpiresAt == null
                             ? 'Expiration / renewal: —'
                             : 'Expiration / renewal: ${MaterialLocalizations.of(context).formatMediumDate(account.companySubscriptionExpiresAt!)}',
                       ),
-                      const AppText(
-                        'Payment history and receipts: no records connected',
-                      ),
                       const SizedBox(height: 10),
-                      FilledButton.icon(
-                        onPressed: account.companySubscriptionActive
-                            ? null
-                            : () =>
-                                  openPaymentCheckout(context, companyQuote()),
-                        icon: Icon(
-                          account.isVerified
-                              ? Icons.payments_outlined
-                              : Icons.lock_outline,
+                      if (account.canManageCompany)
+                        FilledButton.icon(
+                          key: const ValueKey('profile-subscription-checkout'),
+                          onPressed: account.companySubscriptionActive
+                              ? null
+                              : () => openPaymentCheckout(
+                                  context,
+                                  companyQuote(
+                                    organizationId:
+                                        account.activeOrganizationId ??
+                                        account.company?.id,
+                                    amountMinor:
+                                        account
+                                            .companySubscription
+                                            .amountMinor ??
+                                        businessSuiteAnnualMinor,
+                                  ),
+                                ),
+                          icon: Icon(
+                            account.isVerified
+                                ? Icons.payments_outlined
+                                : Icons.lock_outline,
+                          ),
+                          label: AppText(
+                            account.companySubscriptionActive
+                                ? 'Subscription active'
+                                : account.isVerified
+                                ? 'Pay annual subscription'
+                                : 'View subscription plan',
+                          ),
+                        )
+                      else
+                        const AppText(
+                          'Only company owners and admins can manage the subscription.',
+                          style: TextStyle(fontSize: 12),
                         ),
-                        label: AppText(
-                          account.companySubscriptionActive
-                              ? 'Subscription active'
-                              : account.isVerified
-                              ? 'Pay annual subscription'
-                              : 'View subscription plan',
-                        ),
-                      ),
                     ],
                   ],
                 ),
@@ -1239,7 +1296,7 @@ Shared from Workfolio.
                   ],
                 ),
                 const SizedBox(height: 13),
-                if (_mediaPhotos && _showSamplePortfolio)
+                if (_mediaPhotos && projects.isNotEmpty)
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final isSmall = constraints.maxWidth < 500;
@@ -1281,16 +1338,14 @@ Shared from Workfolio.
                         )
                         .toList();
                     if (added.isEmpty)
-                      return _showSamplePortfolio && _mediaPhotos
-                          ? const SizedBox.shrink()
-                          : Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              child: AppText(
-                                _mediaPhotos
-                                    ? 'No photos uploaded yet.'
-                                    : 'No files uploaded yet.',
-                              ),
-                            );
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: AppText(
+                          _mediaPhotos
+                              ? 'No photos uploaded yet.'
+                              : 'No files uploaded yet.',
+                        ),
+                      );
 
                     return Padding(
                       padding: const EdgeInsets.only(top: 12),
@@ -1401,9 +1456,9 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       await AccountStore.instance.setProfilePhoto(bytes);
     } on ApiException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: AppText(error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: AppText(error.message)));
       }
       return;
     }

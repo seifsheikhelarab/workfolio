@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/account_store.dart';
+import '../data/api_client.dart';
 import '../data/individual_terms.dart';
 import '../widgets/common.dart';
 
@@ -65,6 +67,11 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                   const AppText(
                     'Please read the terms and privacy policy before continuing.',
                   ),
+                  const SizedBox(height: 4),
+                  AppText(
+                    'Terms version ${AccountStore.instance.requiredConsentVersion('individual_terms')} · Privacy version ${AccountStore.instance.requiredConsentVersion('privacy_policy')}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
                   const SizedBox(height: 22),
                   TermsSections([
                     ...(freelancer ? freelancerTerms : recruiterTerms),
@@ -94,7 +101,20 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                   FilledButton(
                     key: const ValueKey('submit-individual-terms'),
                     onPressed: _accepted
-                        ? () => Navigator.pop(context, true)
+                        ? () async {
+                            if (ApiClient.instance.isAuthenticated) {
+                              try {
+                                await AccountStore.instance.acceptConsents(
+                                  AccountStore.instance.consentsForDocumentTypes(
+                                    const ['individual_terms', 'privacy_policy'],
+                                  ),
+                                );
+                              } catch (_) {
+                                // Keep the local acceptance when offline.
+                              }
+                            }
+                            if (context.mounted) Navigator.pop(context, true);
+                          }
                         : null,
                     child: const AppText('Agree and continue'),
                   ),

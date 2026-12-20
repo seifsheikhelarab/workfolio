@@ -1,169 +1,269 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
-import 'package:workfolio/data/opportunity_store.dart';
-import 'package:workfolio/screens/jobs_screen.dart';
 import 'package:workfolio/screens/hiring_screen.dart';
+import 'package:workfolio/screens/jobs_screen.dart';
+
+import 'support/mock_api.dart';
+
+Future<void> setAccount(
+  String type, {
+  bool verified = true,
+  bool companySubscription = false,
+}) async {
+  SharedPreferences.setMockInitialValues({
+    'account_type': type,
+    'account_verified': verified,
+    'profile_name': 'Test Hirer',
+    'profile_email': 'hirer@example.com',
+    if (companySubscription) ...{
+      'consent_company_terms_accepted': true,
+      'verification_files': ['a.pdf', 'b.pdf'],
+      'company_subscription_expires_at': '2027-01-01T00:00:00.000Z',
+      'company_subscription_status': 'active',
+      'company_subscription_plan': 'business_suite_pro',
+    },
+  });
+  await AccountStore.instance.initialize();
+}
+
+Future<void> openComposer(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1200, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(const MaterialApp(home: Scaffold(body: JobsPage())));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('post-opportunity')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> enter(WidgetTester tester, String key, String value) async {
+  final field = find.byKey(ValueKey('opportunity-$key'));
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+  await tester.pump();
+}
+
+Future<void> pickDeadline(WidgetTester tester) async {
+  final deadline = find.text('Application deadline');
+  await tester.ensureVisible(deadline);
+  await tester.tap(deadline);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  Future<void> account(String type, {bool verified = true}) async {
-    SharedPreferences.setMockInitialValues({
-      'account_type': type,
-      'account_verified': verified,
-      'profile_name': 'Test Hirer',
-    });
-    await AccountStore.instance.initialize();
-    await OpportunityStore.instance.initialize();
-  }
+  setUp(() {
+    installMockApi();
+  });
 
-  Future<OpportunityListing?> publish(String price, {bool project = false}) =>
-      OpportunityStore.instance.publish(
-        title: 'Local design role',
-        description: 'Design a complete website',
-        category: 'Graphic design',
-        skills: 'Figma',
-        deadline: DateTime.now().add(const Duration(days: 10)),
-        isProject: project,
-        price: price,
-        deliverables: 'Design files',
-        requirements: 'Portfolio',
-        experience: 'Junior',
-        employmentType: 'Full time',
-        location: 'Cairo',
-      );
+  testWidgets('freelancers never see publish or manage actions', (
+    tester,
+  ) async {
+    await setAccount('Freelancer');
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: JobsPage())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('post-opportunity')), findsNothing);
+    expect(find.text('Manage'), findsNothing);
 
-  test('only verified Hirer accounts can save valid priced listings', () async {
-    for (final type in ['Freelancer', 'Company']) {
-      await account(type);
-      expect(await publish('5000'), isNull);
-      expect(OpportunityStore.instance.listings, isEmpty);
-    }
-    await account('Hirer', verified: false);
-    expect(await publish('5000'), isNull);
-    await account('Hirer');
-    for (final invalid in ['', '0', '-500', 'negotiable', '20.999']) {
-      expect(await publish(invalid), isNull);
-      expect(await publish(invalid, project: true), isNull);
-    }
-    expect(await publish('5000'), isNotNull);
-    expect(await publish('1200.50', project: true), isNotNull);
-    await OpportunityStore.instance.initialize();
-    expect(OpportunityStore.instance.listings.length, 2);
-    expect(OpportunityStore.instance.listings.first.priceMinor, 120050);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: HiringPage(onChoose: (_) {})),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('post-opportunity')), findsNothing);
+    expect(find.byKey(const ValueKey('manage-opportunities')), findsNothing);
+  });
+
+  testWidgets('verified hirer sees publish and manage; unverified is locked', (
+    tester,
+  ) async {
+    await setAccount('Hirer');
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: JobsPage())),
+    );
+    await tester.pumpAndSettle();
+    final button = find.byKey(const ValueKey('post-opportunity'));
+    expect(button, findsOneWidget);
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+    expect(find.text('Manage'), findsOneWidget);
+
+    await setAccount('Hirer', verified: false);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: JobsPage())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Verify to post'), findsOneWidget);
     expect(
-      OpportunityStore.instance.listings.last.priceLabel,
-      'EGP 5,000.00 / monthly',
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('post-opportunity')))
+          .onPressed,
+      isNull,
     );
   });
 
-  testWidgets(
-    'Jobs and Hiring never expose the publish button to non-Hirer accounts',
-    (tester) async {
-      for (final role in ['Freelancer', 'Company']) {
-        await account(role);
-        await tester.pumpWidget(
-          const MaterialApp(home: Scaffold(body: JobsPage())),
-        );
-        await tester.pump();
-        expect(find.byKey(const ValueKey('post-opportunity')), findsNothing);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(body: HiringPage(onChoose: (_) {})),
-          ),
-        );
-        await tester.pump();
-        expect(find.byKey(const ValueKey('post-opportunity')), findsNothing);
-      }
-      await account('Hirer', verified: false);
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: JobsPage())),
-      );
-      await tester.pump();
-      final button = find.byKey(const ValueKey('post-opportunity'));
-      expect(find.text('Verify to post'), findsOneWidget);
-      expect(tester.widget<FilledButton>(button).onPressed, isNull);
-    },
-  );
+  testWidgets('company needs an active subscription to publish', (
+    tester,
+  ) async {
+    await setAccount('Company');
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: JobsPage())),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('post-opportunity')), findsNothing);
 
-  testWidgets(
-    'Hirer must provide a valid salary before publishing a job and it appears in Jobs',
-    (tester) async {
-      await account('Hirer');
-      tester.view.physicalSize = const Size(1200, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        const MaterialApp(home: Scaffold(body: JobsPage())),
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('post-opportunity')));
-      await tester.pumpAndSettle();
-      expect(find.text('Salary (EGP) · Required'), findsOneWidget);
-      final submit = find.byKey(const ValueKey('publish-opportunity'));
-      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
-      Future<void> enter(String key, String value) async {
-        final field = find.byKey(ValueKey('opportunity-$key'));
-        await tester.ensureVisible(field);
-        await tester.enterText(field, value);
-        await tester.pump();
-      }
+    await setAccount('Company', companySubscription: true);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: JobsPage())),
+    );
+    await tester.pumpAndSettle();
+    final button = find.byKey(const ValueKey('post-opportunity'));
+    expect(button, findsOneWidget);
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+  });
 
-      await enter('price', '0');
-      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
-      await enter('price', '6500');
-      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
-      await enter('title', 'Test local job');
-      await enter('description', 'Design a complete website');
-      await enter('skills', 'Figma');
-      await enter('experience', 'Junior');
-      await enter('employment', 'Full time');
-      await enter('location', 'Cairo');
-      await enter('requirements', 'Portfolio');
-      final deadline = find.text('Application deadline');
-      await tester.ensureVisible(deadline);
-      await tester.tap(deadline);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await tester.tap(submit);
-      await tester.pumpAndSettle();
-      expect(find.text('Test local job'), findsOneWidget);
-      expect(find.text('EGP 6,500.00 / monthly'), findsOneWidget);
-      expect(OpportunityStore.instance.listings.single.priceMinor, 650000);
-      await tester.tap(find.text('Test local job'));
-      await tester.pumpAndSettle();
-      expect(find.text('Design a complete website'), findsOneWidget);
-      expect(find.text('Required skills: Figma'), findsOneWidget);
-    },
-  );
+  testWidgets('publishing a job sends the server fields', (tester) async {
+    final requests = <http.Request>[];
+    installMockApi(requests: requests);
+    await setAccount('Hirer');
+    await openComposer(tester);
 
-  testWidgets(
-    'project pricing is required and commission appears only for valid fee',
-    (tester) async {
-      await account('Hirer');
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(body: JobsPage(initialProjects: true)),
-        ),
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('post-opportunity')));
-      await tester.pumpAndSettle();
-      expect(find.text('Total project fee (EGP) · Required'), findsOneWidget);
-      final submit = find.byKey(const ValueKey('publish-opportunity'));
-      expect(tester.widget<FilledButton>(submit).onPressed, isNull);
-      final price = find.byKey(const ValueKey('opportunity-price'));
-      await tester.ensureVisible(price);
-      await tester.enterText(price, '1000');
-      await tester.pump();
-      expect(find.text('Workfolio commission (6%): EGP 60.00'), findsOneWidget);
-      expect(
-        find.text('Freelancer net earnings (94%): EGP 940.00'),
-        findsOneWidget,
-      );
-      expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
-    },
-  );
+    await enter(tester, 'price', '6500');
+    await enter(tester, 'title', 'Senior brand designer');
+    await enter(tester, 'description', 'Design a complete brand system');
+    await enter(tester, 'skills', 'Figma, Branding');
+    await enter(tester, 'experience', 'Senior');
+    await enter(tester, 'location', 'Cairo');
+    await enter(tester, 'requirements', 'Portfolio');
+    await pickDeadline(tester);
+
+    final submit = find.byKey(const ValueKey('publish-opportunity'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    final publish = requests.singleWhere(
+      (request) =>
+          request.method == 'POST' && request.url.path == '/api/v1/jobs',
+    );
+    final body = jsonDecode(publish.body) as Map<String, dynamic>;
+    expect(body['title'], 'Senior brand designer');
+    expect(body['category'], 'Graphic design');
+    expect(body['skills'], ['Figma', 'Branding']);
+    expect(body['compensationMinor'], 650000);
+    expect(body['salaryPeriod'], 'Monthly');
+    expect(body['experience'], 'Senior');
+    expect(body['employmentType'], 'full_time');
+    expect(body['workMode'], 'onsite');
+    expect(body['location'], 'Cairo');
+    expect(body['deadline'], isNotNull);
+  });
+
+  testWidgets('publishing a project sends deliverables and fee', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    installMockApi(requests: requests);
+    await setAccount('Hirer');
+    tester.view.physicalSize = const Size(1200, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: JobsPage(initialProjects: true))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('post-opportunity')));
+    await tester.pumpAndSettle();
+
+    await enter(tester, 'price', '1200');
+    await enter(tester, 'title', 'Identity refresh');
+    await enter(tester, 'description', 'Refresh the whole brand identity');
+    await enter(tester, 'skills', 'Illustrator');
+    await enter(tester, 'deliverables', 'Logo and guidelines');
+    final projectDeadline = find.text('Project deadline');
+    await tester.ensureVisible(projectDeadline);
+    await tester.tap(projectDeadline);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    final submit = find.byKey(const ValueKey('publish-opportunity'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+
+    final publish = requests.singleWhere(
+      (request) =>
+          request.method == 'POST' && request.url.path == '/api/v1/projects',
+    );
+    final body = jsonDecode(publish.body) as Map<String, dynamic>;
+    expect(body['title'], 'Identity refresh');
+    expect(body['category'], 'Graphic design');
+    expect(body['skills'], ['Illustrator']);
+    expect(body['compensationMinor'], 120000);
+    expect(body['deliverables'], 'Logo and guidelines');
+  });
+
+  testWidgets('the composer shows the server quota and a 429 message', (
+    tester,
+  ) async {
+    installMockApi(
+      opportunityQuota: const {
+        'limit': 5,
+        'used': 3,
+        'remainingWeeklyOffers': 2,
+      },
+    );
+    await setAccount('Hirer');
+    await openComposer(tester);
+    expect(
+      find.text('2 of 5 offers remaining this week (3 used)'),
+      findsOneWidget,
+    );
+
+    installMockApi(
+      handler: (request) async {
+        if (request.method == 'POST' && request.url.path == '/api/v1/jobs') {
+          return http.Response(
+            jsonEncode({
+              'error': {
+                'code': 'weekly_quota_exceeded',
+                'message':
+                    'Weekly opportunity limit reached. Hirers can publish five opportunities every seven days.',
+              },
+            }),
+            429,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('{}', 200);
+      },
+    );
+    await enter(tester, 'price', '500');
+    await enter(tester, 'title', 'Brand designer');
+    await enter(tester, 'description', 'Design a complete brand system');
+    await enter(tester, 'skills', 'Figma');
+    await enter(tester, 'experience', 'Junior');
+    await pickDeadline(tester);
+    final submit = find.byKey(const ValueKey('publish-opportunity'));
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Weekly opportunity limit reached. Hirers can publish five opportunities every seven days.',
+      ),
+      findsOneWidget,
+    );
+  });
 }

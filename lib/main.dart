@@ -8,7 +8,7 @@ import 'data/api_client.dart';
 import 'data/post_comment_store.dart';
 import 'data/account_store.dart';
 import 'data/profile_content_store.dart';
-import 'data/opportunity_store.dart';
+import 'data/realtime_service.dart';
 import 'widgets/common.dart';
 import 'widgets/navigation.dart';
 import 'screens/feed_screen.dart';
@@ -22,6 +22,7 @@ import 'screens/messages_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/consultations_screen.dart';
+import 'screens/admin_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/company_access_screen.dart';
 import 'screens/company_business_dashboard.dart';
@@ -30,12 +31,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final prefs = await SharedPreferences.getInstance();
-  await ActivityStore.instance.initialize();
   await PostCommentStore.instance.initialize();
   await AccountStore.instance.initialize();
   await ProfileContentStore.instance.initialize();
   await ApiClient.instance.restoreSession();
-  await OpportunityStore.instance.initialize();
 
   runApp(
     WorkfolioApp(
@@ -202,8 +201,9 @@ class _WorkfolioAppState extends State<WorkfolioApp> {
         ),
       ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(_textScale)),
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(_textScale)),
         child: child ?? const SizedBox.shrink(),
       ),
       home: WorkfolioHome(
@@ -250,15 +250,38 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void initState() {
     super.initState();
     ApiClient.instance.onUnauthorized = () {
+      RealtimeService.instance.stop();
       AccountStore.instance.clearLocalData();
       if (mounted) setState(() => authenticated = false);
     };
     if (authenticated) {
-      AccountStore.instance.refreshFromServer().then((_) {
-        if (mounted) setState(() {});
-      }).catchError((Object error) {
-        debugPrint('Session refresh failed: $error');
-      });
+      _startRealtime();
+      _refreshAccount();
+    }
+  }
+
+  Future<void> _refreshAccount() async {
+    try {
+      await AccountStore.instance.refreshFromServer();
+      if (mounted) setState(() {});
+    } catch (error) {
+      debugPrint('Session refresh failed: $error');
+    }
+  }
+
+  void _startRealtime() {
+    RealtimeService.instance.start();
+    _seedUnread();
+  }
+
+  Future<void> _seedUnread() async {
+    try {
+      final data = await ApiClient.instance.notifications(limit: 1);
+      ActivityStore.instance.setServerUnread(
+        (data['unread'] as num?)?.toInt() ?? 0,
+      );
+    } catch (_) {
+      // The badge also refreshes from the notifications page and SSE.
     }
   }
 
@@ -275,10 +298,13 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void _onAuthenticated() {
     setState(() {
       authenticated = true;
-      if (AccountStore.instance.accountType == 'Company')
+      if (AccountStore.instance.accountRole == AccountRole.company) {
         current = Section.business;
+      }
     });
-    if (AccountStore.instance.accountType == 'Company') return;
+    _startRealtime();
+    _refreshAccount();
+    if (AccountStore.instance.accountRole == AccountRole.company) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !AccountStore.instance.isVerified) {
         _showVerificationPending();
@@ -294,9 +320,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, refreshDialog) {
           final foreground = Theme.of(context).colorScheme.onSurface;
-          final isPerson =
-              account.accountType == 'Hirer' ||
-              account.accountType == 'Freelancer';
+          final isPerson = account.accountRole != AccountRole.company;
           Future<void> capture({required bool selfie}) async {
             try {
               final photo = await ImagePicker().pickImage(
@@ -468,7 +492,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
 
   void searchForSkill(String skill) {
     setState(() {
-      current = Section.jobs;
+      current = Section.search;
       selectedTalentId = null;
       searchController.text = skill;
     });
@@ -477,6 +501,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   @override
   void dispose() {
     searchController.dispose();
+    RealtimeService.instance.stop();
     super.dispose();
   }
 
@@ -631,11 +656,17 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
           onTextScaleChanged: widget.onTextScaleChanged,
           darkMode: widget.darkMode,
           onDarkModeChanged: widget.onDarkModeChanged,
-          onLoggedOut: () => setState(() => authenticated = false),
+          onLoggedOut: () {
+            RealtimeService.instance.stop();
+            setState(() => authenticated = false);
+          },
         );
 
       case Section.consultations:
         return const ConsultationsPage();
+
+      case Section.admin:
+        return const AdminPage();
     }
   }
 }

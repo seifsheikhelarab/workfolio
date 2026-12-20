@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/chat_safety.dart';
 import 'package:workfolio/screens/messages_screen.dart';
 
@@ -7,11 +11,7 @@ import 'support/mock_api.dart';
 
 void main() {
   setUp(() {
-    installMockApi(
-      conversations: [
-        conversationFixture(id: 'c1', name: 'Sara Mohamed'),
-      ],
-    );
+    SharedPreferences.setMockInitialValues({});
   });
 
   test('safety checks detect external contacts and payment details', () {
@@ -39,44 +39,82 @@ void main() {
   });
 
   testWidgets(
-    'chat blocks external contacts and creates local alert; report also works',
+    'local check only previews; the server 422 blocks and reports reach the server',
     (tester) async {
+      final requests = <http.Request>[];
+      installMockApi(
+        requests: requests,
+        conversations: [conversationFixture(id: 'c1', name: 'Sara Mohamed')],
+        handler: (request) {
+          if (request.method == 'POST' &&
+              request.url.path.endsWith('/messages') &&
+              (jsonDecode(request.body) as Map)['body']
+                  .toString()
+                  .contains('sample@example.com')) {
+            return Future.value(
+              http.Response(
+                jsonEncode({
+                  'error': {
+                    'code': 'unsafe_content',
+                    'message':
+                        'Message blocked: remove contact details or off-platform payment information.',
+                  },
+                }),
+                422,
+                headers: {'content-type': 'application/json'},
+              ),
+            );
+          }
+          return null;
+        },
+      );
       await tester.binding.setSurfaceSize(const Size(1440, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: MessagesPage())),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Sara Mohamed').first);
+      await tester.pumpAndSettle();
+
       final send = find.byTooltip('Send message');
       final input = find.byType(TextField).last;
       await tester.enterText(input, 'Hello, project is ready.');
       await tester.tap(send);
       await tester.pumpAndSettle();
       expect(find.text('Hello, project is ready.'), findsWidgets);
+
       await tester.enterText(input, 'Contact sample@example.com');
       await tester.tap(send);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.textContaining('Message blocked.'), findsOneWidget);
-      expect(
-        find.textContaining('Safety alert recorded in this preview'),
-        findsOneWidget,
-      );
       expect(
         find.widgetWithText(Bubble, 'Contact sample@example.com'),
         findsNothing,
       );
-      // Let the blocked-message snackbar finish and expire before reporting,
-      // or the report snackbar stays queued behind it.
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Contact sample@example.com'), findsOneWidget);
+      expect(
+        requests.where(
+          (request) =>
+              request.method == 'POST' &&
+              request.url.path.endsWith('/messages'),
+        ),
+        hasLength(2),
+      );
+
       await tester.tap(find.byTooltip('Report conversation'));
       await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Harassment');
       await tester.tap(find.text('Report'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Report alert created locally'),
+        find.textContaining('Report submitted to Workfolio'),
         findsOneWidget,
       );
+      final report = requests.singleWhere(
+        (request) => request.url.path.endsWith('/report'),
+      );
+      expect(jsonDecode(report.body), {'reason': 'Harassment'});
     },
   );
 }

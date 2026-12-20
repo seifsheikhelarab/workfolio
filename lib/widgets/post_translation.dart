@@ -1,12 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../data/api_client.dart';
 import 'localized_text.dart';
 
-/// Displays user-authored copy verbatim and offers an Arabic translation when
-/// one is available for the post. Names and company names are never translated.
+/// Displays user-authored copy verbatim and offers a server translation.
+///
+/// Names and company names are never translated: only the post body is sent
+/// to `POST /api/v1/posts/{id}/translate`.
 class PostTranslation extends StatefulWidget {
-  const PostTranslation({super.key, required this.text, this.style});
+  const PostTranslation({
+    super.key,
+    required this.postId,
+    required this.text,
+    this.style,
+  });
 
+  final String postId;
   final String text;
   final TextStyle? style;
 
@@ -16,12 +25,58 @@ class PostTranslation extends StatefulWidget {
 
 class _PostTranslationState extends State<PostTranslation> {
   bool _showTranslation = false;
+  bool _loading = false;
+  String? _translation;
+  String? _error;
 
-  String? get _translation => _arabicPostTranslations[widget.text.trim()];
+  String get _targetLanguage =>
+      Localizations.localeOf(context).languageCode == 'ar' ? 'en' : 'ar';
+
+  Future<void> _toggleTranslation() async {
+    if (_showTranslation) {
+      setState(() => _showTranslation = false);
+      return;
+    }
+    if (_translation != null) {
+      setState(() => _showTranslation = true);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await ApiClient.instance.translatePost(
+        widget.postId,
+        _targetLanguage,
+      );
+      if (!mounted) return;
+      setState(() {
+        _translation = data['translatedText'] as String? ?? '';
+        _showTranslation = true;
+        _loading = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = appString(
+          context,
+          'Translation is unavailable for this post.',
+        );
+        _loading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final translation = _translation;
+    final translated = _translation;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -29,9 +84,14 @@ class _PostTranslationState extends State<PostTranslation> {
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
-            onPressed: () =>
-                setState(() => _showTranslation = !_showTranslation),
-            icon: const Icon(Icons.translate, size: 17),
+            onPressed: _loading ? null : _toggleTranslation,
+            icon: _loading
+                ? const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.translate, size: 17),
             label: Text(
               appString(
                 context,
@@ -44,22 +104,27 @@ class _PostTranslationState extends State<PostTranslation> {
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 8, bottom: 8),
             child: Text(
-              translation ??
-                  appString(
-                      context, 'Translation is unavailable for this post.'),
-              style: widget.style?.copyWith(fontStyle: FontStyle.italic) ??
+              translated == null || translated.isEmpty
+                  ? appString(
+                      context,
+                      'Translation is unavailable for this post.',
+                    )
+                  : translated,
+              style:
+                  widget.style?.copyWith(fontStyle: FontStyle.italic) ??
                   const TextStyle(fontStyle: FontStyle.italic),
               textAlign: TextAlign.start,
+            ),
+          ),
+        if (_error != null && !_showTranslation)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 8, bottom: 8),
+            child: Text(
+              _error!,
+              style: const TextStyle(fontSize: 12, color: Colors.orange),
             ),
           ),
       ],
     );
   }
 }
-
-const Map<String, String> _arabicPostTranslations = {
-  'A little look at a brand refresh I wrapped up this week ✨ The goal was to make a neighborhood coffee shop feel warm, familiar, and just a bit unexpected.':
-      'لمحة عن تحديث هوية أنجزته هذا الأسبوع ✨ كان الهدف منح مقهى الحي طابعًا دافئًا وأليفًا ومميزًا.',
-  'We’re looking for a creative mind to help us shape the visual identity of our new product. Remote and flexible. Know someone great?':
-      'نبحث عن مبدع يساعدنا في تصميم الهوية البصرية لمنتجنا الجديد. العمل عن بُعد وبمرونة. هل تعرف شخصًا مناسبًا؟',
-};

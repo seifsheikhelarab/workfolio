@@ -1,4 +1,5 @@
 const businessSuiteName = 'Business Suite Pro';
+const businessSuitePlan = 'business_suite_pro';
 const businessSuiteTermsVersion = '2026-12-11';
 const freeRecruiterWeeklyOfferLimit = 5;
 const businessSuiteAnnualMinor = 2500000;

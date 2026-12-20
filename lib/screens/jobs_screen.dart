@@ -1,10 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../widgets/common.dart';
-import '../data/api_client.dart';
 import '../data/account_store.dart';
-import '../data/opportunity_store.dart';
+import '../data/api_client.dart';
+import '../data/payment_data.dart';
+import '../widgets/common.dart';
 import 'opportunity_form.dart';
+import 'opportunity_manage_screen.dart';
 
 class JobsPage extends StatefulWidget {
   const JobsPage({super.key, this.search = '', this.initialProjects = false});
@@ -16,84 +19,19 @@ class JobsPage extends StatefulWidget {
   State<JobsPage> createState() => _JobsPageState();
 }
 
+enum _OpportunityScope { browse, manage }
+
 class _JobsPageState extends State<JobsPage> {
-  late TextEditingController searchController;
-
-  final Set<String> savedJobs = {};
-
-  List<(String, String, String, String, String, String)> _jobs = const [];
-  final Map<String, Map<String, dynamic>> _serverJobs = {};
-  final Map<(String, String, String, String, String, String), String>
-  _serverIdByTuple = {};
-  final Set<String> _appliedJobs = {};
-  final Map<String, String> _workModes = {};
-  bool _loadingJobs = true;
-  String? _jobsError;
-
-  String selectedMode = 'All';
-  bool projectsOnly = false;
-
-  @override
-  void initState() {
-    super.initState();
-    searchController = TextEditingController(text: widget.search);
-    _loadJobs();
-    projectsOnly = widget.initialProjects;
-    OpportunityStore.instance.initialize();
-  }
-
-  Future<void> _loadJobs() async {
-    setState(() {
-      _loadingJobs = true;
-      _jobsError = null;
-    });
-    try {
-      _serverJobs.clear();
-      _serverIdByTuple.clear();
-      _workModes.clear();
-      savedJobs.clear();
-      _appliedJobs.clear();
-      final items = <Map<String, dynamic>>[];
-      final seenCursors = <String>{};
-      String? cursor;
-      do {
-        final data = await ApiClient.instance.jobs(cursor: cursor);
-        items.addAll(
-          (data['items'] as List<dynamic>? ?? const [])
-              .cast<Map<String, dynamic>>(),
-        );
-        cursor = data['nextCursor'] as String?;
-        if (cursor != null && !seenCursors.add(cursor)) break;
-      } while (cursor != null);
-      final tuples = <(String, String, String, String, String, String)>[];
-      for (final item in items) {
-        final tuple = _toTuple(item);
-        final id = item['id'] as String;
-        _serverIdByTuple[tuple] = id;
-        _serverJobs[id] = item;
-        _workModes[id] = switch (item['workMode'] as String?) {
-          'remote' => 'Remote',
-          'hybrid' => 'Hybrid',
-          _ => 'On-site',
-        };
-        final viewer = item['viewer'] as Map<String, dynamic>?;
-        if (viewer?['saved'] == true) savedJobs.add(id);
-        if (viewer?['applied'] == true) _appliedJobs.add(id);
-        tuples.add(tuple);
-      }
-      if (!mounted) return;
-      setState(() {
-        _jobs = tuples;
-        _loadingJobs = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _jobsError = 'Could not load jobs.';
-        _loadingJobs = false;
-      });
-    }
-  }
+  late final TextEditingController searchController;
+  Timer? _debounce;
+  _OpportunityScope _scope = _OpportunityScope.browse;
+  late bool _projectsOnly = widget.initialProjects;
+  String _selectedMode = 'All';
+  List<Map<String, dynamic>> _items = const [];
+  String? _nextCursor;
+  bool _loading = true;
+  String? _error;
+  int _loadGeneration = 0;
 
   static const _employmentLabels = {
     'full_time': 'Full time',
@@ -102,244 +40,247 @@ class _JobsPageState extends State<JobsPage> {
     'contract': 'Contract',
   };
 
-  (String, String, String, String, String, String) _toTuple(
-    Map<String, dynamic> job,
-  ) {
-    final company = job['companyName'] as String? ?? '';
-    final initials = company
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
-    return (
-      job['title'] as String? ?? '',
-      company,
-      job['location'] as String? ?? '',
-      _employmentLabels[job['employmentType']] ?? 'Full time',
-      job['salaryText'] as String? ?? '',
-      initials.isEmpty ? 'WF' : initials,
-    );
+  bool get _canManage =>
+      AccountStore.instance.accountRole != AccountRole.freelancer;
+
+  @override
+  void initState() {
+    super.initState();
+    searchController = TextEditingController(text: widget.search);
+    _loadBrowse();
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     searchController.dispose();
     super.dispose();
   }
 
-  String jobId((String, String, String, String, String, String) job) {
-    return _serverIdByTuple[job] ?? '${job.$1}_${job.$2}';
-  }
+  String? get _workModeParam => switch (_selectedMode) {
+    'Remote' => 'remote',
+    'On-site' => 'onsite',
+    'Hybrid' => 'hybrid',
+    _ => null,
+  };
 
-  List<(String, String, String, String, String, String)> getFilteredJobs(
-    List<(String, String, String, String, String, String)> jobs,
-  ) {
-    final query = searchController.text.toLowerCase().trim();
-
-    return jobs.where((job) {
-      final searchable = [
-        job.$1,
-        job.$2,
-        job.$3,
-        job.$4,
-        job.$5,
-      ].join(' ').toLowerCase();
-
-      final matchesSearch = query.isEmpty || searchable.contains(query);
-
-      final mode = _workModes[jobId(job)]?.toLowerCase() ?? '';
-      final matchesMode =
-          selectedMode == 'All' || mode == selectedMode.toLowerCase();
-
-      final isProject = job.$4 == 'Freelance' || job.$5 == 'Project based';
-      return matchesSearch && matchesMode && isProject == projectsOnly;
-    }).toList();
-  }
-
-  Future<void> toggleBookmark(
-    (String, String, String, String, String, String) job, {
-    String? listingId,
-  }) async {
-    final id = listingId ?? jobId(job);
-    final server = listingId == null ? _serverJobs[id] : null;
-    bool saved;
-    if (server != null) {
-      try {
-        final data = await ApiClient.instance.toggleJobSave(
-          server['id'] as String,
-        );
-        saved = data['saved'] as bool? ?? !savedJobs.contains(id);
-      } on ApiException catch (error) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: AppText(error.message)),
-        );
-        return;
-      } catch (_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('Could not reach the server.')),
-        );
-        return;
-      }
-    } else {
-      saved = !savedJobs.contains(id);
-    }
-    if (!mounted) return;
+  Future<void> _loadBrowse({bool refresh = true}) async {
+    final generation = ++_loadGeneration;
+    final projects = _projectsOnly;
     setState(() {
-      if (saved) {
-        savedJobs.add(id);
-      } else {
-        savedJobs.remove(id);
-      }
+      _loading = true;
+      _error = null;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: AppText(
-          saved ? 'Job added to saved jobs' : 'Job removed from saved jobs',
-        ),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-  }
-
-  Future<void> showFilters() async {
-    String tempMode = selectedMode;
-
-    final result = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return GlassSurface(
-              radius: 24,
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        AppText(
-                          'Filter Jobs',
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color:
-                                (Theme.of(context).brightness == Brightness.dark
-                                ? canvas
-                                : navy),
-                            fontFamily: displayFont,
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const AppText(
-                      'Work Mode',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 9,
-                      runSpacing: 9,
-                      children: ['All', 'Remote', 'On-site', 'Hybrid'].map((
-                        mode,
-                      ) {
-                        final selected = tempMode == mode;
-
-                        return ChoiceChip(
-                          label: AppText(mode),
-                          selected: selected,
-                          onSelected: (_) {
-                            setModalState(() {
-                              tempMode = mode;
-                            });
-                          },
-                          selectedColor:
-                              Theme.of(context).brightness == Brightness.dark
-                              ? navy
-                              : const Color(0xffdcebf7),
-                          labelStyle: TextStyle(
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? (selected ? canvas : orange)
-                                : (selected ? navy : Colors.black87),
-                            fontWeight: selected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 28),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () {
-                              Navigator.pop(context, 'All');
-                            },
-                            child: const AppText('Reset'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: navy,
-                              foregroundColor:
-                                  (Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? canvas
-                                  : Colors.white),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(context, tempMode);
-                            },
-                            child: const AppText('Apply Filters'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ),
-              ),
+    try {
+      final cursor = refresh ? null : _nextCursor;
+      final query = searchController.text.trim();
+      final data = projects
+          ? await ApiClient.instance.projects(
+              q: query,
+              workMode: _workModeParam,
+              cursor: cursor,
+            )
+          : await ApiClient.instance.jobs(
+              q: query,
+              workMode: _workModeParam,
+              cursor: cursor,
             );
-          },
-        );
-      },
-    );
-
-    if (result != null) {
+      final page = (data['items'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>();
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        selectedMode = result;
+        _items = refresh ? page : [..._items, ...page];
+        _nextCursor = data['nextCursor'] as String?;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      setState(() {
+        _error = projects ? 'Could not load projects.' : 'Could not load jobs.';
+        _loading = false;
       });
     }
   }
 
-  void showJobDetails(
-    (String, String, String, String, String, String) job, {
-    OpportunityListing? listing,
-  }) {
-    showModalBottomSheet(
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), _loadBrowse);
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  void _replaceItem(String id, Map<String, dynamic> updated) {
+    final index = _items.indexWhere((item) => item['id'] == id);
+    if (index < 0) return;
+    setState(() => _items[index].addAll(updated));
+  }
+
+  Map<String, dynamic> _viewerOf(Map<String, dynamic> item) =>
+      (item['viewer'] as Map<String, dynamic>?) ?? const {};
+
+  Future<bool> _toggleSave(
+    Map<String, dynamic> item, {
+    required VoidCallback refreshSheet,
+  }) async {
+    try {
+      final saved = _projectsOnly
+          ? await ApiClient.instance.toggleProjectSave(item['id'] as String)
+          : await ApiClient.instance.toggleJobSave(item['id'] as String);
+      final value = saved['saved'] as bool? ?? false;
+      _replaceItem(item['id'] as String, {
+        'viewer': {..._viewerOf(item), 'saved': value},
+      });
+      refreshSheet();
+      _snack(value ? 'Saved' : 'Removed from saved');
+      return value;
+    } on ApiException catch (error) {
+      _snack(error.message);
+    } catch (_) {
+      _snack('Could not reach the server.');
+    }
+    return false;
+  }
+
+  Future<void> _toggleInterest(
+    Map<String, dynamic> item, {
+    required VoidCallback refreshSheet,
+  }) async {
+    try {
+      final result = await ApiClient.instance.toggleProjectInterest(
+        item['id'] as String,
+      );
+      final interested = result['interested'] as bool? ?? false;
+      _replaceItem(item['id'] as String, {
+        'interested': interested,
+        'interestCount':
+            ((item['interestCount'] as int? ?? 0) + (interested ? 1 : -1))
+                .clamp(0, 1 << 30),
+      });
+      refreshSheet();
+    } on ApiException catch (error) {
+      _snack(error.message);
+    } catch (_) {
+      _snack('Could not reach the server.');
+    }
+  }
+
+  Future<void> _applyJob(
+    Map<String, dynamic> item, {
+    required VoidCallback refreshSheet,
+  }) async {
+    final note = await _promptText(
+      title: 'Apply for this job?',
+      message: 'You are about to apply for ${item['title']}.',
+      hint: 'Add a note for the hirer (optional)',
+      action: 'Send application',
+      required: false,
+    );
+    if (note == null) return;
+    try {
+      final result = await ApiClient.instance.applyToJob(
+        item['id'] as String,
+        note: note,
+      );
+      _replaceItem(item['id'] as String, {
+        'viewer': {
+          ..._viewerOf(item),
+          'applied': true,
+          'applicationStatus': result['status'] ?? 'applied',
+        },
+      });
+      refreshSheet();
+      _snack('Application submitted.');
+    } on ApiException catch (error) {
+      _snack(error.message);
+    } catch (_) {
+      _snack('Could not reach the server.');
+    }
+  }
+
+  Future<void> _applyProject(
+    Map<String, dynamic> item, {
+    required VoidCallback refreshSheet,
+  }) async {
+    final proposal = await _promptText(
+      title: 'Submit a proposal',
+      message:
+          'Tell ${item['ownerName'] ?? 'the owner'} how you would approach ${item['title']}.',
+      hint: 'Your proposal',
+      action: 'Send proposal',
+      required: true,
+    );
+    if (proposal == null) return;
+    try {
+      final result = await ApiClient.instance.applyToProject(
+        item['id'] as String,
+        proposal: proposal,
+      );
+      _replaceItem(item['id'] as String, {
+        'viewer': {
+          ..._viewerOf(item),
+          'applied': true,
+          'applicationStatus': result['status'] ?? 'pending',
+        },
+      });
+      refreshSheet();
+      _snack('Proposal sent.');
+    } on ApiException catch (error) {
+      _snack(error.message);
+    } catch (_) {
+      _snack('Could not reach the server.');
+    }
+  }
+
+  Future<void> _withdraw(
+    Map<String, dynamic> item, {
+    required VoidCallback refreshSheet,
+  }) async {
+    try {
+      final result = _projectsOnly
+          ? await ApiClient.instance.withdrawProjectApplication(
+              item['id'] as String,
+            )
+          : await ApiClient.instance.withdrawJobApplication(
+              item['id'] as String,
+            );
+      _replaceItem(item['id'] as String, {
+        'viewer': {
+          ..._viewerOf(item),
+          'applicationStatus': result['status'] ?? 'withdrawn',
+        },
+      });
+      refreshSheet();
+      _snack('Application withdrawn.');
+    } on ApiException catch (error) {
+      _snack(error.message);
+    } catch (_) {
+      _snack('Could not reach the server.');
+    }
+  }
+
+  Future<String?> _promptText({
+    required String title,
+    required String message,
+    required String hint,
+    required String action,
+    required bool required,
+  }) => showDialog<String>(
+    context: context,
+    builder: (_) => _TextPromptDialog(
+      title: title,
+      message: message,
+      hint: hint,
+      action: action,
+      required: required,
+    ),
+  );
+
+  void _showDetails(Map<String, dynamic> item) {
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -347,411 +288,415 @@ class _JobsPageState extends State<JobsPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            final saved = savedJobs.contains(listing?.id ?? jobId(job));
-
-            return GlassSurface(
-              radius: 24,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  24,
-                  24,
-                  MediaQuery.of(context).viewInsets.bottom + 24,
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 58,
-                            height: 58,
-                            decoration: BoxDecoration(
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? const Color(0xff243b57)
-                                  : const Color(0xffedf3fa),
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Center(
-                              child: AppText(
-                                job.$6,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          final viewer = _viewerOf(item);
+          final saved = viewer['saved'] == true;
+          final applied = viewer['applied'] == true;
+          final status = viewer['applicationStatus'] as String?;
+          final withdrawn = status == 'withdrawn';
+          final canApply = AccountStore.instance.canApplyForOpportunities;
+          final skills = (item['skills'] as List<dynamic>? ?? const [])
+              .cast<String>();
+          return GlassSurface(
+            radius: 24,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                24,
+                24,
+                24,
+                MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AppText(
+                                item['title'] as String? ?? '',
                                 style: TextStyle(
-                                  color:
-                                      (Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? canvas
-                                      : navy),
+                                  fontSize: 19,
+                                  color: dark ? canvas : navy,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 20,
                                   fontFamily: displayFont,
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppText(
-                                  job.$1,
-                                  style: TextStyle(
-                                    fontSize: 19,
-                                    color:
-                                        (Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? canvas
-                                        : navy),
-                                    fontWeight: FontWeight.bold,
-                                    fontFamily: displayFont,
-                                  ),
+                              const SizedBox(height: 4),
+                              AppText(
+                                _projectsOnly
+                                    ? (item['ownerName'] as String? ?? 'Hirer')
+                                    : (item['companyName'] as String? ?? ''),
+                                style: TextStyle(
+                                  color: dark ? orange : Colors.black54,
                                 ),
-                                const SizedBox(height: 4),
-                                AppText(
-                                  job.$2,
-                                  style: TextStyle(
-                                    color:
-                                        (Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? orange
-                                        : Colors.black54),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          IconButton(
-                            onPressed: () async {
-                              await toggleBookmark(job, listingId: listing?.id);
-                              setSheetState(() {});
-                            },
-                            icon: Icon(
-                              saved ? Icons.bookmark : Icons.bookmark_border,
-                              color: saved ? navy : Colors.black45,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      const Divider(),
-                      const SizedBox(height: 14),
-                      AppText(
-                        'Job Information',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color:
-                              (Theme.of(context).brightness == Brightness.dark
-                              ? canvas
-                              : navy),
                         ),
+                        IconButton(
+                          key: const ValueKey('details-save'),
+                          onPressed: () async {
+                            await _toggleSave(
+                              item,
+                              refreshSheet: () => setSheetState(() {}),
+                            );
+                          },
+                          icon: Icon(
+                            saved ? Icons.bookmark : Icons.bookmark_border,
+                            color: saved ? navy : Colors.black45,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    const Divider(),
+                    const SizedBox(height: 10),
+                    AppText(
+                      _projectsOnly ? 'Project Information' : 'Job Information',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: dark ? canvas : navy,
                       ),
-                      const SizedBox(height: 14),
-                      _detailRow(Icons.location_on_outlined, job.$3),
-                      const SizedBox(height: 12),
-                      _detailRow(Icons.work_outline, job.$4),
-                      const SizedBox(height: 12),
-                      _detailRow(Icons.star_outline, job.$5),
-                      const SizedBox(height: 24),
+                    ),
+                    const SizedBox(height: 14),
+                    if ((item['location'] as String? ?? '').isNotEmpty)
+                      _detailRow(Icons.location_on_outlined, item['location']),
+                    if (!_projectsOnly)
+                      _detailRow(
+                        Icons.work_outline,
+                        _employmentLabels[item['employmentType']] ??
+                            (item['employmentType'] as String? ?? ''),
+                      ),
+                    _detailRow(
+                      Icons.star_outline,
+                      (item['salaryText'] as String? ?? '').isNotEmpty
+                          ? item['salaryText'] as String
+                          : egp(item['compensationMinor'] as int? ?? 0),
+                    ),
+                    if (item['deadline'] != null)
+                      _detailRow(
+                        Icons.calendar_month,
+                        'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(item['deadline'] as String))}',
+                      ),
+                    if (!_projectsOnly && sponsoredLabel(item) != null)
+                      _detailRow(
+                        Icons.campaign_outlined,
+                        sponsoredLabel(item)!,
+                      ),
+                    if (_projectsOnly)
+                      _detailRow(
+                        Icons.people_outline,
+                        '${item['interestCount'] ?? 0} interested',
+                      ),
+                    const SizedBox(height: 18),
+                    if ((item['description'] as String? ?? '').isNotEmpty) ...[
                       AppText(
                         'About this opportunity',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color:
-                              (Theme.of(context).brightness == Brightness.dark
-                              ? canvas
-                              : navy),
+                          color: dark ? canvas : navy,
                         ),
                       ),
                       const SizedBox(height: 8),
                       AppText(
-                        listing?.description ?? 'Explore this opportunity and find out if it matches your skills and career goals.',
+                        item['description'] as String,
                         style: TextStyle(
-                          color:
-                              (Theme.of(context).brightness == Brightness.dark
-                              ? orange
-                              : Colors.black54),
+                          color: dark ? orange : Colors.black54,
                           height: 1.6,
                         ),
                       ),
-                      if (listing != null) ...[
-                        const SizedBox(height: 14),
-                        _detailRow(
-                          Icons.checklist,
-                          'Required skills: ${listing.skills}',
+                      const SizedBox(height: 14),
+                    ],
+                    if (skills.isNotEmpty)
+                      _detailRow(
+                        Icons.checklist,
+                        'Required skills: ${skills.join(', ')}',
+                      ),
+                    if ((item['deliverables'] as String? ?? '').isNotEmpty)
+                      _detailRow(
+                        Icons.assignment_outlined,
+                        'Deliverables: ${item['deliverables']}',
+                      ),
+                    if ((item['experience'] as String? ?? '').isNotEmpty)
+                      _detailRow(
+                        Icons.workspace_premium_outlined,
+                        'Experience: ${item['experience']}',
+                      ),
+                    if ((item['requirements'] as String? ?? '').isNotEmpty)
+                      _detailRow(Icons.info_outline, item['requirements']),
+                    const SizedBox(height: 20),
+                    if (applied)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: dark
+                              ? const Color(0xff243b57)
+                              : const Color(0xffedf3fa),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        const SizedBox(height: 8),
-                        _detailRow(
-                          Icons.calendar_month,
-                          'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(listing.deadline)}',
-                        ),
-                        if (listing.deliverables.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          _detailRow(
-                            Icons.assignment_outlined,
-                            'Deliverables: ${listing.deliverables}',
-                          ),
-                        ],
-                        if (listing.experience.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          _detailRow(
-                            Icons.workspace_premium_outlined,
-                            'Experience: ${listing.experience}',
-                          ),
-                        ],
-                        if (listing.requirements.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          _detailRow(Icons.info_outline, listing.requirements),
-                        ],
-                      ],
-                      const SizedBox(height: 24),
-                      ListenableBuilder(
-                        listenable: AccountStore.instance,
-                        builder: (context, _) {
-                          final account = AccountStore.instance;
-                          final canApply = account.canApplyForOpportunities;
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (!canApply) ...[
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.lock_outline,
-                                      size: 20,
-                                      color: orange,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: AppText(
-                                        account.applicationRestrictionMessage,
-                                        style: const TextStyle(color: orange),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 12),
-                              ],
-                              SizedBox(
-                                height: 50,
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: navy,
-                                    foregroundColor:
-                                        Theme.of(context).brightness ==
-                                            Brightness.dark
-                                        ? canvas
-                                        : Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                  ),
-                                  onPressed: !canApply
-                                      ? null
-                                      : () {
-                                          Navigator.pop(sheetContext);
-                                          showApplyMessage(job);
-                                        },
-                                  child: const AppText(
-                                    'Apply Now',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AppText(
+                              'Application status: ${status ?? 'applied'}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (!withdrawn) ...[
+                              const SizedBox(height: 8),
+                              OutlinedButton(
+                                key: const ValueKey('withdraw-application'),
+                                onPressed: () async {
+                                  await _withdraw(
+                                    item,
+                                    refreshSheet: () => setSheetState(() {}),
+                                  );
+                                },
+                                child: const AppText('Withdraw application'),
                               ),
                             ],
-                          );
-                        },
-                      ),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      if (!canApply)
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.lock_outline,
+                              size: 20,
+                              color: orange,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: AppText(
+                                AccountStore
+                                    .instance
+                                    .applicationRestrictionMessage,
+                                style: const TextStyle(color: orange),
+                              ),
+                            ),
+                          ],
+                        ),
+                      const SizedBox(height: 10),
+                      if (_projectsOnly)
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton(
+                                key: const ValueKey('details-interest'),
+                                onPressed: !canApply
+                                    ? null
+                                    : () => _toggleInterest(
+                                        item,
+                                        refreshSheet: () =>
+                                            setSheetState(() {}),
+                                      ),
+                                child: AppText(
+                                  item['interested'] == true
+                                      ? 'Interested ✓'
+                                      : 'I am interested',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton(
+                                key: const ValueKey('apply-now'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: navy,
+                                  foregroundColor: dark ? canvas : Colors.white,
+                                ),
+                                onPressed: !canApply
+                                    ? null
+                                    : () => _applyProject(
+                                        item,
+                                        refreshSheet: () =>
+                                            setSheetState(() {}),
+                                      ),
+                                child: const AppText('Apply Now'),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        SizedBox(
+                          width: double.infinity,
+                          height: 48,
+                          child: ElevatedButton(
+                            key: const ValueKey('apply-now'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: navy,
+                              foregroundColor: dark ? canvas : Colors.white,
+                            ),
+                            onPressed: !canApply
+                                ? null
+                                : () => _applyJob(
+                                    item,
+                                    refreshSheet: () => setSheetState(() {}),
+                                  ),
+                            child: const AppText('Apply Now'),
+                          ),
+                        ),
                     ],
-                  ),
+                  ],
                 ),
               ),
-            );
-          },
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 
-  Widget _detailRow(IconData icon, String value) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          color: (Theme.of(context).brightness == Brightness.dark ? sky : navy),
-          size: 20,
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: AppText(
-            value,
-            style: TextStyle(
-              color: (Theme.of(context).brightness == Brightness.dark
-                  ? orange
-                  : Colors.black54),
-            ),
+  Widget _detailRow(IconData icon, String? value) {
+    if (value == null || value.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            color: Theme.of(context).brightness == Brightness.dark ? sky : navy,
+            size: 20,
           ),
-        ),
-      ],
-    );
-  }
-
-  void showApplyMessage((String, String, String, String, String, String) job) {
-    if (_appliedJobs.contains(jobId(job))) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('You already applied to this job.')),
-      );
-      return;
-    }
-    if (!AccountStore.instance.canApplyForOpportunities) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: AppText(AccountStore.instance.applicationRestrictionMessage),
-        ),
-      );
-      return;
-    }
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const AppText('Apply for this job?'),
-        content: AppText('You are about to apply for ${job.$1}.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const AppText('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: navy,
-              foregroundColor: (Theme.of(context).brightness == Brightness.dark
-                  ? canvas
-                  : Colors.white),
+          const SizedBox(width: 10),
+          Expanded(
+            child: AppText(
+              value,
+              style: TextStyle(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? orange
+                    : Colors.black54,
+              ),
             ),
-            onPressed: () async {
-              Navigator.pop(context);
-              final server = _serverJobs[jobId(job)];
-              final messenger = ScaffoldMessenger.of(this.context);
-              if (server == null) {
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: AppText('Application flow is not connected yet.'),
-                  ),
-                );
-                return;
-              }
-              try {
-                await ApiClient.instance.applyToJob(server['id'] as String);
-                _appliedJobs.add(server['id'] as String);
-                messenger.showSnackBar(
-                  const SnackBar(content: AppText('Application submitted.')),
-                );
-              } on ApiException catch (error) {
-                messenger.showSnackBar(
-                  SnackBar(content: AppText(error.message)),
-                );
-              } catch (_) {
-                messenger.showSnackBar(
-                  const SnackBar(content: AppText('Could not reach the server.')),
-                );
-              }
-            },
-            child: const AppText('Continue'),
           ),
         ],
       ),
     );
   }
 
-  Widget buildJobList(
-    List<(String, String, String, String, String, String)> jobs,
-  ) {
-    if (jobs.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 30),
-        child: Center(
-          child: Column(
-            children: [
-              Icon(
-                Icons.search_off,
-                size: 42,
-                color: (Theme.of(context).brightness == Brightness.dark
-                    ? sky
-                    : Colors.black26),
-              ),
-              const SizedBox(height: 10),
-              AppText(
-                'No jobs found',
-                style: TextStyle(
-                  color: (Theme.of(context).brightness == Brightness.dark
-                      ? orange
-                      : Colors.black54),
-                  fontWeight: FontWeight.w600,
+  Future<void> _showSaved() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => const _SavedOpportunitiesSheet(),
+  );
+
+  Future<void> _showApplications() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => const _ApplicationsSheet(),
+  );
+
+  Future<void> _showFilters() async {
+    String tempMode = _selectedMode;
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => GlassSurface(
+          radius: 24,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const AppText(
+                      'Filter',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
                 ),
-              ),
-              AppText(
-                'Try changing your search or filters.',
-                style: TextStyle(
-                  color: (Theme.of(context).brightness == Brightness.dark
-                      ? orange
-                      : Colors.black38),
+                const SizedBox(height: 12),
+                const AppText(
+                  'Work Mode',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
-              ),
-            ],
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 9,
+                  runSpacing: 9,
+                  children: ['All', 'Remote', 'On-site', 'Hybrid'].map((mode) {
+                    final selected = tempMode == mode;
+                    return ChoiceChip(
+                      label: AppText(mode),
+                      selected: selected,
+                      onSelected: (_) => setModalState(() => tempMode = mode),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(context, 'All'),
+                        child: const AppText('Reset'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.pop(context, tempMode),
+                        child: const AppText('Apply Filters'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
           ),
         ),
-      );
-    }
-
-    return Column(
-      children: jobs.map((job) {
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: JobCard(
-            job: job,
-            isSaved: savedJobs.contains(jobId(job)),
-            onTap: () => showJobDetails(job),
-            onBookmark: () => toggleBookmark(job),
-          ),
-        );
-      }).toList(),
+      ),
     );
+    if (result != null && result != _selectedMode) {
+      setState(() => _selectedMode = result);
+      _loadBrowse();
+    }
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([
-      OpportunityStore.instance,
-      AccountStore.instance,
-    ]),
-    builder: (context, _) => _buildPage(context),
-  );
-
-  Widget _buildPage(BuildContext context) {
-    final query = searchController.text.trim().toLowerCase();
-    final posted = OpportunityStore.instance.listings
-        .where(
-          (entry) =>
-              entry.isProject == projectsOnly &&
-              (query.isEmpty || entry.searchText.contains(query)) &&
-              (selectedMode == 'All' ||
-                  entry.searchText.contains(selectedMode.toLowerCase())),
-        )
-        .toList();
-    final recommended = getFilteredJobs(_jobs.take(3).toList());
-    final recent = getFilteredJobs(_jobs.skip(3).toList());
-
-    return PageFrame(
+    listenable: AccountStore.instance,
+    builder: (context, _) => PageFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -759,9 +704,9 @@ class _JobsPageState extends State<JobsPage> {
             'Find your next opportunity',
             style: TextStyle(
               fontSize: 28,
-              color: (Theme.of(context).brightness == Brightness.dark
+              color: Theme.of(context).brightness == Brightness.dark
                   ? canvas
-                  : navy),
+                  : navy,
               fontWeight: FontWeight.w800,
               fontFamily: displayFont,
               fontFamilyFallback: const ['Roboto', 'Arial'],
@@ -771,227 +716,269 @@ class _JobsPageState extends State<JobsPage> {
           AppText(
             'Curated roles where your ideas can make a difference.',
             style: TextStyle(
-              color: (Theme.of(context).brightness == Brightness.dark
+              color: Theme.of(context).brightness == Brightness.dark
                   ? orange
-                  : Colors.black54),
+                  : Colors.black54,
             ),
           ),
-          if ((AccountStore.instance.accountType == 'Hirer' ||
-              AccountStore.instance.companySubscriptionActive)) ...[
-            const SizedBox(height: 12),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OpportunityPostingButton(
-                initialProject: projectsOnly,
-                onPublished: (listing) => setState(() {
-                  projectsOnly = listing.isProject;
-                  selectedMode = 'All';
-                  searchController.clear();
-                }),
-              ),
-            ),
-          ],
-          const SizedBox(height: 20),
-
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: AppText('Job vacancies')),
-              ButtonSegment(value: true, label: AppText('Freelance projects')),
-            ],
-            selected: {projectsOnly},
-            onSelectionChanged: (values) =>
-                setState(() => projectsOnly = values.first),
-          ),
-          const SizedBox(height: 16),
-          // Search and Filters
+          const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(
-                child: SizedBox(
-                  height: 46,
-                  child: GlassSurface(
-                    radius: 12,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: Center(
-                            child: Icon(
-                              Icons.search,
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? sky
-                                  : Colors.black45,
-                            ),
+              if (_canManage)
+                Flexible(
+                  child: OpportunityPostingButton(
+                    initialProject: _projectsOnly,
+                  ),
+                ),
+              const Spacer(),
+              IconButton(
+                key: const ValueKey('my-applications'),
+                tooltip: 'My applications',
+                onPressed: _showApplications,
+                icon: const Icon(Icons.send_outlined),
+              ),
+              IconButton(
+                key: const ValueKey('saved-opportunities'),
+                tooltip: 'Saved opportunities',
+                onPressed: _showSaved,
+                icon: const Icon(Icons.bookmarks_outlined),
+              ),
+            ],
+          ),
+          if (_canManage) ...[
+            const SizedBox(height: 12),
+            SegmentedButton<_OpportunityScope>(
+              segments: const [
+                ButtonSegment(
+                  value: _OpportunityScope.browse,
+                  label: AppText('Browse'),
+                  icon: Icon(Icons.search),
+                ),
+                ButtonSegment(
+                  value: _OpportunityScope.manage,
+                  label: AppText('Manage'),
+                  icon: Icon(Icons.work_outline),
+                ),
+              ],
+              selected: {_scope},
+              onSelectionChanged: (values) =>
+                  setState(() => _scope = values.first),
+            ),
+          ],
+          const SizedBox(height: 16),
+          if (_scope == _OpportunityScope.manage)
+            OpportunityManageView(initialProjects: _projectsOnly)
+          else ...[
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, label: AppText('Job vacancies')),
+                ButtonSegment(
+                  value: true,
+                  label: AppText('Freelance projects'),
+                ),
+              ],
+              selected: {_projectsOnly},
+              onSelectionChanged: (values) {
+                setState(() => _projectsOnly = values.first);
+                _loadBrowse();
+              },
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: GlassSurface(
+                      radius: 12,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search,
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                ? sky
+                                : Colors.black45,
                           ),
-                        ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: TextField(
-                            controller: searchController,
-                            textAlignVertical: TextAlignVertical.center,
-                            onChanged: (_) => setState(() {}),
-                            decoration: InputDecoration(
-                              hintText: appString(
-                                context,
-                                'Title, skill, or company',
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: TextField(
+                              controller: searchController,
+                              onChanged: _onSearchChanged,
+                              decoration: InputDecoration(
+                                hintText: appString(
+                                  context,
+                                  'Title, skill, or company',
+                                ),
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
                               ),
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
                             ),
                           ),
-                        ),
-                        if (searchController.text.isNotEmpty)
-                          GestureDetector(
-                            onTap: () {
-                              searchController.clear();
-                              setState(() {});
-                            },
-                            child: Icon(
-                              Icons.close,
-                              color:
-                                  (Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? sky
-                                  : Colors.black45),
-                              size: 19,
+                          if (searchController.text.isNotEmpty)
+                            GestureDetector(
+                              onTap: () {
+                                searchController.clear();
+                                _loadBrowse();
+                              },
+                              child: Icon(
+                                Icons.close,
+                                size: 19,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? sky
+                                    : Colors.black45,
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                onPressed: showFilters,
-                icon: const Icon(Icons.tune, size: 18),
-                label: const AppText('Filters'),
-              ),
-            ],
-          ),
-
-          if (selectedMode != 'All') ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Chip(
-                  label: AppText(selectedMode),
-                  deleteIcon: const Icon(Icons.close, size: 16),
-                  onDeleted: () {
-                    setState(() => selectedMode = 'All');
-                  },
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: _showFilters,
+                  icon: const Icon(Icons.tune, size: 18),
+                  label: const AppText('Filters'),
                 ),
               ],
             ),
-          ],
-
-          const SizedBox(height: 24),
-
-          if (_loadingJobs || _jobsError != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Center(
-                child: _loadingJobs
-                    ? const CircularProgressIndicator()
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AppText(_jobsError!),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: _loadJobs,
-                            child: const AppText('Retry'),
-                          ),
-                        ],
-                      ),
+            if (_selectedMode != 'All') ...[
+              const SizedBox(height: 10),
+              Chip(
+                label: AppText(_selectedMode),
+                deleteIcon: const Icon(Icons.close, size: 16),
+                onDeleted: () {
+                  setState(() => _selectedMode = 'All');
+                  _loadBrowse();
+                },
               ),
-            ),
-          if (posted.isNotEmpty) ...[
-            const AppText(
-              'Recently posted opportunities',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            for (final listing in posted)
+            ],
+            const SizedBox(height: 20),
+            if (_loading && _items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              Column(
+                children: [
+                  AppText(_error!),
+                  TextButton(
+                    onPressed: _loadBrowse,
+                    child: const AppText('Retry'),
+                  ),
+                ],
+              )
+            else if (_items.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: JobCard(
-                  key: ValueKey(listing.id),
-                  job: listing.card,
-                  isSaved: savedJobs.contains(listing.id),
-                  onTap: () => showJobDetails(listing.card, listing: listing),
-                  onBookmark: () =>
-                      toggleBookmark(listing.card, listingId: listing.id),
+                padding: const EdgeInsets.symmetric(vertical: 30),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.search_off,
+                        size: 42,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? sky
+                            : Colors.black26,
+                      ),
+                      const SizedBox(height: 10),
+                      const AppText(
+                        'No opportunities found',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const AppText('Try changing your search or filters.'),
+                    ],
+                  ),
+                ),
+              )
+            else
+              for (final item in _items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: JobCard(
+                    key: ValueKey('$_projectsOnly:${item['id']}'),
+                    item: item,
+                    project: _projectsOnly,
+                    isSaved: _viewerOf(item)['saved'] == true,
+                    onTap: () => _showDetails(item),
+                    onBookmark: () => _toggleSave(item, refreshSheet: () {}),
+                  ),
+                ),
+            if (_nextCursor != null && !_loading)
+              Center(
+                child: TextButton(
+                  key: const ValueKey('load-more'),
+                  onPressed: () => _loadBrowse(refresh: false),
+                  child: const AppText('Load more'),
                 ),
               ),
-            const SizedBox(height: 8),
+            if (_loading && _items.isNotEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(child: CircularProgressIndicator()),
+              ),
           ],
-
-          // Recommended
-          AppText(
-            'Recommended for you',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              fontFamily: displayFont,
-              fontFamilyFallback: const ['Roboto', 'Arial'],
-              color: (Theme.of(context).brightness == Brightness.dark
-                  ? canvas
-                  : navy),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          buildJobList(recommended),
-
-          const SizedBox(height: 8),
-
-          // Recently added
-          AppText(
-            'Recently added',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              fontFamily: displayFont,
-              fontFamilyFallback: const ['Roboto', 'Arial'],
-              color: (Theme.of(context).brightness == Brightness.dark
-                  ? canvas
-                  : navy),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          buildJobList(recent),
-
           const SizedBox(height: 20),
         ],
       ),
-    );
-  }
+    ),
+  );
 }
 
 class JobCard extends StatelessWidget {
   const JobCard({
     super.key,
-    required this.job,
+    required this.item,
+    required this.project,
     required this.isSaved,
     required this.onTap,
     required this.onBookmark,
   });
 
-  final (String, String, String, String, String, String) job;
+  final Map<String, dynamic> item;
+  final bool project;
   final bool isSaved;
   final VoidCallback onTap;
   final VoidCallback onBookmark;
 
+  String get _title => item['title'] as String? ?? '';
+  String get _subtitle => project
+      ? (item['ownerName'] as String? ?? 'Hirer')
+      : (item['companyName'] as String? ?? '');
+  String get _location => item['location'] as String? ?? '';
+  String get _price => (item['salaryText'] as String? ?? '').isNotEmpty
+      ? item['salaryText'] as String
+      : egp(item['compensationMinor'] as int? ?? 0);
+  String get _tag => project
+      ? (item['category'] as String? ?? item['specialty'] as String? ?? '')
+      : (_employmentTypeLabel(item['employmentType'] as String? ?? ''));
+  String get _initials {
+    final source = _subtitle.trim();
+    final initials = source
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part[0].toUpperCase())
+        .join();
+    return initials.isEmpty ? 'WF' : initials;
+  }
+
+  static String _employmentTypeLabel(String value) => switch (value) {
+    'full_time' => 'Full time',
+    'part_time' => 'Part time',
+    'freelance' => 'Freelance',
+    'contract' => 'Contract',
+    _ => value,
+  };
+
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return CardBox(
       child: InkWell(
         onTap: onTap,
@@ -1005,18 +992,16 @@ class JobCard extends StatelessWidget {
                 width: 49,
                 height: 49,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
+                  color: dark
                       ? const Color(0xff243b57)
                       : const Color(0xffedf3fa),
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Center(
                   child: AppText(
-                    job.$6,
+                    _initials,
                     style: TextStyle(
-                      color: (Theme.of(context).brightness == Brightness.dark
-                          ? canvas
-                          : navy),
+                      color: dark ? canvas : navy,
                       fontWeight: FontWeight.bold,
                       fontFamily: displayFont,
                       fontFamilyFallback: const ['Roboto', 'Arial'],
@@ -1030,12 +1015,10 @@ class JobCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppText(
-                      job.$1,
+                      _title,
                       style: TextStyle(
                         fontSize: 16,
-                        color: (Theme.of(context).brightness == Brightness.dark
-                            ? canvas
-                            : navy),
+                        color: dark ? canvas : navy,
                         fontWeight: FontWeight.bold,
                         fontFamily: displayFont,
                         fontFamilyFallback: const ['Roboto', 'Arial'],
@@ -1043,11 +1026,9 @@ class JobCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     AppText(
-                      '${job.$2}  ·  ${job.$3}',
+                      '$_subtitle${_location.isEmpty ? '' : '  ·  $_location'}',
                       style: TextStyle(
-                        color: (Theme.of(context).brightness == Brightness.dark
-                            ? orange
-                            : Colors.black54),
+                        color: dark ? orange : Colors.black54,
                         fontSize: 12,
                       ),
                     ),
@@ -1055,7 +1036,14 @@ class JobCard extends StatelessWidget {
                     Wrap(
                       spacing: 7,
                       runSpacing: 7,
-                      children: [Tag(job.$4), Tag(job.$5)],
+                      children: [
+                        if (_tag.isNotEmpty) Tag(_tag),
+                        Tag(_price),
+                        if (!project && item['sponsored'] == true)
+                          const Tag('Sponsored'),
+                        if (project)
+                          Tag('${item['interestCount'] ?? 0} interested'),
+                      ],
                     ),
                   ],
                 ),
@@ -1078,4 +1066,476 @@ class JobCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TextPromptDialog extends StatefulWidget {
+  const _TextPromptDialog({
+    required this.title,
+    required this.message,
+    required this.hint,
+    required this.action,
+    required this.required,
+  });
+
+  final String title, message, hint, action;
+  final bool required;
+
+  @override
+  State<_TextPromptDialog> createState() => _TextPromptDialogState();
+}
+
+class _TextPromptDialogState extends State<_TextPromptDialog> {
+  final controller = TextEditingController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: AppText(widget.title),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppText(widget.message),
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey('application-message'),
+          controller: controller,
+          maxLines: 4,
+          decoration: InputDecoration(
+            hintText: widget.hint,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const AppText('Cancel'),
+      ),
+      ElevatedButton(
+        onPressed: () {
+          final value = controller.text.trim();
+          if (widget.required && value.isEmpty) return;
+          Navigator.pop(context, value);
+        },
+        child: AppText(widget.action),
+      ),
+    ],
+  );
+}
+
+class _SavedOpportunitiesSheet extends StatefulWidget {
+  const _SavedOpportunitiesSheet();
+
+  @override
+  State<_SavedOpportunitiesSheet> createState() =>
+      _SavedOpportunitiesSheetState();
+}
+
+class _SavedOpportunitiesSheetState extends State<_SavedOpportunitiesSheet> {
+  List<Map<String, dynamic>> _jobs = const [];
+  List<Map<String, dynamic>> _projects = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final results = await Future.wait([
+        ApiClient.instance.savedJobs(),
+        ApiClient.instance.savedProjects(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _jobs = results[0];
+        _projects = results[1];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load saved opportunities.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _unsave(
+    Map<String, dynamic> item, {
+    required bool project,
+  }) async {
+    final id = item['id'] as String? ?? '';
+    try {
+      if (project) {
+        await ApiClient.instance.toggleProjectSave(id);
+      } else {
+        await ApiClient.instance.toggleJobSave(id);
+      }
+      if (!mounted) return;
+      setState(() {
+        if (project) {
+          _projects = [
+            for (final entry in _projects)
+              if (entry['id'] != id) entry,
+          ];
+        } else {
+          _jobs = [
+            for (final entry in _jobs)
+              if (entry['id'] != id) entry,
+          ];
+        }
+      });
+    } on ApiException catch (error) {
+      if (mounted) _showError(error.message);
+    } catch (_) {
+      if (mounted) _showError('Could not reach the server.');
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  void _open(Map<String, dynamic> item, {required bool project}) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => GlassSurface(
+        radius: 24,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText(
+                item['title'] as String? ?? 'Untitled',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              AppText(
+                [
+                  project
+                      ? item['ownerName'] as String? ?? ''
+                      : item['companyName'] as String? ?? '',
+                  item['location'] as String? ?? '',
+                ].where((value) => value.isNotEmpty).join(' · '),
+              ),
+              if ((item['description'] as String? ?? '').isNotEmpty) ...[
+                const SizedBox(height: 12),
+                AppText(
+                  item['description'] as String,
+                  style: const TextStyle(height: 1.5),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () async {
+                      await _unsave(item, project: project);
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    },
+                    child: const AppText('Remove from saved'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    child: const AppText('Close'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    radius: 24,
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * .75,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: AppText(
+                    'Saved opportunities',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              AppText(_error!)
+            else
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppText(
+                        'Saved jobs',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      if (_jobs.isEmpty) const AppText('No saved jobs.'),
+                      for (final job in _jobs)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: AppText(job['title'] as String? ?? ''),
+                          subtitle: AppText(
+                            job['companyName'] as String? ?? '',
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Remove from saved',
+                            icon: const Icon(Icons.bookmark),
+                            onPressed: () => _unsave(job, project: false),
+                          ),
+                          onTap: () => _open(job, project: false),
+                        ),
+                      const Divider(height: 24),
+                      const AppText(
+                        'Saved projects',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      if (_projects.isEmpty)
+                        const AppText('No saved projects.'),
+                      for (final project in _projects)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: AppText(project['title'] as String? ?? ''),
+                          subtitle: AppText(
+                            project['ownerName'] as String? ?? '',
+                          ),
+                          trailing: IconButton(
+                            tooltip: 'Remove from saved',
+                            icon: const Icon(Icons.bookmark),
+                            onPressed: () => _unsave(project, project: true),
+                          ),
+                          onTap: () => _open(project, project: true),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ApplicationsSheet extends StatefulWidget {
+  const _ApplicationsSheet();
+
+  @override
+  State<_ApplicationsSheet> createState() => _ApplicationsSheetState();
+}
+
+class _ApplicationsSheetState extends State<_ApplicationsSheet> {
+  List<Map<String, dynamic>> _jobs = const [];
+  List<Map<String, dynamic>> _projects = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final results = await Future.wait([
+        ApiClient.instance.myJobApplications(),
+        ApiClient.instance.myProjectApplications(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _jobs = results[0];
+        _projects = results[1];
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load your applications.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _withdraw(
+    Map<String, dynamic> item, {
+    required bool project,
+  }) async {
+    final id = item['id'] as String? ?? '';
+    try {
+      if (project) {
+        await ApiClient.instance.withdrawProjectApplication(
+          item['projectId'] as String? ?? '',
+        );
+      } else {
+        await ApiClient.instance.withdrawJobApplication(
+          item['jobId'] as String? ?? '',
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        final updated = {...item, 'status': 'withdrawn'};
+        if (project) {
+          _projects = [
+            for (final entry in _projects) entry['id'] == id ? updated : entry,
+          ];
+        } else {
+          _jobs = [
+            for (final entry in _jobs) entry['id'] == id ? updated : entry,
+          ];
+        }
+      });
+    } on ApiException catch (error) {
+      if (mounted) _showError(error.message);
+    } catch (_) {
+      if (mounted) _showError('Could not reach the server.');
+    }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  Widget _applicationTile(Map<String, dynamic> item, {required bool project}) {
+    final status = item['status'] as String? ?? 'applied';
+    final canWithdraw = status != 'withdrawn' && status != 'rejected';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: AppText(
+        item[project ? 'projectTitle' : 'jobTitle'] as String? ?? '',
+      ),
+      subtitle: AppText(
+        [
+          status,
+          if (!project) item['companyName'] as String? ?? '',
+          item['createdAt'] as String? ?? '',
+        ].where((value) => value.isNotEmpty).join(' · '),
+      ),
+      trailing: canWithdraw
+          ? TextButton(
+              onPressed: () => _withdraw(item, project: project),
+              child: const AppText('Withdraw'),
+            )
+          : null,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassSurface(
+    radius: 24,
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * .75,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: AppText(
+                    'My applications',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              AppText(_error!)
+            else
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const AppText(
+                        'Job applications',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      if (_jobs.isEmpty) const AppText('No job applications.'),
+                      for (final item in _jobs)
+                        _applicationTile(item, project: false),
+                      const Divider(height: 24),
+                      const AppText(
+                        'Project proposals',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      if (_projects.isEmpty)
+                        const AppText('No project proposals.'),
+                      for (final item in _projects)
+                        _applicationTile(item, project: true),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

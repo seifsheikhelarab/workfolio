@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../data/account_store.dart';
+import '../../data/api_client.dart';
 import '../../widgets/common.dart';
 
 /// A single opaque, content-sized surface for every Settings dialog.
@@ -238,7 +240,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
         const SizedBox(height: 12),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: navy),
-          onPressed: () {
+          onPressed: () async {
             final msg = _new.text.length < 8
                 ? (widget.arabic
                       ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'
@@ -247,10 +249,41 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 ? (widget.arabic
                       ? 'كلمتا المرور غير متطابقتين'
                       : 'Passwords do not match')
-                : (widget.arabic
-                      ? 'الواجهة جاهزة، لكن تغيير كلمة المرور الفعلي يحتاج ربط خدمة المصادقة'
-                      : 'The form is validated, but changing the real password requires an authentication backend');
-            setState(() => _notice = msg);
+                : _old.text.isEmpty
+                ? (widget.arabic
+                      ? 'أدخلي كلمة المرور الحالية'
+                      : 'Enter your current password')
+                : null;
+            if (msg != null) {
+              setState(() => _notice = msg);
+              return;
+            }
+            try {
+              await ApiClient.instance.changePassword(
+                currentPassword: _old.text,
+                newPassword: _new.text,
+              );
+              _old.clear();
+              _new.clear();
+              _confirm.clear();
+              if (mounted) {
+                setState(
+                  () => _notice = widget.arabic
+                      ? 'تم تحديث كلمة المرور.'
+                      : 'Password updated.',
+                );
+              }
+            } on ApiException catch (error) {
+              if (mounted) setState(() => _notice = error.message);
+            } catch (_) {
+              if (mounted) {
+                setState(
+                  () => _notice = widget.arabic
+                      ? 'تعذر الوصول إلى الخادم.'
+                      : 'Could not reach the server.',
+                );
+              }
+            }
           },
           child: AppText(
             widget.arabic ? 'تحديث كلمة المرور' : 'Update password',
@@ -444,7 +477,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           const SizedBox(height: 14),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: navy),
-            onPressed: () {
+            onPressed: () async {
               if (_subject.text.trim().isEmpty || _body.text.trim().isEmpty) {
                 setState(
                   () => _notice = widget.arabic
@@ -453,7 +486,27 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 );
                 return;
               }
-              SharedPreferences.getInstance().then((prefs) async {
+              final type = switch (_type) {
+                'Bug report' => 'bug',
+                'Other' => 'other',
+                _ => 'suggestion',
+              };
+              try {
+                await ApiClient.instance.sendFeedback(
+                  type: type,
+                  subject: _subject.text.trim(),
+                  body: _body.text.trim(),
+                );
+                if (!mounted) return;
+                setState(
+                  () => _notice = widget.arabic
+                      ? 'تم إرسال الملاحظات. شكراً لك.'
+                      : 'Feedback sent. Thank you!',
+                );
+                _subject.clear();
+                _body.clear();
+              } catch (_) {
+                final prefs = await SharedPreferences.getInstance();
                 final previous =
                     prefs.getStringList('workfolio_feedback') ?? <String>[];
                 previous.add(
@@ -463,12 +516,10 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                 if (!mounted) return;
                 setState(
                   () => _notice = widget.arabic
-                      ? 'Feedback saved on this device. Sending it to the team requires a backend connection.'
-                      : 'Feedback saved on this device. Sending it to the team requires a backend connection.',
+                      ? 'تعذر الإرسال. تم حفظ الملاحظات على هذا الجهاز.'
+                      : 'Could not send. Feedback saved on this device.',
                 );
-                _subject.clear();
-                _body.clear();
-              });
+              }
             },
             child: AppText(widget.arabic ? 'Submit feedback' : 'Submit feedback'),
           ),
@@ -530,8 +581,43 @@ class DeleteAccountScreen extends StatefulWidget {
 }
 
 class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
+  final _password = TextEditingController();
   bool _confirming = false;
+  bool _deleting = false;
+  String? _notice;
   bool get arabic => widget.arabic;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _deleting = true;
+      _notice = null;
+    });
+    try {
+      await ApiClient.instance.deleteAccount(
+        password: _password.text.isEmpty ? null : _password.text,
+      );
+      await AccountStore.instance.clearLocalData();
+      if (mounted) Navigator.pop(context);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _notice = error.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _notice = arabic
+              ? 'تعذر الوصول إلى الخادم.'
+              : 'Could not reach the server.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => SettingsPopup(
@@ -543,13 +629,44 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppText(
-                arabic ? 'لن يتم حذف الحساب الآن لأن خدمة الحسابات غير متصلة.' : 'The account will not be deleted now because no account service is connected.',
+                arabic
+                    ? 'هذه الخطوة لا يمكن التراجع عنها. سيتم حذف بيانات حسابك نهائياً.'
+                    : 'This cannot be undone. Your account data will be permanently deleted.',
               ),
-              const SizedBox(height: 18),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: const AppText('OK'),
-              ),
+              if (ApiClient.instance.isAuthenticated) ...[
+                if (AccountStore.instance.hasPassword) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: _password,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: arabic
+                          ? 'كلمة المرور للتأكيد'
+                          : 'Password to confirm',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                  onPressed: _deleting ? null : _delete,
+                  child: AppText(
+                    _deleting
+                        ? (arabic ? 'جارٍ الحذف…' : 'Deleting…')
+                        : (arabic ? 'حذف حسابي' : 'Delete my account'),
+                  ),
+                ),
+                if (_notice != null) _SettingsNotice(_notice),
+              ] else ...[
+                const SizedBox(height: 18),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const AppText('OK'),
+                ),
+              ],
             ],
           )
         : Column(
@@ -573,8 +690,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               const SizedBox(height: 12),
               AppText(
                 arabic
-                    ? 'هذه الخطوة لا يمكن التراجع عنها. واجهة التأكيد جاهزة، لكن حذف بيانات الحساب فعلياً لا يمكن تنفيذه قبل ربط التطبيق بخادم الحسابات.'
-                    : 'This action cannot be undone. The confirmation UI is ready, but actual account and data deletion cannot happen until an account backend is connected.',
+                    ? 'هذه الخطوة لا يمكن التراجع عنها. سيتم حذف حسابك وبياناتك نهائياً بعد إعادة التحقق.'
+                    : 'This action cannot be undone. Your account and data are permanently deleted after re-authentication.',
               ),
               const SizedBox(height: 18),
               OutlinedButton(

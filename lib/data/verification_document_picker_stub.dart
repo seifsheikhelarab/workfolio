@@ -1,6 +1,14 @@
 import 'package:image_picker/image_picker.dart';
 
-Future<List<String>> pickVerificationDocuments() async {
+import 'verification_document_file.dart';
+
+Future<List<VerificationDocumentFile>> pickVerificationDocumentFiles() async {
   final images = await ImagePicker().pickMultiImage(imageQuality: 80);
-  return images.map((image) => image.name).toList();
+  return [
+    for (final image in images)
+      VerificationDocumentFile(
+        name: image.name,
+        bytes: await image.readAsBytes(),
+      ),
+  ];
 }

@@ -5,6 +5,8 @@ import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../widgets/common.dart';
 import 'settings/settings_detail_screens.dart';
+import 'saved_lists_screen.dart';
+import 'push_devices_screen.dart';
 import '../data/individual_terms.dart';
 import 'individual_terms_screen.dart';
 
@@ -101,6 +103,12 @@ class _SettingsPageState extends State<SettingsPage> {
       barrierDismissible: false,
       builder: (_) => page,
     );
+  }
+
+  void _push(Widget page) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -222,6 +230,13 @@ class _SettingsPageState extends State<SettingsPage> {
                                 () => messagesOnly = v,
                               ),
                             ),
+                            _divider(),
+                            _tile(
+                              Icons.devices_other,
+                              'Push devices',
+                              'Phones and tablets registered for notifications',
+                              () => _open(const PushDevicesDialog()),
+                            ),
                           ],
                         ),
                       ),
@@ -255,6 +270,27 @@ class _SettingsPageState extends State<SettingsPage> {
                                 v,
                                 () => showAvailability = v,
                               ),
+                            ),
+                            _divider(),
+                            _tile(
+                              Icons.block,
+                              'Blocked users',
+                              'People you blocked',
+                              () => _push(const BlockedUsersScreen()),
+                            ),
+                            _divider(),
+                            _tile(
+                              Icons.bookmark_outline,
+                              'Saved talent',
+                              'Profiles you saved',
+                              () => _push(const SavedTalentScreen()),
+                            ),
+                            _divider(),
+                            _tile(
+                              Icons.bookmarks_outlined,
+                              'Saved posts',
+                              'Posts you saved',
+                              () => _push(const SavedPostsScreen()),
                             ),
                             _divider(),
                             _tile(

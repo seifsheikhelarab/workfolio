@@ -589,9 +589,7 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                 ),
                 TextButton(
-                  onPressed: () => _message(
-                    'Password recovery needs an authentication service.',
-                  ),
+                  onPressed: _forgotPassword,
                   child: const AppText(
                     'Forgot password?',
                     style: TextStyle(fontSize: 12),
@@ -794,6 +792,22 @@ class _LoginScreenState extends State<LoginScreen>
         idToken: idToken,
       );
       await AccountStore.instance.refreshFromServer();
+      if (!mounted) return;
+      final currentAccount = AccountStore.instance;
+      if (!currentAccount.onboarding.completed) {
+        final completed = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => CompleteProfileScreen(
+              fullName: currentAccount.name,
+              email: currentAccount.accountEmail,
+              initialType: currentAccount.accountType == 'Company'
+                  ? 'Company'
+                  : null,
+            ),
+          ),
+        );
+        if (completed != true) return;
+      }
       if (mounted) widget.onAuthenticated();
     } on ApiException catch (error) {
       if (mounted) _message(error.message);
@@ -802,6 +816,149 @@ class _LoginScreenState extends State<LoginScreen>
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  Future<void> _forgotPassword() async {
+    final email = TextEditingController(text: _email.text.trim());
+    final token = TextEditingController();
+    final password = TextEditingController();
+    var sent = false;
+    var busy = false;
+    String? notice;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          Future<void> sendLink() async {
+            if (!email.text.contains('@')) {
+              setDialogState(() => notice = 'Enter a valid email address.');
+              return;
+            }
+            setDialogState(() {
+              busy = true;
+              notice = null;
+            });
+            try {
+              await ApiClient.instance.requestPasswordReset(
+                email: email.text.trim(),
+              );
+              setDialogState(() {
+                sent = true;
+                notice =
+                    'If that email exists, a reset code was sent. Enter it below with a new password.';
+              });
+            } on ApiException catch (error) {
+              setDialogState(() => notice = error.message);
+            } catch (_) {
+              setDialogState(
+                () => notice = 'Could not reach the server. Try again.',
+              );
+            } finally {
+              setDialogState(() => busy = false);
+            }
+          }
+
+          Future<void> resetPassword() async {
+            if (token.text.trim().isEmpty || password.text.length < 8) {
+              setDialogState(
+                () => notice =
+                    'Enter the reset code and a password of at least 8 characters.',
+              );
+              return;
+            }
+            setDialogState(() {
+              busy = true;
+              notice = null;
+            });
+            try {
+              await ApiClient.instance.resetPassword(
+                token: token.text.trim(),
+                newPassword: password.text,
+              );
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              _message('Password updated. Sign in with the new password.');
+            } on ApiException catch (error) {
+              setDialogState(() => notice = error.message);
+            } catch (_) {
+              setDialogState(
+                () => notice = 'Could not reach the server. Try again.',
+              );
+            } finally {
+              if (dialogContext.mounted) {
+                setDialogState(() => busy = false);
+              }
+            }
+          }
+
+          return AlertDialog(
+            title: const AppText('Reset your password'),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: const InputDecoration(
+                      labelText: 'Email address',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  if (sent) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: token,
+                      decoration: const InputDecoration(
+                        labelText: 'Reset code from email',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: password,
+                      obscureText: true,
+                      decoration: const InputDecoration(
+                        labelText: 'New password',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                  if (notice != null) ...[
+                    const SizedBox(height: 12),
+                    AppText(notice!, style: const TextStyle(fontSize: 12)),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const AppText('Cancel'),
+              ),
+              FilledButton(
+                onPressed: busy
+                    ? null
+                    : sent
+                    ? resetPassword
+                    : sendLink,
+                child: AppText(
+                  busy
+                      ? 'Please wait'
+                      : sent
+                      ? 'Set new password'
+                      : 'Send reset link',
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    email.dispose();
+    token.dispose();
+    password.dispose();
   }
 
   Future<void> _submit() async {

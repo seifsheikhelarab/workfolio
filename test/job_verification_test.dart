@@ -18,6 +18,13 @@ void main() {
           salaryText: 'Project based',
         ),
       ],
+      projects: [
+        projectFixture(
+          title: 'Visual Designer',
+          ownerName: 'Palm Studio',
+          description: 'Project based design work',
+        ),
+      ],
     );
   });
 

@@ -1,9 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../data/account_store.dart';
-import '../data/activity_store.dart';
 import '../data/api_client.dart';
 import '../data/feed_store.dart';
-import '../data/profile_content_store.dart';
 import '../widgets/feed_cards.dart';
 import '../widgets/common.dart';
 
@@ -29,11 +29,39 @@ class FeedPage extends StatefulWidget {
 
 class _FeedPageState extends State<FeedPage> {
   bool followingOnly = false;
+  final _feedSearch = TextEditingController();
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
-    FeedStore.instance.load(refresh: true);
+    FeedStore.instance.realtimeRevision.addListener(_onRealtimeRevision);
+    _loadFeed();
+  }
+
+  void _onRealtimeRevision() {
+    if (mounted) _loadFeed();
+  }
+
+  @override
+  void dispose() {
+    FeedStore.instance.realtimeRevision.removeListener(_onRealtimeRevision);
+    _debounce?.cancel();
+    _feedSearch.dispose();
+    super.dispose();
+  }
+
+  void _loadFeed({bool refresh = true}) {
+    FeedStore.instance.load(
+      refresh: refresh,
+      filter: followingOnly ? 'following' : null,
+      q: _feedSearch.text.trim().isEmpty ? null : _feedSearch.text.trim(),
+    );
+  }
+
+  void _onSearchChanged(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), _loadFeed);
   }
 
   void showMessage(String message) {
@@ -85,11 +113,7 @@ class _FeedPageState extends State<FeedPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([
-        ActivityStore.instance.followedProfiles,
-        AccountStore.instance,
-        ProfileContentStore.instance,
-      ]),
+      listenable: AccountStore.instance,
       builder: (context, _) => PageFrame(
         child: LayoutBuilder(
           builder: (context, box) {
@@ -123,14 +147,27 @@ class _FeedPageState extends State<FeedPage> {
                 ),
               ),
               const SizedBox(height: 22),
+              TextField(
+                controller: _feedSearch,
+                onChanged: _onSearchChanged,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  labelText: 'Search the feed',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 16),
               SegmentedButton<bool>(
                 segments: const [
                   ButtonSegment(value: false, label: AppText('Explore')),
                   ButtonSegment(value: true, label: AppText('Following')),
                 ],
                 selected: {followingOnly},
-                onSelectionChanged: (values) =>
-                    setState(() => followingOnly = values.first),
+                onSelectionChanged: (values) {
+                  setState(() => followingOnly = values.first);
+                  _loadFeed();
+                },
               ),
               const SizedBox(height: 16),
               Flex(
@@ -151,14 +188,7 @@ class _FeedPageState extends State<FeedPage> {
                           animation: FeedStore.instance,
                           builder: (context, _) {
                             final store = FeedStore.instance;
-                            final posts = followingOnly
-                                ? store.posts
-                                      .where(
-                                        (post) => ActivityStore.instance
-                                            .isFollowing(post.authorName),
-                                      )
-                                      .toList()
-                                : store.posts;
+                            final posts = store.posts;
                             if (store.loading && posts.isEmpty) {
                               return const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 30),
@@ -204,7 +234,8 @@ class _FeedPageState extends State<FeedPage> {
                                   ),
                                 if (store.nextCursor != null)
                                   TextButton(
-                                    onPressed: () => store.load(),
+                                    onPressed: () =>
+                                        _loadFeed(refresh: false),
                                     child: const AppText('Load more'),
                                   ),
                               ],
@@ -490,9 +521,7 @@ class _TalentCardState extends State<TalentCard> {
 
   Future<void> _load() async {
     try {
-      final data = await ApiClient.instance.freelancers();
-      final items = (data['data'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
+      final items = await ApiClient.instance.freelancers();
       final people = <(String, String, String, String)>[];
       for (final item in items.take(3)) {
         final person = item['user'] as Map<String, dynamic>? ?? const {};
@@ -635,26 +664,15 @@ class _TrendingCardState extends State<TrendingCard> {
 
   Future<void> _load() async {
     try {
-      final data = await ApiClient.instance.freelancers();
-      final items = (data['data'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
-      final counts = <String, int>{};
-      for (final item in items) {
-        final profile = item['profile'] as Map<String, dynamic>? ?? const {};
-        for (final skill in (profile['skills'] as List<dynamic>? ?? const [])
-            .cast<String>()) {
-          counts[skill] = (counts[skill] ?? 0) + 1;
-        }
-      }
-      final ranked = counts.entries.toList()
-        ..sort((a, b) => b.value.compareTo(a.value));
-      if (mounted) {
-        setState(() {
-          _skills = ranked.take(6).map((entry) => entry.key).toList();
-        });
-      }
+      final items = await ApiClient.instance.trendingSkills();
+      final skills = [
+        for (final item in items)
+          if ((item['skill'] as String? ?? '').trim().isNotEmpty)
+            item['skill'] as String,
+      ];
+      if (mounted) setState(() => _skills = skills.take(6).toList());
     } catch (_) {
-      // Leave the card empty when the directory is unavailable.
+      // Leave the card empty when the trending endpoint is unavailable.
     }
   }
 

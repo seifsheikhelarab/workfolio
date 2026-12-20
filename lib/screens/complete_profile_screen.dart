@@ -12,6 +12,7 @@ import 'individual_terms_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/account_store.dart';
+import '../data/api_client.dart';
 import '../data/profile_options.dart';
 import '../widgets/profile_choice.dart';
 import '../widgets/common.dart';
@@ -55,6 +56,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     'Commercial registration': [],
     'Tax registration / supporting legal documentation': [],
   };
+  final Map<String, Uint8List> _companyDocumentBytes = {};
   bool get _hasCompanyDocuments =>
       _companyDocuments.values.every((docs) => docs.isNotEmpty);
 
@@ -95,17 +97,28 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   Future<void> _chooseCompanyDocuments(String category) async {
     try {
-      final files = widget.pickCompanyDocuments != null
-          ? await widget.pickCompanyDocuments!()
-          : (await FilePicker.platform.pickFiles(
-                  type: FileType.custom,
-                  allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
-                  allowMultiple: true,
-                  withData: false,
-                ))?.files.map((file) => file.name).toList() ??
-                [];
-      if (mounted && files.isNotEmpty)
-        setState(() => _companyDocuments[category] = files);
+      if (widget.pickCompanyDocuments != null) {
+        final files = await widget.pickCompanyDocuments!();
+        if (mounted && files.isNotEmpty)
+          setState(() => _companyDocuments[category] = files);
+        return;
+      }
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'png', 'jpg', 'jpeg'],
+        allowMultiple: true,
+        withData: true,
+      );
+      final files = result?.files ?? const [];
+      if (files.isEmpty) return;
+      final bytes = files.first.bytes;
+      if (bytes != null) _companyDocumentBytes[category] = bytes;
+      if (mounted)
+        setState(
+          () => _companyDocuments[category] = files
+              .map((file) => file.name)
+              .toList(),
+        );
     } catch (_) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
@@ -165,12 +178,59 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         if (accepted != true || !mounted) return;
       }
       final prefs = await SharedPreferences.getInstance();
+      final number = nationalPhoneNumber(_country, _value('Phone number'));
+      final phone = '${callingCode(_country)}$number';
+      final links = [
+        for (final link in _links)
+          if (link.url.text.trim().isNotEmpty)
+            {
+              'website': link.website == 'Other website'
+                  ? link.customName.text.trim()
+                  : link.website!,
+              'url': _normalizedUrl(link.url.text.trim()),
+            },
+      ];
+      final profileDetails = <String, dynamic>{
+        'headline': company
+            ? _value('Company industry')
+            : _value('Professional title'),
+        'location': _governorate ?? '',
+        'bio': company
+            ? _value('About the company')
+            : _value('Bio / About me'),
+        'phone': phone,
+        'phoneCountry': _country,
+        if (!company) 'skills': _skills.toList(),
+        if (!company) 'experience': _value('Experience'),
+        if (!company) 'university': _university ?? '',
+        if (!company) 'major': _major ?? '',
+        if (!company) 'links': links,
+      };
+      final companyDetails = company
+          ? <String, dynamic>{
+              'businessEmail': _value('Official business email'),
+              'industry': _value('Company industry'),
+              'about': _value('About the company'),
+              'website': _value('Company website'),
+              'location': _governorate ?? '',
+              'phone': phone,
+              'phoneCountry': _country,
+              'representativeName': widget.fullName,
+            }
+          : const <String, dynamic>{};
+      final consentInputs = AccountStore.instance.consentsForDocumentTypes(
+        company
+            ? const ['company_terms']
+            : const ['individual_terms', 'privacy_policy'],
+      );
       await AccountStore.instance.register(
         type: _type!,
         fullName: company ? _value('Legal company name') : widget.fullName,
         categories: company ? const [] : _skills.toList(),
         hirerOptions: 'Both',
-        businessName: _type == 'Company' ? _value('Legal company name') : '',
+        businessName: _type == 'Company'
+            ? _value('Legal company name')
+            : '',
         registrationNumber: _type == 'Company'
             ? _value('Company registration number')
             : '',
@@ -184,10 +244,14 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         acceptedIndividualTerms: !company,
         email: widget.email,
         password: widget.password,
+        profileDetails: profileDetails,
+        companyDetails: companyDetails,
+        consentInputs: consentInputs,
+        companyLogoBytes: company ? _photo : null,
+        companyLogoName: company ? 'company-logo.png' : null,
       );
       await prefs.setString('profile_email', widget.email);
-      final number = nationalPhoneNumber(_country, _value('Phone number'));
-      await prefs.setString('profile_phone', '${callingCode(_country)}$number');
+      await prefs.setString('profile_phone', phone);
       await prefs.setString('profile_phone_country', _country);
       await prefs.setString('profile_location', _governorate!);
       if (company) {
@@ -207,14 +271,31 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         await prefs.setString('profile_university', '');
         await prefs.setString('profile_major', '');
         final website = _value('Company website');
-        final links = website.isNotEmpty
+        final companyLinks = website.isNotEmpty
             ? [
                 {'website': 'Company website', 'url': _normalizedUrl(website)},
               ]
             : [];
-        await prefs.setString('profile_links_json', jsonEncode(links));
+        await prefs.setString(
+          'profile_links_json',
+          jsonEncode(companyLinks),
+        );
         await prefs.setString('profile_links', website);
-        if (_photo != null) await AccountStore.instance.setProfilePhoto(_photo);
+        AccountStore.instance.profilePhotoBytes = _photo;
+        for (final entry in _companyDocuments.entries) {
+          final bytes = _companyDocumentBytes[entry.key];
+          if (bytes == null || entry.value.isEmpty) continue;
+          await AccountStore.instance.saveCompanyDocument(
+            category: entry.key == 'Commercial registration'
+                ? 'commercial_registration'
+                : 'tax_supporting',
+            name: entry.value.first,
+            bytes: bytes,
+          );
+        }
+        if (_companyDocumentBytes.length >= 2) {
+          await AccountStore.instance.submitVerification();
+        }
         if (mounted) Navigator.pop(context, true);
         return;
       }
@@ -226,16 +307,6 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         'profile_education',
         [_university, _major].whereType<String>().join(' · '),
       );
-      final links = [
-        for (final link in _links)
-          if (link.url.text.trim().isNotEmpty)
-            {
-              'website': link.website == 'Other website'
-                  ? link.customName.text.trim()
-                  : link.website!,
-              'url': _normalizedUrl(link.url.text.trim()),
-            },
-      ];
       await prefs.setString('profile_links_json', jsonEncode(links));
       await prefs.setString(
         'profile_links',
@@ -584,8 +655,37 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       ),
                       const SizedBox(height: 8),
                       const AppText(
-                        'Email verification: Not verified · email service not connected',
+                        'Email verification: Not verified',
                         style: TextStyle(color: orange),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          try {
+                            await ApiClient.instance.sendVerificationEmail(
+                              email: widget.email,
+                            );
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: AppText(
+                                    'Verification email sent. Check your inbox.',
+                                  ),
+                                ),
+                              );
+                            }
+                          } catch (_) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: AppText(
+                                    'Could not send the verification email.',
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                        },
+                        child: const AppText('Resend verification email'),
                       ),
                       const SizedBox(height: 18),
                       DropdownButtonFormField<String>(

@@ -27,8 +27,23 @@ class _TalentProfileState extends State<TalentProfile> {
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _portfolio = [];
   bool _isFollowing = false;
+  bool _isSaved = false;
+  bool _blocked = false;
+  double _rating = 0;
+  int _ratingCount = 0;
   bool _loading = true;
   String? _error;
+  final _reportReason = TextEditingController();
+  final _reviewBody = TextEditingController();
+
+  String get _userId => _person?['id'] as String? ?? widget.userId;
+
+  @override
+  void dispose() {
+    _reportReason.dispose();
+    _reviewBody.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -51,6 +66,9 @@ class _TalentProfileState extends State<TalentProfile> {
         _portfolio = (detail['portfolio'] as List<dynamic>? ?? const [])
             .cast<Map<String, dynamic>>();
         _isFollowing = detail['isFollowing'] as bool? ?? false;
+        _isSaved = detail['isSaved'] as bool? ?? false;
+        _rating = (detail['rating'] as num?)?.toDouble() ?? 0;
+        _ratingCount = (detail['ratingCount'] as num?)?.toInt() ?? 0;
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -67,6 +85,149 @@ class _TalentProfileState extends State<TalentProfile> {
           _error = 'Could not load this profile.';
         });
       }
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  Future<void> _toggleSave() async {
+    if (_userId.isEmpty) return;
+    try {
+      final data = await ApiClient.instance.toggleProfileSave(_userId);
+      if (!mounted) return;
+      setState(() => _isSaved = data['saved'] as bool? ?? !_isSaved);
+      _showMessage(_isSaved ? 'Profile saved' : 'Profile removed from saved');
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } catch (_) {
+      if (mounted) _showMessage('Could not reach the server.');
+    }
+  }
+
+  Future<void> _toggleBlock() async {
+    if (_userId.isEmpty) return;
+    try {
+      final data = _blocked
+          ? await ApiClient.instance.unblockProfile(_userId)
+          : await ApiClient.instance.blockProfile(_userId);
+      if (!mounted) return;
+      setState(() => _blocked = data['blocked'] as bool? ?? !_blocked);
+      _showMessage(_blocked ? 'User blocked' : 'User unblocked');
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } catch (_) {
+      if (mounted) _showMessage('Could not reach the server.');
+    }
+  }
+
+  Future<void> _report() async {
+    if (_userId.isEmpty) return;
+    _reportReason.clear();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const AppText('Report this profile'),
+        content: TextField(
+          controller: _reportReason,
+          autofocus: true,
+          maxLines: 3,
+          maxLength: 500,
+          decoration: const InputDecoration(
+            labelText: 'What is the problem?',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const AppText('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(dialogContext, _reportReason.text.trim()),
+            child: const AppText('Report'),
+          ),
+        ],
+      ),
+    );
+    if (reason == null) return;
+    try {
+      await ApiClient.instance.reportProfile(_userId, reason);
+      if (mounted) _showMessage('Report submitted for review');
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } catch (_) {
+      if (mounted) _showMessage('Could not reach the server.');
+    }
+  }
+
+  Future<void> _review() async {
+    if (_userId.isEmpty) return;
+    var rating = 5;
+    _reviewBody.clear();
+    final submitted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const AppText('Rate this talent'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  for (var star = 1; star <= 5; star++)
+                    IconButton(
+                      tooltip: '$star',
+                      onPressed: () => setDialogState(() => rating = star),
+                      icon: Icon(
+                        star <= rating ? Icons.star : Icons.star_border,
+                        color: orange,
+                      ),
+                    ),
+                ],
+              ),
+              TextField(
+                controller: _reviewBody,
+                maxLines: 3,
+                maxLength: 1000,
+                decoration: const InputDecoration(
+                  labelText: 'Share your experience (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const AppText('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const AppText('Submit review'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final body = _reviewBody.text.trim();
+    if (submitted != true) return;
+    try {
+      await ApiClient.instance.reviewProfile(
+        _userId,
+        rating: rating,
+        body: body,
+      );
+      await _load();
+      if (mounted) _showMessage('Thanks for your review');
+    } on ApiException catch (error) {
+      if (mounted) _showMessage(error.message);
+    } catch (_) {
+      if (mounted) _showMessage('Could not reach the server.');
     }
   }
 
@@ -164,6 +325,22 @@ class _TalentProfileState extends State<TalentProfile> {
                                     : Colors.black54),
                               ),
                             ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  color: orange,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 4),
+                                AppText(
+                                  _ratingCount == 0
+                                      ? 'No reviews yet'
+                                      : '${_rating.toStringAsFixed(1)} · $_ratingCount reviews',
+                                ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -248,14 +425,41 @@ class _TalentProfileState extends State<TalentProfile> {
                           initiallyFollowing: _isFollowing,
                         ),
                       FilledButton.tonalIcon(
-                        onPressed: () => showOfferDraft(context, name),
+                        onPressed: () => showOfferDraft(
+                          context,
+                          recipientId: _userId,
+                          recipientName: name,
+                        ),
                         icon: const Icon(Icons.work_outline_rounded),
                         label: const AppText('Hire'),
                       ),
                       OutlinedButton.icon(
-                        onPressed: null,
-                        icon: const Icon(Icons.bookmark_border),
-                        label: const AppText('Save'),
+                        key: const ValueKey('talent-save'),
+                        onPressed: _userId.isEmpty ? null : _toggleSave,
+                        icon: Icon(
+                          _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                        ),
+                        label: AppText(_isSaved ? 'Saved' : 'Save'),
+                      ),
+                      TextButton.icon(
+                        key: const ValueKey('talent-block'),
+                        onPressed: _userId.isEmpty ? null : _toggleBlock,
+                        icon: Icon(
+                          _blocked ? Icons.person_add_alt_1 : Icons.block,
+                        ),
+                        label: AppText(_blocked ? 'Unblock' : 'Block'),
+                      ),
+                      TextButton.icon(
+                        key: const ValueKey('talent-report'),
+                        onPressed: _userId.isEmpty ? null : _report,
+                        icon: const Icon(Icons.flag_outlined),
+                        label: const AppText('Report'),
+                      ),
+                      TextButton.icon(
+                        key: const ValueKey('talent-review'),
+                        onPressed: _userId.isEmpty ? null : _review,
+                        icon: const Icon(Icons.star_border_rounded),
+                        label: const AppText('Rate'),
                       ),
                     ],
                   ),

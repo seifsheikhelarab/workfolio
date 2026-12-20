@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
-import 'package:workfolio/data/activity_store.dart';
 import 'package:workfolio/screens/feed_screen.dart';
 import 'package:workfolio/screens/jobs_screen.dart';
 import 'package:workfolio/screens/login_screen.dart';
@@ -13,15 +13,13 @@ import 'support/mock_api.dart';
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    await ActivityStore.instance.initialize();
     installMockApi(
-      jobs: [
-        jobFixture(title: 'Product Designer'),
-        jobFixture(
+      jobs: [jobFixture(title: 'Product Designer')],
+      projects: [
+        projectFixture(
           title: 'Visual Designer',
-          companyName: 'Palm Studio',
-          employmentType: 'freelance',
-          salaryText: 'Project based',
+          ownerName: 'Palm Studio',
+          description: 'Project based design work',
         ),
       ],
       posts: [
@@ -29,22 +27,6 @@ void main() {
         postFixture(author: 'Ahmed Mostafa'),
       ],
     );
-  });
-
-  test('following state is persisted and observable', () async {
-    await ActivityStore.instance.setFollowing('Sara Mohamed', true);
-    expect(
-      ActivityStore.instance.followedProfiles.value,
-      contains('Sara Mohamed'),
-    );
-    expect(
-      (await SharedPreferences.getInstance()).getStringList(
-        'followed_profiles',
-      ),
-      contains('Sara Mohamed'),
-    );
-    await ActivityStore.instance.setFollowing('Sara Mohamed', false);
-    expect(ActivityStore.instance.isFollowing('Sara Mohamed'), isFalse);
   });
 
   test(
@@ -112,8 +94,14 @@ void main() {
     );
   });
 
-  testWidgets('Following feed shows only followed accounts', (tester) async {
-    await ActivityStore.instance.setFollowing('Sara Mohamed', true);
+  testWidgets('Following feed asks the server for followed accounts', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      posts: [postFixture(author: 'Sara Mohamed')],
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -123,11 +111,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Ahmed Mostafa'), findsOneWidget);
-    await tester.tap(find.text('Following').first);
-    await tester.pump();
     expect(find.text('Sara Mohamed'), findsOneWidget);
-    expect(find.text('Ahmed Mostafa'), findsNothing);
+    await tester.tap(find.text('Following').first);
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['filter'], 'following');
   });
 
   testWidgets('Jobs and freelance projects have separate results', (
@@ -140,7 +127,7 @@ void main() {
     expect(find.text('Product Designer'), findsOneWidget);
     expect(find.text('Visual Designer'), findsNothing);
     await tester.tap(find.text('Freelance projects'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Visual Designer'), findsOneWidget);
     expect(find.text('Product Designer'), findsNothing);
   });
