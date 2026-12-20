@@ -17,10 +17,7 @@ Future<List<VerificationDocumentFile>> pickVerificationDocumentFiles() async {
     await reader.onLoad.first;
     final buffer = reader.result as ByteBuffer;
     result.add(
-      VerificationDocumentFile(
-        name: file.name,
-        bytes: Uint8List.view(buffer),
-      ),
+      VerificationDocumentFile(name: file.name, bytes: Uint8List.view(buffer)),
     );
   }
   return result;

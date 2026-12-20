@@ -106,9 +106,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _push(Widget page) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -298,9 +296,10 @@ class _SettingsPageState extends State<SettingsPage> {
                               'Privacy Policy',
                               'Private messages, reports and safety alerts',
                               () => _open(
-                                const SettingsPopup(
-                                  title: 'Privacy Policy — Private Messages & Safety',
-                                  child: TermsSections(chatPrivacyTerms),
+                                SettingsPopup(
+                                  title:
+                                      context.l10n.settingsPrivacyPolicyTitle,
+                                  child: const TermsSections(chatPrivacyTerms),
                                 ),
                               ),
                             ),
@@ -326,7 +325,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ? sky
                                     : navy),
                               ),
-                              title: const AppText('Dark mode'),
+                              title: AppText(context.l10n.settingsDarkMode),
                               subtitle: AppText(
                                 widget.darkMode
                                     ? 'Dark appearance is on'
@@ -350,14 +349,16 @@ class _SettingsPageState extends State<SettingsPage> {
                               trailing: DropdownButton<String>(
                                 value: widget.language,
                                 underline: const SizedBox.shrink(),
-                                items: const [
+                                items: [
                                   DropdownMenuItem(
                                     value: 'English',
-                                    child: AppText('English'),
+                                    child: AppText(
+                                      context.l10n.languageEnglish,
+                                    ),
                                   ),
                                   DropdownMenuItem(
                                     value: 'العربية',
-                                    child: AppText('العربية'),
+                                    child: AppText(context.l10n.languageArabic),
                                   ),
                                 ],
                                 onChanged: (v) {
@@ -553,11 +554,10 @@ class _SettingsPageState extends State<SettingsPage> {
       context: context,
       builder: (c) => SettingsPopup(
         title: title,
-        child: AppText(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           TextButton(
             onPressed: () {
@@ -567,6 +567,7 @@ class _SettingsPageState extends State<SettingsPage> {
             child: AppText(confirm, style: const TextStyle(color: orange)),
           ),
         ],
+        child: AppText(message),
       ),
     );
   }
@@ -747,7 +748,8 @@ class _SettingsLabels {
     logout: 'Log out',
     logoutTitle: 'Log out?',
     logoutMessage: 'Are you sure you want to log out of Workfolio?',
-    logoutBackend: 'Authentication is not connected yet. Connect the logout action to your backend to end the real session.',
+    logoutBackend:
+        'Authentication is not connected yet. Connect the logout action to your backend to end the real session.',
     deleteAccount: 'Delete account',
   );
 }

@@ -1,11 +1,11 @@
 {
-    "name": "workfolio",
-    "short_name": "workfolio",
+    "name": "Workfolio",
+    "short_name": "Workfolio",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#f4f8fc",
+    "theme_color": "#0f357d",
+    "description": "Workfolio connects freelancers, hirers and companies: showcase your work, find opportunities, hire talent and manage projects in one workspace.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

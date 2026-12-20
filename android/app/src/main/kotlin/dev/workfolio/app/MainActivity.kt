@@ -1,4 +1,4 @@
-package com.example.workfolio
+package dev.workfolio.app
 
 import io.flutter.embedding.android.FlutterActivity
 

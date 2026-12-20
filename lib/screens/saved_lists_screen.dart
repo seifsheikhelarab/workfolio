@@ -24,7 +24,7 @@ class _ListScaffold extends StatelessWidget {
             TextButton.icon(
               onPressed: () => Navigator.maybePop(context),
               icon: const Icon(Icons.arrow_back),
-              label: const AppText('Back'),
+              label: AppText(context.l10n.workspaceback),
             ),
             const SizedBox(height: 4),
             AppText(
@@ -91,7 +91,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load blocked users.';
+        _error = context.l10n.noticeCouldNotLoadBlockedUsers;
         _loading = false;
       });
     }
@@ -118,13 +118,13 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
 
   @override
   Widget build(BuildContext context) => _ListScaffold(
-    title: 'Blocked users',
+    title: context.l10n.settingsBlockedUsers,
     child: _loading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
         ? _messageCard(_error!)
         : _items.isEmpty
-        ? _messageCard('You have not blocked anyone.')
+        ? _messageCard(context.l10n.settingsNoBlockedUsers)
         : Column(
             children: [
               for (final item in _items)
@@ -133,11 +133,13 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                     leading: Avatar(
                       initials: _initials(item['name'] as String? ?? ''),
                     ),
-                    title: AppText(item['name'] as String? ?? 'User'),
+                    title: AppText(
+                      item['name'] as String? ?? context.l10n.enumUser,
+                    ),
                     subtitle: AppText(item['headline'] as String? ?? ''),
                     trailing: TextButton(
                       onPressed: () => _unblock(item),
-                      child: const AppText('Unblock'),
+                      child: AppText(context.l10n.workspaceunblock),
                     ),
                   ),
                 ),
@@ -176,7 +178,7 @@ class _SavedTalentScreenState extends State<SavedTalentScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load saved talent.';
+        _error = context.l10n.noticeCouldNotLoadSavedTalent;
         _loading = false;
       });
     }
@@ -190,7 +192,7 @@ class _SavedTalentScreenState extends State<SavedTalentScreen> {
         builder: (routeContext) => TalentProfile(
           userId: person['id'] as String? ?? '',
           onMessage: () =>
-              _snack(routeContext, 'Open Messages to start a chat.'),
+              _snack(routeContext, context.l10n.messagesOpenToStart),
           onBack: () => Navigator.pop(routeContext),
         ),
       ),
@@ -199,7 +201,7 @@ class _SavedTalentScreenState extends State<SavedTalentScreen> {
 
   @override
   Widget build(BuildContext context) => _ListScaffold(
-    title: 'Saved talent',
+    title: context.l10n.settingsSavedTalent,
     child: _loading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
@@ -280,7 +282,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load saved posts.';
+        _error = context.l10n.noticeCouldNotLoadSavedPosts;
         _loading = false;
       });
     }
@@ -288,7 +290,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
 
   @override
   Widget build(BuildContext context) => _ListScaffold(
-    title: 'Saved posts',
+    title: context.l10n.settingsSavedPosts,
     child: _loading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
@@ -312,7 +314,7 @@ class _SavedPostsScreenState extends State<SavedPostsScreen> {
               if (_nextCursor != null)
                 TextButton(
                   onPressed: () => _load(refresh: false),
-                  child: const AppText('Load more'),
+                  child: AppText(context.l10n.feedloadMore),
                 ),
             ],
           ),

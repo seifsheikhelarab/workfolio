@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'event_stream_transport.dart';
+import 'token_store.dart';
 
 String contentTypeForImage(List<int> bytes) {
   if (bytes.length >= 4 &&
@@ -65,36 +66,93 @@ class ApiClient {
     'WORKFOLIO_API_URL',
     defaultValue: 'https://workfolio-server.seifsheikhelarab.workers.dev',
   );
-  static const String _tokenKey = 'auth_token';
-
   http.Client _client = http.Client();
+  TokenStore _tokenStore = const SharedPreferencesTokenStore();
   String? _token;
   String? _lastAuthToken;
+
+  /// How long one HTTP attempt may take before it counts as a timeout.
+  @visibleForTesting
+  Duration requestTimeout = const Duration(seconds: 15);
 
   /// Replaces the HTTP client, e.g. with a `MockClient` in widget tests.
   @visibleForTesting
   set httpClient(http.Client client) => _client = client;
+
+  /// Replaces token persistence. `main` installs [TokenStore.platform];
+  /// tests keep the SharedPreferences fallback so no platform channel runs.
+  set tokenStore(TokenStore store) => _tokenStore = store;
 
   void Function()? onUnauthorized;
 
   bool get isAuthenticated => _token != null;
 
   Future<void> restoreSession() async {
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString(_tokenKey);
+    _token = await _tokenStore.read();
   }
 
   Future<void> _storeToken(String? token, {bool persist = true}) async {
     _token = token;
-    final prefs = await SharedPreferences.getInstance();
     if (token == null || !persist) {
-      await prefs.remove(_tokenKey);
+      await _tokenStore.clear();
     } else {
-      await prefs.setString(_tokenKey, token);
+      await _tokenStore.write(token);
     }
   }
 
+  /// Drops the in-memory and persisted session token.
+  Future<void> clearSession() => _storeToken(null);
+
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
+
+  Future<http.Response> _dispatch(
+    String method,
+    Uri uri,
+    Map<String, String> headers,
+    String? encoded,
+  ) => switch (method) {
+    'GET' => _client.get(uri, headers: headers),
+    'POST' => _client.post(uri, headers: headers, body: encoded),
+    'PATCH' => _client.patch(uri, headers: headers, body: encoded),
+    'PUT' => _client.put(uri, headers: headers, body: encoded),
+    'DELETE' => _client.delete(uri, headers: headers),
+    _ => throw ArgumentError('Unsupported method $method'),
+  };
+
+  /// Sends one request with a timeout, retrying a GET once on network errors
+  /// because GET is idempotent.
+  Future<http.Response> _send(
+    String method,
+    Uri uri,
+    Map<String, String> headers,
+    String? encoded,
+  ) async {
+    for (var attempt = 1; ; attempt++) {
+      try {
+        return await _dispatch(
+          method,
+          uri,
+          headers,
+          encoded,
+        ).timeout(requestTimeout);
+      } on TimeoutException {
+        if (method == 'GET' && attempt < 2) continue;
+        throw ApiException(
+          0,
+          'timeout',
+          'The server did not answer in time. Check your connection and try '
+              'again.',
+        );
+      } on http.ClientException {
+        if (method == 'GET' && attempt < 2) continue;
+        throw ApiException(
+          0,
+          'network_error',
+          'Could not reach the server. Check your connection and try again.',
+        );
+      }
+    }
+  }
 
   Future<Map<String, dynamic>> _request(
     String method,
@@ -107,15 +165,7 @@ class ApiClient {
       if (authenticated && _token != null) 'authorization': 'Bearer $_token',
     };
     final encoded = body == null ? null : jsonEncode(body);
-    final uri = _uri(path);
-    final response = switch (method) {
-      'GET' => await _client.get(uri, headers: headers),
-      'POST' => await _client.post(uri, headers: headers, body: encoded),
-      'PATCH' => await _client.patch(uri, headers: headers, body: encoded),
-      'PUT' => await _client.put(uri, headers: headers, body: encoded),
-      'DELETE' => await _client.delete(uri, headers: headers),
-      _ => throw ArgumentError('Unsupported method $method'),
-    };
+    final response = await _send(method, _uri(path), headers, encoded);
 
     final text = utf8.decode(response.bodyBytes);
     _lastAuthToken = response.headers['set-auth-token'];

@@ -2,6 +2,7 @@ import 'dart:ui' show DisplayFeatureState, DisplayFeatureType, ImageFilter;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import 'localized_text.dart';
 
@@ -47,7 +48,17 @@ class _AmbientBackgroundState extends State<AmbientBackground>
   late final AnimationController _motion = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 24),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.stop();
+    } else if (!_motion.isAnimating) {
+      _motion.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -381,6 +392,50 @@ class PageFrame extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A [PageFrame] variant for sliver-based pages.
+///
+/// Applies the same padding and 1180 max content width as [PageFrame], but the
+/// caller owns the scrolling via [slivers].
+class SliverPageFrame extends StatelessWidget {
+  const SliverPageFrame({
+    super.key,
+    required this.slivers,
+    this.scrollCacheExtent,
+  });
+
+  final List<Widget> slivers;
+  final double? scrollCacheExtent;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = EdgeInsets.all(
+      FoldableLayout.hasFoldFeature(context) ? 12 : 28,
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final extra = constraints.maxWidth - 1180 - base.horizontal;
+        final padding = EdgeInsets.fromLTRB(
+          extra > 0 ? base.left + extra / 2 : base.left,
+          base.top,
+          extra > 0 ? base.right + extra / 2 : base.right,
+          base.bottom,
+        );
+        return CustomScrollView(
+          scrollCacheExtent: scrollCacheExtent == null
+              ? null
+              : ScrollCacheExtent.pixels(scrollCacheExtent!),
+          slivers: [
+            SliverPadding(
+              padding: padding,
+              sliver: SliverMainAxisGroup(slivers: slivers),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Uses fold and hinge data supplied by Android/iOS instead of guessing a

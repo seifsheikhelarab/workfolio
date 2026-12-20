@@ -20,23 +20,50 @@ class TopBar extends StatelessWidget {
   final ValueChanged<Section> onSelect;
   final TextEditingController search;
 
-  static const _items = <(Section, String, String, IconData)>[
-    (Section.feed, 'Feed', 'Home', Icons.grid_view_rounded),
-    (Section.jobs, 'Jobs', 'Jobs', Icons.business_center_outlined),
-    (Section.hiring, 'Hire', 'Hire talent', Icons.people_alt_outlined),
-    (
-      Section.messages,
-      'Messages',
-      'Messages',
-      Icons.chat_bubble_outline_rounded,
-    ),
-    (
-      Section.consultations,
-      'Consult',
-      'Consultations',
-      Icons.support_agent_rounded,
-    ),
-  ];
+  static const _items =
+      <
+        (
+          Section,
+          String Function(AppLocalizations),
+          String Function(AppLocalizations),
+          IconData,
+        )
+      >[
+        (Section.feed, _feedLabel, _homeTooltip, Icons.grid_view_rounded),
+        (Section.jobs, _jobsLabel, _jobsLabel, Icons.business_center_outlined),
+        (
+          Section.hiring,
+          _hireLabel,
+          _hireTalentTooltip,
+          Icons.people_alt_outlined,
+        ),
+        (
+          Section.messages,
+          _messagesLabel,
+          _messagesLabel,
+          Icons.chat_bubble_outline_rounded,
+        ),
+        (
+          Section.consultations,
+          _consultLabel,
+          _consultationsTooltip,
+          Icons.support_agent_rounded,
+        ),
+      ];
+
+  static String _feedLabel(AppLocalizations l) => l.navFeed;
+  static String _homeTooltip(AppLocalizations l) => l.navHome;
+  static String _jobsLabel(AppLocalizations l) => l.navJobs;
+  static String _hireLabel(AppLocalizations l) => l.navHire;
+  static String _hireTalentTooltip(AppLocalizations l) => l.navHireTalent;
+  static String _messagesLabel(AppLocalizations l) => l.navMessages;
+  static String _consultLabel(AppLocalizations l) => l.navConsult;
+  static String _consultationsTooltip(AppLocalizations l) => l.navConsultations;
+  static String _businessLabel(AppLocalizations l) => l.navBusinessSuite;
+  static String _businessProTooltip(AppLocalizations l) =>
+      l.navBusinessSuitePro;
+  static String _adminLabel(AppLocalizations l) => l.navAdmin;
+  static String _adminConsoleTooltip(AppLocalizations l) => l.navAdminConsole;
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +123,7 @@ class TopBar extends StatelessWidget {
                                 const BrandMark(size: 35),
                                 const SizedBox(width: 9),
                                 AppText(
-                                  'workfolio',
+                                  context.l10n.authworkfolio,
                                   style: TextStyle(
                                     color: dark ? canvas : navy,
                                     fontWeight: FontWeight.w800,
@@ -109,7 +136,7 @@ class TopBar extends StatelessWidget {
                                 _action(
                                   context,
                                   Icons.search_rounded,
-                                  'Search',
+                                  context.l10n.navSearch,
                                   () => onSelect(Section.search),
                                   dark,
                                 ),
@@ -117,7 +144,7 @@ class TopBar extends StatelessWidget {
                                 _action(
                                   context,
                                   Icons.settings_outlined,
-                                  'Settings',
+                                  context.l10n.navSettings,
                                   () => onSelect(Section.settings),
                                   dark,
                                 ),
@@ -137,7 +164,7 @@ class TopBar extends StatelessWidget {
                           const BrandMark(size: 36),
                           const SizedBox(width: 9),
                           AppText(
-                            'workfolio',
+                            context.l10n.authworkfolio,
                             style: TextStyle(
                               color: dark ? canvas : navy,
                               fontSize: 21,
@@ -155,7 +182,7 @@ class TopBar extends StatelessWidget {
                             _action(
                               context,
                               Icons.search_rounded,
-                              'Search',
+                              context.l10n.navSearch,
                               () => onSelect(Section.search),
                               dark,
                             ),
@@ -164,7 +191,7 @@ class TopBar extends StatelessWidget {
                           _action(
                             context,
                             Icons.settings_outlined,
-                            'Settings',
+                            context.l10n.navSettings,
                             () => onSelect(Section.settings),
                             dark,
                           ),
@@ -213,8 +240,8 @@ class TopBar extends StatelessWidget {
                   ))
                     (
                       Section.business,
-                      'Business Suite',
-                      'Business Suite Pro',
+                      _businessLabel,
+                      _businessProTooltip,
                       Icons.dashboard_outlined,
                     ),
                   if (AccountStore.instance.rolePolicy.allowedSections.contains(
@@ -222,8 +249,8 @@ class TopBar extends StatelessWidget {
                   ))
                     (
                       Section.admin,
-                      'Admin',
-                      'Admin console',
+                      _adminLabel,
+                      _adminConsoleTooltip,
                       Icons.admin_panel_settings_outlined,
                     ),
                   ..._items,
@@ -233,8 +260,8 @@ class TopBar extends StatelessWidget {
                 ))
               _TopNavLink(
                 icon: item.$4,
-                label: compact ? item.$2 : item.$2,
-                tooltip: appString(context, item.$3),
+                label: item.$2(context.l10n),
+                tooltip: item.$3(context.l10n),
                 active: current == item.$1,
                 dark: dark,
                 compact: compact,
@@ -270,7 +297,7 @@ class TopBar extends StatelessWidget {
           minWidth: 48,
           minHeight: 40,
         ),
-        hintText: appString(context, 'Search Workfolio'),
+        hintText: context.l10n.navSearchWorkfolio,
         hintStyle: TextStyle(
           fontSize: 12,
           color: dark
@@ -291,14 +318,14 @@ class TopBar extends StatelessWidget {
     VoidCallback onTap,
     bool dark,
   ) => IconButton(
-    tooltip: appString(context, tooltip),
+    tooltip: tooltip,
     visualDensity: VisualDensity.compact,
     onPressed: onTap,
     icon: Icon(icon, size: 20, color: dark ? sky : navy),
   );
 
   Widget _profileAction(BuildContext context, double size) => Tooltip(
-    message: appString(context, 'My profile'),
+    message: context.l10n.navMyProfile,
     child: Material(
       color: Colors.transparent,
       shape: const CircleBorder(),
@@ -331,7 +358,9 @@ class TopBar extends StatelessWidget {
               _action(
                 context,
                 Icons.notifications_none_rounded,
-                'Notifications${unread > 0 ? ', $unread unread' : ''}',
+                unread > 0
+                    ? context.l10n.navNotificationsUnread(unread)
+                    : context.l10n.navNotifications,
                 () => onSelect(Section.notifications),
                 dark,
               ),
@@ -375,7 +404,7 @@ class _TopNavLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: appString(context, tooltip),
+    message: tooltip,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: AnimatedScale(

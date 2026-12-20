@@ -607,9 +607,10 @@ void main() {
 
     expect(find.text('Sara Mohamed'), findsOneWidget);
     expect(find.text('Nile Labs'), findsOneWidget);
-    expect(find.text('Brand lead'), findsOneWidget);
-    expect(find.text('Identity refresh'), findsOneWidget);
-    expect(find.text('Server post'), findsOneWidget);
+    // Later sections live in the sliver cache until scrolled to.
+    expect(find.text('Brand lead', skipOffstage: false), findsOneWidget);
+    expect(find.text('Identity refresh', skipOffstage: false), findsOneWidget);
+    expect(find.text('Server post', skipOffstage: false), findsOneWidget);
 
     await tester.ensureVisible(find.text('Sara Mohamed'));
     await tester.tap(find.text('Sara Mohamed'));
@@ -624,19 +625,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(openedJobs, ('Nile Labs', false));
 
-    await tester.ensureVisible(find.text('Brand lead'));
+    await tester.ensureVisible(find.text('Brand lead', skipOffstage: false));
     await tester.tap(find.text('Brand lead'));
     await tester.pumpAndSettle();
     expect(find.text('Type: full_time'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Companies'));
+    await tester.ensureVisible(
+      find.widgetWithText(ChoiceChip, 'Companies', skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Companies'));
     await tester.pumpAndSettle();
     expect(requests.last.url.queryParameters['category'], 'companies');
 
-    await tester.ensureVisible(find.byType(TextField).first);
+    await tester.ensureVisible(
+      find.byType(TextField, skipOffstage: false).first,
+    );
     await tester.enterText(find.byType(TextField).first, 'brand');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();

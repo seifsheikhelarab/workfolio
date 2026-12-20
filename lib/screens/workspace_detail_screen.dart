@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../data/api_client.dart';
 import '../data/artifact_picker.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 import 'dispute_detail_screen.dart';
 
@@ -52,7 +54,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load this project. Check your connection.';
+        _error = context.l10n.noticeCouldNotLoadProject;
         _loading = false;
       });
     }
@@ -108,13 +110,13 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
       widget.workspaceId,
       deliverable['id'] as String,
     ),
-    'Deliverable approved.',
+    context.l10n.workspaceDeliverableApproved,
   );
 
   Future<void> _requestRevision(Map<String, dynamic> deliverable) async {
     final note = await _textDialog(
-      title: 'Request a revision',
-      label: 'What should change?',
+      title: context.l10n.workspaceRequestRevisionTitle,
+      label: context.l10n.workspaceWhatShouldChange,
       action: 'Send request',
     );
     if (note == null || !mounted) return;
@@ -124,14 +126,11 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         deliverable['id'] as String,
         reviewNote: note,
       ),
-      'Revision requested.',
+      context.l10n.workspaceRevisionRequested,
     );
   }
 
-  Future<void> _download(
-    Map<String, dynamic> deliverable,
-    String key,
-  ) async {
+  Future<void> _download(Map<String, dynamic> deliverable, String key) async {
     try {
       final data = await ApiClient.instance.deliverableDownload(
         widget.workspaceId,
@@ -150,7 +149,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
   Future<void> _showLink(String url) => showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      title: const AppText('Authorized download link'),
+      title: AppText(context.l10n.workspaceauthorizedDownloadLink),
       content: SelectableText(url),
       actions: [
         TextButton(
@@ -158,11 +157,11 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
             await Clipboard.setData(ClipboardData(text: url));
             if (dialogContext.mounted) Navigator.pop(dialogContext);
           },
-          child: const AppText('Copy link'),
+          child: AppText(context.l10n.workspacecopyLink),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(dialogContext),
-          child: const AppText('Close'),
+          child: AppText(context.l10n.profileclose),
         ),
       ],
     ),
@@ -190,7 +189,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, text.trim()),
@@ -205,8 +204,8 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
     final artifacts = await widget.pickArtifacts();
     if (artifacts.isEmpty || !mounted) return;
     final note = await _textDialog(
-      title: 'Submit deliverable',
-      label: 'Note for the client (optional)',
+      title: context.l10n.workspacesubmitDeliverable,
+      label: context.l10n.workspaceNoteForClient,
       action: 'Send deliverable',
     );
     if (note == null || !mounted) return;
@@ -216,10 +215,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         keys.add(
           await ApiClient.instance.uploadBytes(
             area: 'deliverable',
-            contentType: contentTypeForDocument(
-              artifact.name,
-              artifact.bytes,
-            ),
+            contentType: contentTypeForDocument(artifact.name, artifact.bytes),
             bytes: artifact.bytes,
           ),
         );
@@ -229,13 +225,11 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         fileKeys: keys,
         note: note,
       );
-    }, 'Deliverable submitted for review.');
+    }, context.l10n.workspaceDeliverableSubmitted);
   }
 
   Future<void> _requestExtension() async {
-    final current = DateTime.tryParse(
-      _workspace?['deadline'] as String? ?? '',
-    );
+    final current = DateTime.tryParse(_workspace?['deadline'] as String? ?? '');
     final initial = (current ?? DateTime.now()).add(const Duration(days: 7));
     final date = await showDatePicker(
       context: context,
@@ -245,8 +239,8 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
     );
     if (date == null || !mounted) return;
     final reason = await _textDialog(
-      title: 'Request a deadline extension',
-      label: 'Why is more time needed?',
+      title: context.l10n.workspaceRequestDeadlineExtension,
+      label: context.l10n.workspaceWhyMoreTime,
       action: 'Request extension',
     );
     if (reason == null || !mounted) return;
@@ -256,7 +250,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         proposedDeadline: date,
         reason: reason,
       ),
-      'Extension requested.',
+      context.l10n.workspaceExtensionRequested,
     );
   }
 
@@ -278,7 +272,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
     final submitted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const AppText('Open a dispute'),
+        title: AppText(context.l10n.workspaceopenADispute),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -287,9 +281,9 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                 key: const ValueKey('dispute-reason'),
                 maxLength: 200,
                 onChanged: (value) => reason = value,
-                decoration: const InputDecoration(
-                  labelText: 'Reason',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.workspaceReason,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -298,9 +292,9 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                 maxLines: 4,
                 maxLength: 4000,
                 onChanged: (value) => description = value,
-                decoration: const InputDecoration(
-                  labelText: 'What happened?',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.workspaceWhatHappened,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -309,7 +303,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () {
@@ -318,7 +312,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
               }
               Navigator.pop(dialogContext, true);
             },
-            child: const AppText('Open dispute'),
+            child: AppText(context.l10n.workspaceopenDispute),
           ),
         ],
       ),
@@ -331,15 +325,13 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
         description: description.trim(),
       );
       if (!mounted) return;
-      _toast('Dispute opened. Workspace actions are frozen.');
+      _toast(context.l10n.workspaceDisputeOpenedFrozen);
       await _load();
       if (!mounted) return;
       await Navigator.push<void>(
         context,
         MaterialPageRoute(
-          builder: (_) => DisputeDetailPage(
-            disputeId: dispute['id'] as String,
-          ),
+          builder: (_) => DisputeDetailPage(disputeId: dispute['id'] as String),
         ),
       );
       if (mounted) await _load();
@@ -355,10 +347,10 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
     final workspace = _workspace;
     return Scaffold(
       appBar: AppBar(
-        title: const AppText('Project workspace'),
+        title: AppText(context.l10n.messagesprojectWorkspace),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.l10n.workspaceRefresh,
             onPressed: _busy ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
@@ -379,7 +371,7 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _load,
-                      child: const AppText('Retry'),
+                      child: AppText(context.l10n.commonRetry),
                     ),
                   ],
                 ),
@@ -415,33 +407,57 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                   ),
                 ),
               ),
-              Chip(label: AppText(_statusLabel(workspace['workStatus']))),
+              Chip(
+                label: AppText(
+                  localizedEnumLabel(context, workspace['workStatus']),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),
           AppText(
-            '${workspace['clientName'] ?? 'Client'} (client) · ${workspace['freelancerName'] ?? 'Freelancer'} (freelancer)',
+            context.l10n.workspaceParties(
+              workspace['clientName'] as String? ?? context.l10n.enumClient,
+              workspace['freelancerName'] as String? ??
+                  context.l10n.enumFreelancer,
+            ),
           ),
           const SizedBox(height: 8),
           AppText(
-            'Contract ${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · '
-            'Commission ${egp((workspace['commissionMinor'] as num?)?.toInt() ?? 0)} · '
-            'Net ${egp((workspace['netMinor'] as num?)?.toInt() ?? 0)}',
+            context.l10n.workspaceContractSummary(
+              egp((workspace['amountMinor'] as num?)?.toInt() ?? 0),
+              egp((workspace['commissionMinor'] as num?)?.toInt() ?? 0),
+              egp((workspace['netMinor'] as num?)?.toInt() ?? 0),
+            ),
           ),
-          AppText('Payment: ${_statusLabel(workspace['paymentStatus'])}'),
+          AppText(
+            context.l10n.workspacePaymentStatus(
+              localizedEnumLabel(context, workspace['paymentStatus']),
+            ),
+          ),
           if (deadline != null)
             AppText(
-              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+              context.l10n.deadlineLabel(
+                DateFormat.yMMMd(
+                  Localizations.localeOf(context).toString(),
+                ).format(deadline),
+              ),
             ),
           const SizedBox(height: 8),
           Chip(
             avatar: const Icon(Icons.person_outline, size: 18),
-            label: AppText('You are the ${_role.isEmpty ? 'participant' : _role}'),
+            label: AppText(
+              context.l10n.workspaceYourRole(
+                _role.isEmpty
+                    ? context.l10n.enumParticipant
+                    : localizedEnumLabel(context, _role),
+              ),
+            ),
           ),
           if (_workStatus == 'disputed')
-            const AppText(
-              'An open dispute freezes deliverable and extension actions.',
-              style: TextStyle(color: orange),
+            AppText(
+              context.l10n.workspaceanOpenDisputeFreezesDeliverable,
+              style: const TextStyle(color: orange),
             ),
           const SizedBox(height: 8),
           Wrap(
@@ -453,21 +469,21 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                   key: const ValueKey('workspace-submit'),
                   onPressed: _busy ? null : _submitDeliverable,
                   icon: const Icon(Icons.upload_file),
-                  label: const AppText('Submit deliverable'),
+                  label: AppText(context.l10n.workspacesubmitDeliverable),
                 ),
               if (_canExtend)
                 OutlinedButton.icon(
                   key: const ValueKey('workspace-request-extension'),
                   onPressed: _busy ? null : _requestExtension,
                   icon: const Icon(Icons.event_available_outlined),
-                  label: const AppText('Request extension'),
+                  label: AppText(context.l10n.workspacerequestExtension),
                 ),
               if (_canDispute)
                 OutlinedButton.icon(
                   key: const ValueKey('workspace-open-dispute'),
                   onPressed: _busy ? null : _openDispute,
                   icon: const Icon(Icons.gavel_outlined),
-                  label: const AppText('Open dispute'),
+                  label: AppText(context.l10n.workspaceopenDispute),
                 ),
             ],
           ),
@@ -482,13 +498,13 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppText(
-            'Deliverables',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          AppText(
+            context.l10n.workspacedeliverables,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           if (deliverables.isEmpty) ...[
             const SizedBox(height: 8),
-            const AppText('No deliverables submitted yet.'),
+            AppText(context.l10n.emptyNoDeliverables),
           ],
           for (final deliverable in deliverables) ...[
             const Divider(height: 28),
@@ -496,23 +512,32 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
               children: [
                 Expanded(
                   child: AppText(
-                    'Submitted ${_shortDate(deliverable['createdAt'])}',
+                    context.l10n.workspaceSubmittedOn(
+                      _shortDate(context, deliverable['createdAt']),
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                Chip(label: AppText(_statusLabel(deliverable['status']))),
+                Chip(
+                  label: AppText(
+                    localizedEnumLabel(context, deliverable['status']),
+                  ),
+                ),
               ],
             ),
             if ((deliverable['note'] as String? ?? '').isNotEmpty)
               AppText(deliverable['note'] as String),
             if ((deliverable['reviewNote'] as String? ?? '').isNotEmpty)
               AppText(
-                'Review note: ${deliverable['reviewNote']}',
+                context.l10n.workspaceReviewNote(
+                  deliverable['reviewNote'] as String,
+                ),
                 style: const TextStyle(color: orange),
               ),
             const SizedBox(height: 6),
-            for (final key in (deliverable['fileKeys'] as List<dynamic>? ?? const [])
-                .cast<String>())
+            for (final key
+                in (deliverable['fileKeys'] as List<dynamic>? ?? const [])
+                    .cast<String>())
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
@@ -530,16 +555,14 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                   FilledButton(
                     key: ValueKey('deliverable-approve-${deliverable['id']}'),
                     onPressed: _busy ? null : () => _approve(deliverable),
-                    child: const AppText('Approve'),
+                    child: AppText(context.l10n.workspaceapprove),
                   ),
                   OutlinedButton(
-                    key: ValueKey(
-                      'deliverable-revision-${deliverable['id']}',
-                    ),
+                    key: ValueKey('deliverable-revision-${deliverable['id']}'),
                     onPressed: _busy
                         ? null
                         : () => _requestRevision(deliverable),
-                    child: const AppText('Request revision'),
+                    child: AppText(context.l10n.workspacerequestRevision),
                   ),
                 ],
               ),
@@ -556,13 +579,13 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const AppText(
-            'Deadline extensions',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          AppText(
+            context.l10n.workspacedeadlineExtensions,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           if (extensions.isEmpty) ...[
             const SizedBox(height: 8),
-            const AppText('No extension requests yet.'),
+            AppText(context.l10n.emptyNoExtensionRequests),
           ],
           for (final extension in extensions) ...[
             const Divider(height: 28),
@@ -570,11 +593,17 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
               children: [
                 Expanded(
                   child: AppText(
-                    'Proposed ${_shortDate(extension['proposedDeadline'])}',
+                    context.l10n.workspaceProposedDeadline(
+                      _shortDate(context, extension['proposedDeadline']),
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                Chip(label: AppText(_statusLabel(extension['status']))),
+                Chip(
+                  label: AppText(
+                    localizedEnumLabel(context, extension['status']),
+                  ),
+                ),
               ],
             ),
             if ((extension['reason'] as String? ?? '').isNotEmpty)
@@ -590,14 +619,14 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                     onPressed: _busy
                         ? null
                         : () => _respondExtension(extension, 'approved'),
-                    child: const AppText('Approve'),
+                    child: AppText(context.l10n.workspaceapprove),
                   ),
                   OutlinedButton(
                     key: ValueKey('extension-reject-${extension['id']}'),
                     onPressed: _busy
                         ? null
                         : () => _respondExtension(extension, 'rejected'),
-                    child: const AppText('Reject'),
+                    child: AppText(context.l10n.workspacereject),
                   ),
                 ],
               ),
@@ -609,21 +638,10 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
   }
 }
 
-String _statusLabel(Object? status) {
-  final value = status?.toString() ?? '';
-  if (value.isEmpty) return 'Unknown';
-  return value
-      .split('_')
-      .map(
-        (part) => part.isEmpty
-            ? part
-            : '${part[0].toUpperCase()}${part.substring(1)}',
-      )
-      .join(' ');
-}
-
-String _shortDate(Object? value) {
+String _shortDate(BuildContext context, Object? value) {
   final date = DateTime.tryParse(value?.toString() ?? '');
   if (date == null) return '';
-  return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+  return DateFormat.yMMMd(
+    Localizations.localeOf(context).toString(),
+  ).format(date.toLocal());
 }

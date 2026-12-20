@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'data/activity_store.dart';
 import 'data/api_client.dart';
+import 'data/error_reporter.dart';
 import 'data/post_comment_store.dart';
 import 'data/account_store.dart';
 import 'data/profile_content_store.dart';
 import 'data/realtime_service.dart';
+import 'data/token_store.dart';
 import 'widgets/common.dart';
 import 'widgets/navigation.dart';
 import 'screens/feed_screen.dart';
@@ -29,19 +33,32 @@ import 'screens/company_business_dashboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SentryFlutter.init(
+    (options) {
+      options.dsn = sentryDsn;
+      options.tracesSampleRate = 0;
+    },
+    appRunner: () async {
+      ErrorReporter.instance = SentryErrorReporter(
+        enabled: sentryDsn.isNotEmpty,
+      );
+      ErrorReporter.install();
 
-  final prefs = await SharedPreferences.getInstance();
-  await PostCommentStore.instance.initialize();
-  await AccountStore.instance.initialize();
-  await ProfileContentStore.instance.initialize();
-  await ApiClient.instance.restoreSession();
+      ApiClient.instance.tokenStore = TokenStore.platform();
+      final prefs = await SharedPreferences.getInstance();
+      await PostCommentStore.instance.initialize();
+      await AccountStore.instance.initialize();
+      await ProfileContentStore.instance.initialize();
+      await ApiClient.instance.restoreSession();
 
-  runApp(
-    WorkfolioApp(
-      initialTextScale: prefs.getDouble('app_text_scale') ?? 1.0,
-      initialLanguage: prefs.getString('app_language') ?? 'English',
-      initialDarkMode: prefs.getBool('app_dark_mode') ?? false,
-    ),
+      runApp(
+        WorkfolioApp(
+          initialTextScale: prefs.getDouble('app_text_scale') ?? 1.0,
+          initialLanguage: prefs.getString('app_language') ?? 'English',
+          initialDarkMode: prefs.getBool('app_dark_mode') ?? false,
+        ),
+      );
+    },
   );
 }
 
@@ -91,13 +108,17 @@ class _WorkfolioAppState extends State<WorkfolioApp> {
 
   @override
   Widget build(BuildContext context) {
+    Intl.defaultLocale = _language == 'العربية' ? 'ar' : 'en';
     return MaterialApp(
       title: 'Workfolio',
       debugShowCheckedModeBanner: false,
       themeAnimationDuration: Duration.zero,
       locale: Locale(_language == 'العربية' ? 'ar' : 'en'),
-      supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       themeMode: _darkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
@@ -448,13 +469,17 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
                                 TextButton(
                                   onPressed: () =>
                                       Navigator.pop(dialogContext, false),
-                                  child: const AppText('Skip for now'),
+                                  child: AppText(
+                                    dialogContext.l10n.onboardingSkipForNow,
+                                  ),
                                 ),
                               if (!isPerson)
                                 TextButton(
                                   onPressed: () =>
                                       Navigator.pop(dialogContext, true),
-                                  child: const AppText('View profile'),
+                                  child: AppText(
+                                    dialogContext.l10n.hiringviewProfile,
+                                  ),
                                 ),
                               FilledButton(
                                 onPressed:

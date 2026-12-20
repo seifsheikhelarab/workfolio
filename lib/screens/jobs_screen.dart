@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
 import '../data/api_client.dart';
-import '../data/payment_data.dart';
 import '../widgets/common.dart';
+import 'jobs/application_sheet.dart';
+import 'jobs/job_card.dart';
+import 'jobs/job_details_sheet.dart';
+import 'jobs/job_filters_sheet.dart';
+import 'jobs/saved_opportunities_sheet.dart';
 import 'opportunity_form.dart';
 import 'opportunity_manage_screen.dart';
 
@@ -32,13 +36,6 @@ class _JobsPageState extends State<JobsPage> {
   bool _loading = true;
   String? _error;
   int _loadGeneration = 0;
-
-  static const _employmentLabels = {
-    'full_time': 'Full time',
-    'part_time': 'Part time',
-    'freelance': 'Freelance',
-    'contract': 'Contract',
-  };
 
   bool get _canManage =>
       AccountStore.instance.accountRole != AccountRole.freelancer;
@@ -96,7 +93,9 @@ class _JobsPageState extends State<JobsPage> {
     } catch (_) {
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _error = projects ? 'Could not load projects.' : 'Could not load jobs.';
+        _error = projects
+            ? context.l10n.noticeCouldNotLoadProjects
+            : context.l10n.noticeCouldNotLoadJobs;
         _loading = false;
       });
     }
@@ -173,9 +172,9 @@ class _JobsPageState extends State<JobsPage> {
     required VoidCallback refreshSheet,
   }) async {
     final note = await _promptText(
-      title: 'Apply for this job?',
-      message: 'You are about to apply for ${item['title']}.',
-      hint: 'Add a note for the hirer (optional)',
+      title: context.l10n.jobsApplyForThisJob,
+      message: context.l10n.jobsApplyConfirm(item['title'] as String? ?? ''),
+      hint: context.l10n.workspaceHirerNoteOptional,
       action: 'Send application',
       required: false,
     );
@@ -193,7 +192,7 @@ class _JobsPageState extends State<JobsPage> {
         },
       });
       refreshSheet();
-      _snack('Application submitted.');
+      if (mounted) _snack(context.l10n.jobsApplicationSubmitted);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -206,9 +205,9 @@ class _JobsPageState extends State<JobsPage> {
     required VoidCallback refreshSheet,
   }) async {
     final proposal = await _promptText(
-      title: 'Submit a proposal',
+      title: context.l10n.jobsSubmitProposal,
       message:
-          'Tell ${item['ownerName'] ?? 'the owner'} how you would approach ${item['title']}.',
+          '${context.l10n.jobsTellApproach(item['ownerName'] as String? ?? context.l10n.hiringTheOwner, item['title'] as String? ?? context.l10n.jobsJobLabel)}.',
       hint: 'Your proposal',
       action: 'Send proposal',
       required: true,
@@ -227,7 +226,7 @@ class _JobsPageState extends State<JobsPage> {
         },
       });
       refreshSheet();
-      _snack('Proposal sent.');
+      if (mounted) _snack(context.l10n.jobsProposalSent);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -254,7 +253,7 @@ class _JobsPageState extends State<JobsPage> {
         },
       });
       refreshSheet();
-      _snack('Application withdrawn.');
+      if (mounted) _snack(context.l10n.jobsApplicationWithdrawn);
     } on ApiException catch (error) {
       _snack(error.message);
     } catch (_) {
@@ -270,7 +269,7 @@ class _JobsPageState extends State<JobsPage> {
     required bool required,
   }) => showDialog<String>(
     context: context,
-    builder: (_) => _TextPromptDialog(
+    builder: (_) => ApplicationPromptDialog(
       title: title,
       message: message,
       hint: hint,
@@ -288,302 +287,15 @@ class _JobsPageState extends State<JobsPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final dark = Theme.of(context).brightness == Brightness.dark;
-          final viewer = _viewerOf(item);
-          final saved = viewer['saved'] == true;
-          final applied = viewer['applied'] == true;
-          final status = viewer['applicationStatus'] as String?;
-          final withdrawn = status == 'withdrawn';
-          final canApply = AccountStore.instance.canApplyForOpportunities;
-          final skills = (item['skills'] as List<dynamic>? ?? const [])
-              .cast<String>();
-          return GlassSurface(
-            radius: 24,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                24,
-                24,
-                24,
-                MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppText(
-                                item['title'] as String? ?? '',
-                                style: TextStyle(
-                                  fontSize: 19,
-                                  color: dark ? canvas : navy,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: displayFont,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              AppText(
-                                _projectsOnly
-                                    ? (item['ownerName'] as String? ?? 'Hirer')
-                                    : (item['companyName'] as String? ?? ''),
-                                style: TextStyle(
-                                  color: dark ? orange : Colors.black54,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          key: const ValueKey('details-save'),
-                          onPressed: () async {
-                            await _toggleSave(
-                              item,
-                              refreshSheet: () => setSheetState(() {}),
-                            );
-                          },
-                          icon: Icon(
-                            saved ? Icons.bookmark : Icons.bookmark_border,
-                            color: saved ? navy : Colors.black45,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    const Divider(),
-                    const SizedBox(height: 10),
-                    AppText(
-                      _projectsOnly ? 'Project Information' : 'Job Information',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: dark ? canvas : navy,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    if ((item['location'] as String? ?? '').isNotEmpty)
-                      _detailRow(Icons.location_on_outlined, item['location']),
-                    if (!_projectsOnly)
-                      _detailRow(
-                        Icons.work_outline,
-                        _employmentLabels[item['employmentType']] ??
-                            (item['employmentType'] as String? ?? ''),
-                      ),
-                    _detailRow(
-                      Icons.star_outline,
-                      (item['salaryText'] as String? ?? '').isNotEmpty
-                          ? item['salaryText'] as String
-                          : egp(item['compensationMinor'] as int? ?? 0),
-                    ),
-                    if (item['deadline'] != null)
-                      _detailRow(
-                        Icons.calendar_month,
-                        'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(item['deadline'] as String))}',
-                      ),
-                    if (!_projectsOnly && sponsoredLabel(item) != null)
-                      _detailRow(
-                        Icons.campaign_outlined,
-                        sponsoredLabel(item)!,
-                      ),
-                    if (_projectsOnly)
-                      _detailRow(
-                        Icons.people_outline,
-                        '${item['interestCount'] ?? 0} interested',
-                      ),
-                    const SizedBox(height: 18),
-                    if ((item['description'] as String? ?? '').isNotEmpty) ...[
-                      AppText(
-                        'About this opportunity',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: dark ? canvas : navy,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      AppText(
-                        item['description'] as String,
-                        style: TextStyle(
-                          color: dark ? orange : Colors.black54,
-                          height: 1.6,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    if (skills.isNotEmpty)
-                      _detailRow(
-                        Icons.checklist,
-                        'Required skills: ${skills.join(', ')}',
-                      ),
-                    if ((item['deliverables'] as String? ?? '').isNotEmpty)
-                      _detailRow(
-                        Icons.assignment_outlined,
-                        'Deliverables: ${item['deliverables']}',
-                      ),
-                    if ((item['experience'] as String? ?? '').isNotEmpty)
-                      _detailRow(
-                        Icons.workspace_premium_outlined,
-                        'Experience: ${item['experience']}',
-                      ),
-                    if ((item['requirements'] as String? ?? '').isNotEmpty)
-                      _detailRow(Icons.info_outline, item['requirements']),
-                    const SizedBox(height: 20),
-                    if (applied)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: dark
-                              ? const Color(0xff243b57)
-                              : const Color(0xffedf3fa),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AppText(
-                              'Application status: ${status ?? 'applied'}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (!withdrawn) ...[
-                              const SizedBox(height: 8),
-                              OutlinedButton(
-                                key: const ValueKey('withdraw-application'),
-                                onPressed: () async {
-                                  await _withdraw(
-                                    item,
-                                    refreshSheet: () => setSheetState(() {}),
-                                  );
-                                },
-                                child: const AppText('Withdraw application'),
-                              ),
-                            ],
-                          ],
-                        ),
-                      )
-                    else ...[
-                      if (!canApply)
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.lock_outline,
-                              size: 20,
-                              color: orange,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: AppText(
-                                AccountStore
-                                    .instance
-                                    .applicationRestrictionMessage,
-                                style: const TextStyle(color: orange),
-                              ),
-                            ),
-                          ],
-                        ),
-                      const SizedBox(height: 10),
-                      if (_projectsOnly)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                key: const ValueKey('details-interest'),
-                                onPressed: !canApply
-                                    ? null
-                                    : () => _toggleInterest(
-                                        item,
-                                        refreshSheet: () =>
-                                            setSheetState(() {}),
-                                      ),
-                                child: AppText(
-                                  item['interested'] == true
-                                      ? 'Interested ✓'
-                                      : 'I am interested',
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: ElevatedButton(
-                                key: const ValueKey('apply-now'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: navy,
-                                  foregroundColor: dark ? canvas : Colors.white,
-                                ),
-                                onPressed: !canApply
-                                    ? null
-                                    : () => _applyProject(
-                                        item,
-                                        refreshSheet: () =>
-                                            setSheetState(() {}),
-                                      ),
-                                child: const AppText('Apply Now'),
-                              ),
-                            ),
-                          ],
-                        )
-                      else
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton(
-                            key: const ValueKey('apply-now'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: navy,
-                              foregroundColor: dark ? canvas : Colors.white,
-                            ),
-                            onPressed: !canApply
-                                ? null
-                                : () => _applyJob(
-                                    item,
-                                    refreshSheet: () => setSheetState(() {}),
-                                  ),
-                            child: const AppText('Apply Now'),
-                          ),
-                        ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _detailRow(IconData icon, String? value) {
-    if (value == null || value.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            icon,
-            color: Theme.of(context).brightness == Brightness.dark ? sky : navy,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: AppText(
-              value,
-              style: TextStyle(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? orange
-                    : Colors.black54,
-              ),
-            ),
-          ),
-        ],
+      builder: (_) => JobDetailsSheet(
+        item: item,
+        project: _projectsOnly,
+        onToggleSave: (refresh) => _toggleSave(item, refreshSheet: refresh),
+        onToggleInterest: (refresh) =>
+            _toggleInterest(item, refreshSheet: refresh),
+        onApplyJob: (refresh) => _applyJob(item, refreshSheet: refresh),
+        onApplyProject: (refresh) => _applyProject(item, refreshSheet: refresh),
+        onWithdraw: (refresh) => _withdraw(item, refreshSheet: refresh),
       ),
     );
   }
@@ -596,7 +308,7 @@ class _JobsPageState extends State<JobsPage> {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => const _SavedOpportunitiesSheet(),
+    builder: (_) => const SavedOpportunitiesSheet(),
   );
 
   Future<void> _showApplications() => showModalBottomSheet<void>(
@@ -607,11 +319,10 @@ class _JobsPageState extends State<JobsPage> {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => const _ApplicationsSheet(),
+    builder: (_) => const ApplicationsSheet(),
   );
 
   Future<void> _showFilters() async {
-    String tempMode = _selectedMode;
     final result = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -619,73 +330,7 @@ class _JobsPageState extends State<JobsPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => StatefulBuilder(
-        builder: (context, setModalState) => GlassSurface(
-          radius: 24,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const AppText(
-                      'Filter',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                const AppText(
-                  'Work Mode',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 9,
-                  runSpacing: 9,
-                  children: ['All', 'Remote', 'On-site', 'Hybrid'].map((mode) {
-                    final selected = tempMode == mode;
-                    return ChoiceChip(
-                      label: AppText(mode),
-                      selected: selected,
-                      onSelected: (_) => setModalState(() => tempMode = mode),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context, 'All'),
-                        child: const AppText('Reset'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.pop(context, tempMode),
-                        child: const AppText('Apply Filters'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-        ),
-      ),
+      builder: (_) => JobFiltersSheet(initialMode: _selectedMode),
     );
     if (result != null && result != _selectedMode) {
       setState(() => _selectedMode = result);
@@ -696,209 +341,42 @@ class _JobsPageState extends State<JobsPage> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: AccountStore.instance,
-    builder: (context, _) => PageFrame(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppText(
-            'Find your next opportunity',
-            style: TextStyle(
-              fontSize: 28,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? canvas
-                  : navy,
-              fontWeight: FontWeight.w800,
-              fontFamily: displayFont,
-              fontFamilyFallback: const ['Roboto', 'Arial'],
-            ),
-          ),
-          const SizedBox(height: 7),
-          AppText(
-            'Curated roles where your ideas can make a difference.',
-            style: TextStyle(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? orange
-                  : Colors.black54,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (_canManage)
-                Flexible(
-                  child: OpportunityPostingButton(
-                    initialProject: _projectsOnly,
-                  ),
-                ),
-              const Spacer(),
-              IconButton(
-                key: const ValueKey('my-applications'),
-                tooltip: 'My applications',
-                onPressed: _showApplications,
-                icon: const Icon(Icons.send_outlined),
-              ),
-              IconButton(
-                key: const ValueKey('saved-opportunities'),
-                tooltip: 'Saved opportunities',
-                onPressed: _showSaved,
-                icon: const Icon(Icons.bookmarks_outlined),
-              ),
-            ],
-          ),
-          if (_canManage) ...[
-            const SizedBox(height: 12),
-            SegmentedButton<_OpportunityScope>(
-              segments: const [
-                ButtonSegment(
-                  value: _OpportunityScope.browse,
-                  label: AppText('Browse'),
-                  icon: Icon(Icons.search),
-                ),
-                ButtonSegment(
-                  value: _OpportunityScope.manage,
-                  label: AppText('Manage'),
-                  icon: Icon(Icons.work_outline),
-                ),
-              ],
-              selected: {_scope},
-              onSelectionChanged: (values) =>
-                  setState(() => _scope = values.first),
-            ),
-          ],
-          const SizedBox(height: 16),
-          if (_scope == _OpportunityScope.manage)
-            OpportunityManageView(initialProjects: _projectsOnly)
-          else ...[
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: AppText('Job vacancies')),
-                ButtonSegment(
-                  value: true,
-                  label: AppText('Freelance projects'),
-                ),
-              ],
-              selected: {_projectsOnly},
-              onSelectionChanged: (values) {
-                setState(() => _projectsOnly = values.first);
-                _loadBrowse();
-              },
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 46,
-                    child: GlassSurface(
-                      radius: 12,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.search,
-                            color:
-                                Theme.of(context).brightness == Brightness.dark
-                                ? sky
-                                : Colors.black45,
-                          ),
-                          const SizedBox(width: 9),
-                          Expanded(
-                            child: TextField(
-                              controller: searchController,
-                              onChanged: _onSearchChanged,
-                              decoration: InputDecoration(
-                                hintText: appString(
-                                  context,
-                                  'Title, skill, or company',
-                                ),
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                            ),
-                          ),
-                          if (searchController.text.isNotEmpty)
-                            GestureDetector(
-                              onTap: () {
-                                searchController.clear();
-                                _loadBrowse();
-                              },
-                              child: Icon(
-                                Icons.close,
-                                size: 19,
-                                color:
-                                    Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? sky
-                                    : Colors.black45,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                OutlinedButton.icon(
-                  onPressed: _showFilters,
-                  icon: const Icon(Icons.tune, size: 18),
-                  label: const AppText('Filters'),
-                ),
-              ],
-            ),
-            if (_selectedMode != 'All') ...[
-              const SizedBox(height: 10),
-              Chip(
-                label: AppText(_selectedMode),
-                deleteIcon: const Icon(Icons.close, size: 16),
-                onDeleted: () {
-                  setState(() => _selectedMode = 'All');
-                  _loadBrowse();
-                },
-              ),
-            ],
-            const SizedBox(height: 20),
-            if (_loading && _items.isEmpty)
-              const Padding(
+    builder: (context, _) => SliverPageFrame(
+      slivers: [
+        SliverToBoxAdapter(child: _header(context)),
+        if (_scope == _OpportunityScope.manage)
+          SliverToBoxAdapter(
+            child: OpportunityManageView(initialProjects: _projectsOnly),
+          )
+        else ...[
+          SliverToBoxAdapter(child: _browseControls(context)),
+          if (_loading && _items.isEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              Column(
+              ),
+            )
+          else if (_error != null)
+            SliverToBoxAdapter(
+              child: Column(
                 children: [
                   AppText(_error!),
                   TextButton(
                     onPressed: _loadBrowse,
-                    child: const AppText('Retry'),
+                    child: AppText(context.l10n.commonRetry),
                   ),
                 ],
-              )
-            else if (_items.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 30),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.search_off,
-                        size: 42,
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? sky
-                            : Colors.black26,
-                      ),
-                      const SizedBox(height: 10),
-                      const AppText(
-                        'No opportunities found',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      const AppText('Try changing your search or filters.'),
-                    ],
-                  ),
-                ),
-              )
-            else
-              for (final item in _items)
-                Padding(
+              ),
+            )
+          else if (_items.isEmpty)
+            SliverToBoxAdapter(child: _emptyState(context))
+          else
+            SliverList.builder(
+              itemCount: _items.length,
+              itemBuilder: (context, index) {
+                final item = _items[index];
+                return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: JobCard(
                     key: ValueKey('$_projectsOnly:${item['id']}'),
@@ -908,633 +386,212 @@ class _JobsPageState extends State<JobsPage> {
                     onTap: () => _showDetails(item),
                     onBookmark: () => _toggleSave(item, refreshSheet: () {}),
                   ),
-                ),
-            if (_nextCursor != null && !_loading)
-              Center(
+                );
+              },
+            ),
+          if (_nextCursor != null && !_loading)
+            SliverToBoxAdapter(
+              child: Center(
                 child: TextButton(
                   key: const ValueKey('load-more'),
                   onPressed: () => _loadBrowse(refresh: false),
-                  child: const AppText('Load more'),
+                  child: AppText(context.l10n.feedloadMore),
                 ),
               ),
-            if (_loading && _items.isNotEmpty)
-              const Padding(
+            ),
+          if (_loading && _items.isNotEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Center(child: CircularProgressIndicator()),
               ),
-          ],
-          const SizedBox(height: 20),
+            ),
         ],
-      ),
+        const SliverToBoxAdapter(child: SizedBox(height: 20)),
+      ],
     ),
   );
-}
 
-class JobCard extends StatelessWidget {
-  const JobCard({
-    super.key,
-    required this.item,
-    required this.project,
-    required this.isSaved,
-    required this.onTap,
-    required this.onBookmark,
-  });
+  Widget _header(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AppText(
+        context.l10n.jobsfindYourNextOpportunity,
+        style: TextStyle(
+          fontSize: 28,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? canvas
+              : navy,
+          fontWeight: FontWeight.w800,
+          fontFamily: displayFont,
+          fontFamilyFallback: const ['Roboto', 'Arial'],
+        ),
+      ),
+      const SizedBox(height: 7),
+      AppText(
+        context.l10n.jobscuratedRolesWhereYourIdeas,
+        style: TextStyle(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? orange
+              : Colors.black54,
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          if (_canManage)
+            Flexible(
+              child: OpportunityPostingButton(initialProject: _projectsOnly),
+            ),
+          const Spacer(),
+          IconButton(
+            key: const ValueKey('my-applications'),
+            tooltip: context.l10n.jobsmyApplications,
+            onPressed: _showApplications,
+            icon: const Icon(Icons.send_outlined),
+          ),
+          IconButton(
+            key: const ValueKey('saved-opportunities'),
+            tooltip: context.l10n.jobssavedOpportunities,
+            onPressed: _showSaved,
+            icon: const Icon(Icons.bookmarks_outlined),
+          ),
+        ],
+      ),
+      if (_canManage) ...[
+        const SizedBox(height: 12),
+        SegmentedButton<_OpportunityScope>(
+          segments: [
+            ButtonSegment(
+              value: _OpportunityScope.browse,
+              label: AppText(context.l10n.jobsbrowse),
+              icon: const Icon(Icons.search),
+            ),
+            ButtonSegment(
+              value: _OpportunityScope.manage,
+              label: AppText(context.l10n.jobsmanage),
+              icon: const Icon(Icons.work_outline),
+            ),
+          ],
+          selected: {_scope},
+          onSelectionChanged: (values) => setState(() => _scope = values.first),
+        ),
+      ],
+      const SizedBox(height: 16),
+    ],
+  );
 
-  final Map<String, dynamic> item;
-  final bool project;
-  final bool isSaved;
-  final VoidCallback onTap;
-  final VoidCallback onBookmark;
-
-  String get _title => item['title'] as String? ?? '';
-  String get _subtitle => project
-      ? (item['ownerName'] as String? ?? 'Hirer')
-      : (item['companyName'] as String? ?? '');
-  String get _location => item['location'] as String? ?? '';
-  String get _price => (item['salaryText'] as String? ?? '').isNotEmpty
-      ? item['salaryText'] as String
-      : egp(item['compensationMinor'] as int? ?? 0);
-  String get _tag => project
-      ? (item['category'] as String? ?? item['specialty'] as String? ?? '')
-      : (_employmentTypeLabel(item['employmentType'] as String? ?? ''));
-  String get _initials {
-    final source = _subtitle.trim();
-    final initials = source
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0].toUpperCase())
-        .join();
-    return initials.isEmpty ? 'WF' : initials;
-  }
-
-  static String _employmentTypeLabel(String value) => switch (value) {
-    'full_time' => 'Full time',
-    'part_time' => 'Part time',
-    'freelance' => 'Freelance',
-    'contract' => 'Contract',
-    _ => value,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return CardBox(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(2),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 49,
-                height: 49,
-                decoration: BoxDecoration(
-                  color: dark
-                      ? const Color(0xff243b57)
-                      : const Color(0xffedf3fa),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Center(
-                  child: AppText(
-                    _initials,
-                    style: TextStyle(
-                      color: dark ? canvas : navy,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: displayFont,
-                      fontFamilyFallback: const ['Roboto', 'Arial'],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _browseControls(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(
+            value: false,
+            label: AppText(context.l10n.jobsjobVacancies),
+          ),
+          ButtonSegment(
+            value: true,
+            label: AppText(context.l10n.jobsfreelanceProjects),
+          ),
+        ],
+        selected: {_projectsOnly},
+        onSelectionChanged: (values) {
+          setState(() => _projectsOnly = values.first);
+          _loadBrowse();
+        },
+      ),
+      const SizedBox(height: 16),
+      Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 46,
+              child: GlassSurface(
+                radius: 12,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
                   children: [
-                    AppText(
-                      _title,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: dark ? canvas : navy,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: displayFont,
-                        fontFamilyFallback: const ['Roboto', 'Arial'],
+                    Icon(
+                      Icons.search,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? sky
+                          : Colors.black45,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: TextField(
+                        controller: searchController,
+                        onChanged: _onSearchChanged,
+                        decoration: InputDecoration(
+                          hintText: context.l10n.jobsSearchHint,
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 3),
-                    AppText(
-                      '$_subtitle${_location.isEmpty ? '' : '  ·  $_location'}',
-                      style: TextStyle(
-                        color: dark ? orange : Colors.black54,
-                        fontSize: 12,
+                    if (searchController.text.isNotEmpty)
+                      GestureDetector(
+                        onTap: () {
+                          searchController.clear();
+                          _loadBrowse();
+                        },
+                        child: Icon(
+                          Icons.close,
+                          size: 19,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? sky
+                              : Colors.black45,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 11),
-                    Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: [
-                        if (_tag.isNotEmpty) Tag(_tag),
-                        Tag(_price),
-                        if (!project && item['sponsored'] == true)
-                          const Tag('Sponsored'),
-                        if (project)
-                          Tag('${item['interestCount'] ?? 0} interested'),
-                      ],
-                    ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              IconButton(
-                onPressed: onBookmark,
-                tooltip: appString(
-                  context,
-                  isSaved ? 'Remove from saved' : 'Save job',
-                ),
-                icon: Icon(
-                  isSaved ? Icons.bookmark : Icons.bookmark_border,
-                  color: isSaved ? navy : Colors.black45,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(width: 10),
+          OutlinedButton.icon(
+            onPressed: _showFilters,
+            icon: const Icon(Icons.tune, size: 18),
+            label: AppText(context.l10n.jobsfilters),
+          ),
+        ],
       ),
-    );
-  }
-}
-
-class _TextPromptDialog extends StatefulWidget {
-  const _TextPromptDialog({
-    required this.title,
-    required this.message,
-    required this.hint,
-    required this.action,
-    required this.required,
-  });
-
-  final String title, message, hint, action;
-  final bool required;
-
-  @override
-  State<_TextPromptDialog> createState() => _TextPromptDialogState();
-}
-
-class _TextPromptDialogState extends State<_TextPromptDialog> {
-  final controller = TextEditingController();
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: AppText(widget.title),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppText(widget.message),
-        const SizedBox(height: 12),
-        TextField(
-          key: const ValueKey('application-message'),
-          controller: controller,
-          maxLines: 4,
-          decoration: InputDecoration(
-            hintText: widget.hint,
-            border: const OutlineInputBorder(),
-          ),
+      if (_selectedMode != 'All') ...[
+        const SizedBox(height: 10),
+        Chip(
+          label: AppText(_selectedMode),
+          deleteIcon: const Icon(Icons.close, size: 16),
+          onDeleted: () {
+            setState(() => _selectedMode = 'All');
+            _loadBrowse();
+          },
         ),
       ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
-      ),
-      ElevatedButton(
-        onPressed: () {
-          final value = controller.text.trim();
-          if (widget.required && value.isEmpty) return;
-          Navigator.pop(context, value);
-        },
-        child: AppText(widget.action),
-      ),
+      const SizedBox(height: 20),
     ],
   );
-}
 
-class _SavedOpportunitiesSheet extends StatefulWidget {
-  const _SavedOpportunitiesSheet();
-
-  @override
-  State<_SavedOpportunitiesSheet> createState() =>
-      _SavedOpportunitiesSheetState();
-}
-
-class _SavedOpportunitiesSheetState extends State<_SavedOpportunitiesSheet> {
-  List<Map<String, dynamic>> _jobs = const [];
-  List<Map<String, dynamic>> _projects = const [];
-  bool _loading = true;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final results = await Future.wait([
-        ApiClient.instance.savedJobs(),
-        ApiClient.instance.savedProjects(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _jobs = results[0];
-        _projects = results[1];
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Could not load saved opportunities.';
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _unsave(
-    Map<String, dynamic> item, {
-    required bool project,
-  }) async {
-    final id = item['id'] as String? ?? '';
-    try {
-      if (project) {
-        await ApiClient.instance.toggleProjectSave(id);
-      } else {
-        await ApiClient.instance.toggleJobSave(id);
-      }
-      if (!mounted) return;
-      setState(() {
-        if (project) {
-          _projects = [
-            for (final entry in _projects)
-              if (entry['id'] != id) entry,
-          ];
-        } else {
-          _jobs = [
-            for (final entry in _jobs)
-              if (entry['id'] != id) entry,
-          ];
-        }
-      });
-    } on ApiException catch (error) {
-      if (mounted) _showError(error.message);
-    } catch (_) {
-      if (mounted) _showError('Could not reach the server.');
-    }
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: AppText(message)));
-  }
-
-  void _open(Map<String, dynamic> item, {required bool project}) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (sheetContext) => GlassSurface(
-        radius: 24,
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(
-                item['title'] as String? ?? 'Untitled',
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              AppText(
-                [
-                  project
-                      ? item['ownerName'] as String? ?? ''
-                      : item['companyName'] as String? ?? '',
-                  item['location'] as String? ?? '',
-                ].where((value) => value.isNotEmpty).join(' · '),
-              ),
-              if ((item['description'] as String? ?? '').isNotEmpty) ...[
-                const SizedBox(height: 12),
-                AppText(
-                  item['description'] as String,
-                  style: const TextStyle(height: 1.5),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () async {
-                      await _unsave(item, project: project);
-                      if (sheetContext.mounted) Navigator.pop(sheetContext);
-                    },
-                    child: const AppText('Remove from saved'),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    child: const AppText('Close'),
-                  ),
-                ],
-              ),
-            ],
+  Widget _emptyState(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 30),
+    child: Center(
+      child: Column(
+        children: [
+          Icon(
+            Icons.search_off,
+            size: 42,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? sky
+                : Colors.black26,
           ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => GlassSurface(
-    radius: 24,
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * .75,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: AppText(
-                    'Saved opportunities',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              AppText(_error!)
-            else
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AppText(
-                        'Saved jobs',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      if (_jobs.isEmpty) const AppText('No saved jobs.'),
-                      for (final job in _jobs)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          title: AppText(job['title'] as String? ?? ''),
-                          subtitle: AppText(
-                            job['companyName'] as String? ?? '',
-                          ),
-                          trailing: IconButton(
-                            tooltip: 'Remove from saved',
-                            icon: const Icon(Icons.bookmark),
-                            onPressed: () => _unsave(job, project: false),
-                          ),
-                          onTap: () => _open(job, project: false),
-                        ),
-                      const Divider(height: 24),
-                      const AppText(
-                        'Saved projects',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      if (_projects.isEmpty)
-                        const AppText('No saved projects.'),
-                      for (final project in _projects)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          title: AppText(project['title'] as String? ?? ''),
-                          subtitle: AppText(
-                            project['ownerName'] as String? ?? '',
-                          ),
-                          trailing: IconButton(
-                            tooltip: 'Remove from saved',
-                            icon: const Icon(Icons.bookmark),
-                            onPressed: () => _unsave(project, project: true),
-                          ),
-                          onTap: () => _open(project, project: true),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _ApplicationsSheet extends StatefulWidget {
-  const _ApplicationsSheet();
-
-  @override
-  State<_ApplicationsSheet> createState() => _ApplicationsSheetState();
-}
-
-class _ApplicationsSheetState extends State<_ApplicationsSheet> {
-  List<Map<String, dynamic>> _jobs = const [];
-  List<Map<String, dynamic>> _projects = const [];
-  bool _loading = true;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final results = await Future.wait([
-        ApiClient.instance.myJobApplications(),
-        ApiClient.instance.myProjectApplications(),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _jobs = results[0];
-        _projects = results[1];
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Could not load your applications.';
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _withdraw(
-    Map<String, dynamic> item, {
-    required bool project,
-  }) async {
-    final id = item['id'] as String? ?? '';
-    try {
-      if (project) {
-        await ApiClient.instance.withdrawProjectApplication(
-          item['projectId'] as String? ?? '',
-        );
-      } else {
-        await ApiClient.instance.withdrawJobApplication(
-          item['jobId'] as String? ?? '',
-        );
-      }
-      if (!mounted) return;
-      setState(() {
-        final updated = {...item, 'status': 'withdrawn'};
-        if (project) {
-          _projects = [
-            for (final entry in _projects) entry['id'] == id ? updated : entry,
-          ];
-        } else {
-          _jobs = [
-            for (final entry in _jobs) entry['id'] == id ? updated : entry,
-          ];
-        }
-      });
-    } on ApiException catch (error) {
-      if (mounted) _showError(error.message);
-    } catch (_) {
-      if (mounted) _showError('Could not reach the server.');
-    }
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: AppText(message)));
-  }
-
-  Widget _applicationTile(Map<String, dynamic> item, {required bool project}) {
-    final status = item['status'] as String? ?? 'applied';
-    final canWithdraw = status != 'withdrawn' && status != 'rejected';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: AppText(
-        item[project ? 'projectTitle' : 'jobTitle'] as String? ?? '',
-      ),
-      subtitle: AppText(
-        [
-          status,
-          if (!project) item['companyName'] as String? ?? '',
-          item['createdAt'] as String? ?? '',
-        ].where((value) => value.isNotEmpty).join(' · '),
-      ),
-      trailing: canWithdraw
-          ? TextButton(
-              onPressed: () => _withdraw(item, project: project),
-              child: const AppText('Withdraw'),
-            )
-          : null,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => GlassSurface(
-    radius: 24,
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * .75,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Expanded(
-                  child: AppText(
-                    'My applications',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null)
-              AppText(_error!)
-            else
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AppText(
-                        'Job applications',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      if (_jobs.isEmpty) const AppText('No job applications.'),
-                      for (final item in _jobs)
-                        _applicationTile(item, project: false),
-                      const Divider(height: 24),
-                      const AppText(
-                        'Project proposals',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      if (_projects.isEmpty)
-                        const AppText('No project proposals.'),
-                      for (final item in _projects)
-                        _applicationTile(item, project: true),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+          const SizedBox(height: 10),
+          AppText(
+            context.l10n.jobsnoOpportunitiesFound,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          AppText(context.l10n.jobstryChangingYourSearchOr),
+        ],
       ),
     ),
   );

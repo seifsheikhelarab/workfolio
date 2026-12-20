@@ -15,7 +15,7 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
   bool accepted = false;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const AppText('Company Terms & Conditions')),
+    appBar: AppBar(title: AppText(context.l10n.companyTermsTitle)),
     body: Stack(
       children: [
         Positioned.fill(
@@ -31,28 +31,32 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppText(
-                      'Business Suite Pro',
-                      style: TextStyle(
+                    AppText(
+                      context.l10n.navBusinessSuitePro,
+                      style: const TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                         fontFamily: displayFont,
                       ),
                     ),
                     const SizedBox(height: 7),
-                    const AppText(
-                      'Company Terms & Conditions · EGP 25,000 / year',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                    AppText(
+                      context.l10n.authcompanyTermsConditionsEgp25,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 4),
                     AppText(
-                      'Version ${AccountStore.instance.requiredConsentVersion('company_terms')}',
+                      context.l10n.termsVersion(
+                        AccountStore.instance.requiredConsentVersion(
+                          'company_terms',
+                        ),
+                      ),
                       style: const TextStyle(fontSize: 12),
                     ),
                     const SizedBox(height: 15),
                     for (final (index, term) in businessSuiteTerms.indexed) ...[
                       AppText(
-                        '${index + 1}. ${term.$1}',
+                        context.l10n.termsSectionNumber(index + 1, term.$1),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -67,9 +71,7 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
                       key: const ValueKey('accept-company-terms'),
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
-                      title: const AppText(
-                        'I have read and agree to the Company Terms & Conditions.',
-                      ),
+                      title: AppText(context.l10n.companyTermsAgree),
                       value: accepted,
                       onChanged: (value) =>
                           setState(() => accepted = value ?? false),
@@ -98,7 +100,7 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
                                 }
                               }
                             : null,
-                        child: const AppText('Accept and submit for review'),
+                        child: AppText(context.l10n.companyTermsSubmit),
                       ),
                     ),
                   ],

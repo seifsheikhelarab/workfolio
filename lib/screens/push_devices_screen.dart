@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/push_token.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 
 /// Lists this account's registered push devices and can register the current
@@ -37,7 +38,7 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
       setState(() => _error = error.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Could not load your devices.');
+      setState(() => _error = context.l10n.noticeCouldNotLoadYourDevices);
     }
   }
 
@@ -46,9 +47,9 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
     if (!mounted) return;
     if (push == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: AppText(
-            'Push delivery is not configured in this build. Install a PushTokenAdapter to register this device.',
+            context.l10n.notificationspushDeliveryIsNotConfigured,
           ),
         ),
       );
@@ -63,7 +64,9 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('This device is registered.')),
+        SnackBar(
+          content: AppText(context.l10n.notificationsthisDeviceIsRegistered),
+        ),
       );
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -94,16 +97,16 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
   Widget build(BuildContext context) {
     final devices = _devices;
     return AlertDialog(
-      title: const AppText('Push devices'),
+      title: AppText(context.l10n.settingsPushDevices),
       content: SizedBox(
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const AppText(
-              'Phones and tablets that receive Workfolio push notifications.',
-              style: TextStyle(fontSize: 12),
+            AppText(
+              context.l10n.notificationsphonesAndTabletsThatReceive,
+              style: const TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 12),
             if (_error != null)
@@ -114,9 +117,11 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (devices.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: AppText('No devices registered yet.'),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: AppText(
+                  context.l10n.notificationsnoDevicesRegisteredYet,
+                ),
               )
             else
               SizedBox(
@@ -134,7 +139,9 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
                               : Icons.phone_android,
                         ),
                         title: AppText(
-                          '${device['platform'] ?? 'device'}',
+                          device['platform'] == null
+                              ? context.l10n.commonDevice
+                              : localizedEnumLabel(context, device['platform']),
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: AppText(
@@ -142,7 +149,7 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
                           style: const TextStyle(fontSize: 11),
                         ),
                         trailing: IconButton(
-                          tooltip: 'Unregister device',
+                          tooltip: context.l10n.notificationsUnregisterDevice,
                           onPressed: _busy
                               ? null
                               : () => _remove(device['token'] as String? ?? ''),
@@ -158,12 +165,12 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const AppText('Close'),
+          child: AppText(context.l10n.profileclose),
         ),
         FilledButton.icon(
           onPressed: _busy ? null : _register,
           icon: const Icon(Icons.add),
-          label: const AppText('Register this device'),
+          label: AppText(context.l10n.notificationsregisterThisDevice),
         ),
       ],
     );

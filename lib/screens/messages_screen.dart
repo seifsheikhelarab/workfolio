@@ -108,7 +108,9 @@ class _MessagesPageState extends State<MessagesPage> {
       name: name,
       otherUserId: other?['id'] as String? ?? '',
       initials: _initialsOf(name),
-      lastActive: _shortTime(DateTime.tryParse(item['updatedAt'] as String? ?? '')),
+      lastActive: _shortTime(
+        DateTime.tryParse(item['updatedAt'] as String? ?? ''),
+      ),
       lastMessageText: last?['body'] as String?,
       unread: (item['unread'] as num?)?.toInt() ?? 0,
     );
@@ -164,7 +166,7 @@ class _MessagesPageState extends State<MessagesPage> {
       setState(() {
         _loading = false;
         _loadingMoreConversations = false;
-        _error = 'Could not load conversations.';
+        _error = context.l10n.noticeCouldNotLoadConversations;
       });
     }
   }
@@ -172,10 +174,14 @@ class _MessagesPageState extends State<MessagesPage> {
   String _shortTime(DateTime? time) {
     if (time == null) return '';
     final elapsed = DateTime.now().difference(time);
-    if (elapsed.inMinutes < 1) return 'now';
-    if (elapsed.inHours < 1) return '${elapsed.inMinutes}m';
-    if (elapsed.inDays < 1) return '${elapsed.inHours}h';
-    return '${elapsed.inDays}d';
+    if (elapsed.inMinutes < 1) return context.l10n.timeJustNow;
+    if (elapsed.inHours < 1) {
+      return context.l10n.timeShortMinutes(elapsed.inMinutes);
+    }
+    if (elapsed.inDays < 1) {
+      return context.l10n.timeShortHours(elapsed.inHours);
+    }
+    return context.l10n.timeShortDays(elapsed.inDays);
   }
 
   Future<void> _openConversation(int index) async {
@@ -232,8 +238,7 @@ class _MessagesPageState extends State<MessagesPage> {
         conversation.threadLoading = false;
         if (error.code == 'user_blocked') {
           conversation.blocked = true;
-          conversation.blockedNotice =
-              'This conversation is unavailable because one of you blocked the other.';
+          conversation.blockedNotice = context.l10n.messagesConversationBlocked;
         } else {
           conversation.error = error.message;
         }
@@ -242,7 +247,7 @@ class _MessagesPageState extends State<MessagesPage> {
       if (!mounted) return;
       setState(() {
         conversation.threadLoading = false;
-        conversation.error = 'Could not load this conversation.';
+        conversation.error = context.l10n.noticeCouldNotLoadConversation;
       });
     }
   }
@@ -295,12 +300,10 @@ class _MessagesPageState extends State<MessagesPage> {
   }
 
   String _reasonLabel(ChatSafetyReason? reason) => switch (reason) {
-    ChatSafetyReason.externalContact =>
-      'External contact details are not allowed in messages.',
-    ChatSafetyReason.paymentDetails =>
-      'Bank, card or payment details are not allowed in messages.',
-    ChatSafetyReason.userReport => 'This conversation was reported.',
-    null => 'This message was rejected by Workfolio safety checks.',
+    ChatSafetyReason.externalContact => context.l10n.messagesNoExternalContacts,
+    ChatSafetyReason.paymentDetails => context.l10n.messagesNoPaymentDetails,
+    ChatSafetyReason.userReport => context.l10n.messagesConversationReported,
+    null => context.l10n.messagesRejectedBySafety,
   };
 
   Future<void> _sendMessage() async {
@@ -332,15 +335,14 @@ class _MessagesPageState extends State<MessagesPage> {
           _alerts
               .putIfAbsent(conversation.id, () => <ChatSafetyReason>{})
               .add(reason ?? ChatSafetyReason.externalContact);
-          conversation.blockedNotice = reason == null
-              ? 'Message blocked. ${error.message}'
-              : 'Message blocked. ${_reasonLabel(reason)}';
+          conversation.blockedNotice = context.l10n.messagesMessageBlocked(
+            reason == null ? error.message : _reasonLabel(reason),
+          );
         });
       } else if (error.code == 'user_blocked') {
         setState(() {
           conversation.blocked = true;
-          conversation.blockedNotice =
-              'This conversation is unavailable because one of you blocked the other.';
+          conversation.blockedNotice = context.l10n.messagesConversationBlocked;
         });
       } else {
         ScaffoldMessenger.of(
@@ -350,7 +352,7 @@ class _MessagesPageState extends State<MessagesPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not send the message.')),
+        SnackBar(content: AppText(context.l10n.messagescouldNotSendTheMessage)),
       );
     }
   }
@@ -376,7 +378,8 @@ class _MessagesPageState extends State<MessagesPage> {
       if (!mounted) return;
       setState(() {
         conversation.messages.add(_ChatMessage.fromJson(sent));
-        conversation.lastMessageText = sent['body'] as String? ?? 'Official offer';
+        conversation.lastMessageText =
+            sent['body'] as String? ?? 'Official offer';
       });
       _scrollToBottom();
     } on ApiException catch (error) {
@@ -394,25 +397,23 @@ class _MessagesPageState extends State<MessagesPage> {
     final report = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const AppText('Report conversation'),
+        title: AppText(context.l10n.messagesreportConversation),
         content: SizedBox(
           width: 420,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const AppText(
-                'Report a suspected violation, harassment, payment issue, or project dispute.',
-              ),
+              AppText(context.l10n.messagesreportASuspectedViolationHarassment),
               const SizedBox(height: 12),
               TextField(
                 onChanged: (value) => reason = value,
                 maxLength: 500,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'What happened? (optional)',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.messagesWhatHappenedOptional,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -421,11 +422,11 @@ class _MessagesPageState extends State<MessagesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const AppText('Report'),
+            child: AppText(context.l10n.messagesreport),
           ),
         ],
       ),
@@ -445,7 +446,7 @@ class _MessagesPageState extends State<MessagesPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: AppText(
-            'Report submitted to Workfolio. Reference ${result['id']}.',
+            context.l10n.messagesReportReference('${result['id']}'),
           ),
         ),
       );
@@ -457,7 +458,9 @@ class _MessagesPageState extends State<MessagesPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not submit the report.')),
+        SnackBar(
+          content: AppText(context.l10n.messagescouldNotSubmitTheReport),
+        ),
       );
     }
   }
@@ -485,7 +488,9 @@ class _MessagesPageState extends State<MessagesPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not start the conversation.')),
+        SnackBar(
+          content: AppText(context.l10n.messagescouldNotStartTheConversation),
+        ),
       );
     }
   }
@@ -499,13 +504,32 @@ class _MessagesPageState extends State<MessagesPage> {
     final field = dark
         ? const Color(0xff202b3a).withValues(alpha: .62)
         : Colors.white.withValues(alpha: .25);
+    final query = _searchController.text.trim().toLowerCase();
+    final visibleConversations = <int>[
+      for (var i = 0; i < _conversations.length; i++)
+        if (_conversations[i].name.toLowerCase().contains(query)) i,
+    ];
+    final Widget? conversationStatus = _loading
+        ? const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        : _error != null
+        ? Padding(padding: const EdgeInsets.all(18), child: AppText(_error!))
+        : _conversations.isEmpty
+        ? Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(child: AppText(context.l10n.emptyNoConversations)),
+          )
+        : null;
+    final showLoadMore = _conversationsNextCursor != null;
 
     return PageFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'Messages',
+            context.l10n.navMessages,
             style: TextStyle(
               fontSize: 28,
               color: dark ? canvas : navy,
@@ -516,7 +540,7 @@ class _MessagesPageState extends State<MessagesPage> {
           ),
           const SizedBox(height: 6),
           AppText(
-            'Pick up where your next great collaboration starts.',
+            context.l10n.messagespickUpWhereYourNext,
             style: TextStyle(color: dark ? orange : Colors.black54),
           ),
           const SizedBox(height: 18),
@@ -527,13 +551,13 @@ class _MessagesPageState extends State<MessagesPage> {
               OutlinedButton.icon(
                 onPressed: _selected == null ? null : _sendOffer,
                 icon: const Icon(Icons.description_outlined),
-                label: const AppText('Official offer'),
+                label: AppText(context.l10n.messagesofficialOffer),
               ),
               if (widget.onWorkspace != null)
                 OutlinedButton.icon(
                   onPressed: widget.onWorkspace,
                   icon: const Icon(Icons.work_outline),
-                  label: const AppText('Project workspace'),
+                  label: AppText(context.l10n.messagesprojectWorkspace),
                 ),
             ],
           ),
@@ -568,10 +592,9 @@ class _MessagesPageState extends State<MessagesPage> {
                                         onChanged: (_) => setState(() {}),
                                         decoration: InputDecoration(
                                           prefixIcon: const Icon(Icons.search),
-                                          hintText: appString(
-                                            context,
-                                            'Search messages',
-                                          ),
+                                          hintText: context
+                                              .l10n
+                                              .messagesSearchMessages,
                                           border: const OutlineInputBorder(
                                             borderSide: BorderSide.none,
                                           ),
@@ -582,7 +605,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                     ),
                                     IconButton.filledTonal(
                                       onPressed: _newConversation,
-                                      tooltip: 'New conversation',
+                                      tooltip:
+                                          context.l10n.messagesnewConversation,
                                       icon: const Icon(
                                         Icons.add_comment_outlined,
                                       ),
@@ -591,50 +615,23 @@ class _MessagesPageState extends State<MessagesPage> {
                                 ),
                               ),
                               Expanded(
-                                child: ListView(
+                                child: ListView.builder(
                                   padding: EdgeInsets.zero,
-                                  children: [
-                                    if (_loading)
-                                      const Padding(
-                                        padding: EdgeInsets.all(24),
-                                        child: Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                      )
-                                    else if (_error != null)
-                                      Padding(
-                                        padding: const EdgeInsets.all(18),
-                                        child: AppText(_error!),
-                                      )
-                                    else if (_conversations.isEmpty)
-                                      const Padding(
-                                        padding: EdgeInsets.all(24),
-                                        child: Center(
-                                          child: AppText(
-                                            'No conversations yet.',
-                                          ),
-                                        ),
-                                      ),
-                                    for (
-                                      var i = 0;
-                                      i < _conversations.length;
-                                      i++
-                                    )
-                                      if (_conversations[i].name
-                                          .toLowerCase()
-                                          .contains(
-                                            _searchController.text
-                                                .trim()
-                                                .toLowerCase(),
-                                          ))
-                                        _ConversationTile(
-                                          conversation: _conversations[i],
-                                          selected: i == _selectedIndex,
-                                          dark: dark,
-                                          onTap: () => _openConversation(i),
-                                        ),
-                                    if (_conversationsNextCursor != null)
-                                      Padding(
+                                  itemCount:
+                                      (conversationStatus == null ? 0 : 1) +
+                                      visibleConversations.length +
+                                      (showLoadMore ? 1 : 0),
+                                  itemBuilder: (context, index) {
+                                    if (conversationStatus != null &&
+                                        index == 0) {
+                                      return conversationStatus;
+                                    }
+                                    final position =
+                                        index -
+                                        (conversationStatus == null ? 0 : 1);
+                                    if (position >=
+                                        visibleConversations.length) {
+                                      return Padding(
                                         padding: const EdgeInsets.all(8),
                                         child: TextButton(
                                           onPressed: _loadingMoreConversations
@@ -650,8 +647,16 @@ class _MessagesPageState extends State<MessagesPage> {
                                                 : 'Load more conversations',
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                      );
+                                    }
+                                    final i = visibleConversations[position];
+                                    return _ConversationTile(
+                                      conversation: _conversations[i],
+                                      selected: i == _selectedIndex,
+                                      dark: dark,
+                                      onTap: () => _openConversation(i),
+                                    );
+                                  },
                                 ),
                               ),
                             ],
@@ -746,7 +751,10 @@ class _ConversationTile extends StatelessWidget {
         children: [
           AppText(
             conversation.lastActive,
-            style: TextStyle(fontSize: 10, color: dark ? orange : Colors.black45),
+            style: TextStyle(
+              fontSize: 10,
+              color: dark ? orange : Colors.black45,
+            ),
           ),
           if (conversation.unread > 0)
             Container(
@@ -808,6 +816,7 @@ class _ChatThread extends StatelessWidget {
         ListTile(
           leading: showBack
               ? IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: onBack,
                   icon: Icon(Icons.arrow_back, color: dark ? sky : navy),
                 )
@@ -822,12 +831,14 @@ class _ChatThread extends StatelessWidget {
             ),
           ),
           subtitle: AppText(
-            blocked ? 'Conversation unavailable' : 'Private Workfolio conversation',
+            blocked
+                ? 'Conversation unavailable'
+                : 'Private Workfolio conversation',
             style: TextStyle(color: blocked ? orange : (dark ? orange : null)),
           ),
           trailing: IconButton(
             onPressed: onReport,
-            tooltip: 'Report conversation',
+            tooltip: context.l10n.messagesreportConversation,
             icon: const Icon(Icons.flag_outlined),
           ),
         ),
@@ -847,10 +858,10 @@ class _ChatThread extends StatelessWidget {
               Expanded(
                 child: AppText(
                   blocked
-                      ? 'Messaging is unavailable for this conversation.'
+                      ? context.l10n.messagesUnavailableConversation
                       : hasAlert
-                      ? 'Safety alert recorded in this conversation.'
-                      : 'Keep chats private: do not share contact, phone or bank details.',
+                      ? context.l10n.messagesSafetyAlertRecorded
+                      : context.l10n.messagesKeepChatsPrivate,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -894,9 +905,9 @@ class _ChatThread extends StatelessWidget {
               color: Colors.amber.withValues(alpha: .14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const AppText(
-              'Preview: this looks like it contains contact or payment details. Workfolio checks it on send.',
-              style: TextStyle(fontSize: 12),
+            child: AppText(
+              context.l10n.messagespreviewThisLooksLikeIt,
+              style: const TextStyle(fontSize: 12),
             ),
           ),
         Expanded(
@@ -912,8 +923,7 @@ class _ChatThread extends StatelessWidget {
               : ListView.builder(
                   controller: scrollController,
                   padding: const EdgeInsets.all(18),
-                  itemCount:
-                      conversation.messages.length + (hasOlder ? 1 : 0),
+                  itemCount: conversation.messages.length + (hasOlder ? 1 : 0),
                   itemBuilder: (context, index) {
                     final offset = hasOlder ? 1 : 0;
                     if (hasOlder && index == 0) {
@@ -960,7 +970,7 @@ class _ChatThread extends StatelessWidget {
                   decoration: InputDecoration(
                     hintText: blocked
                         ? 'Conversation unavailable'
-                        : appString(context, 'Write a message...'),
+                        : context.l10n.messagesWriteMessage,
                     filled: true,
                     fillColor: field,
                     border: OutlineInputBorder(
@@ -974,7 +984,7 @@ class _ChatThread extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton.filled(
                 onPressed: blocked ? null : onSend,
-                tooltip: appString(context, 'Send message'),
+                tooltip: context.l10n.sendMessage,
                 icon: const Icon(Icons.send_rounded),
                 style: IconButton.styleFrom(
                   backgroundColor: dark ? sky : navy,
@@ -1043,7 +1053,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
     } catch (_) {
       if (!mounted || requestId != _requestId) return;
       setState(() {
-        _error = 'Could not search people.';
+        _error = context.l10n.noticeCouldNotSearchPeople;
         _loading = false;
       });
     }
@@ -1051,7 +1061,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('New conversation'),
+    title: AppText(context.l10n.messagesnewConversation),
     content: SizedBox(
       width: 420,
       child: Column(
@@ -1063,9 +1073,10 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
             autofocus: true,
             onSubmitted: (_) => _runSearch(),
             decoration: InputDecoration(
-              hintText: 'Search people',
+              hintText: context.l10n.messagesSearchPeople,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
+                tooltip: context.l10n.navSearch,
                 onPressed: _runSearch,
                 icon: const Icon(Icons.arrow_forward),
               ),
@@ -1079,24 +1090,19 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_error != null)
+            Padding(padding: const EdgeInsets.all(8), child: AppText(_error!))
+          else if (_results.isEmpty)
             Padding(
               padding: const EdgeInsets.all(8),
-              child: AppText(_error!),
-            )
-          else if (_results.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(8),
-              child: AppText('No people found.'),
+              child: AppText(context.l10n.emptyNoPeople),
             )
           else
             SizedBox(
               height: 280,
-              child: ListView(
+              child: ListView.builder(
                 shrinkWrap: true,
-                children: [
-                  for (final item in _results)
-                    _resultTile(item),
-                ],
+                itemCount: _results.length,
+                itemBuilder: (context, index) => _resultTile(_results[index]),
               ),
             ),
         ],
@@ -1105,7 +1111,7 @@ class _NewConversationDialogState extends State<_NewConversationDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
     ],
   );
@@ -1164,10 +1170,14 @@ class Bubble extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.description_outlined, size: 14, color: dark ? sky : navy),
+                Icon(
+                  Icons.description_outlined,
+                  size: 14,
+                  color: dark ? sky : navy,
+                ),
                 const SizedBox(width: 4),
                 AppText(
-                  'Official offer',
+                  context.l10n.messagesofficialOffer,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,

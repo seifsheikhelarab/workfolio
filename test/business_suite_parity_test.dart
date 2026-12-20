@@ -372,10 +372,7 @@ void main() {
 
     // A withdrawn applicant stays visible but cannot be advanced.
     expect(find.text('Withdrawn'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('pipeline-advance-app-3')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('pipeline-advance-app-3')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('pipeline-advance-app-1')));
     await tester.pumpAndSettle();

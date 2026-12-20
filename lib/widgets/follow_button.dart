@@ -32,13 +32,13 @@ class _FollowButtonState extends State<FollowButton> {
       });
     } on ApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: AppText(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(error.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not reach the server.')),
+        SnackBar(content: AppText(context.l10n.serverUnreachable)),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -51,14 +51,14 @@ class _FollowButtonState extends State<FollowButton> {
       return OutlinedButton.icon(
         onPressed: _busy ? null : _toggleFollow,
         icon: const Icon(Icons.check_rounded),
-        label: const AppText('Following'),
+        label: AppText(context.l10n.following),
       );
     }
 
     return FilledButton.icon(
       onPressed: _busy ? null : _toggleFollow,
       icon: const Icon(Icons.person_add_alt_1_rounded),
-      label: const AppText('Follow'),
+      label: AppText(context.l10n.follow),
     );
   }
 }

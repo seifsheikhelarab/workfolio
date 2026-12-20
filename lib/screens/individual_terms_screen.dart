@@ -15,7 +15,7 @@ class TermsSections extends StatelessWidget {
     children: [
       for (final (index, section) in sections.indexed) ...[
         AppText(
-          '${index + 1}. ${section.$1}',
+          context.l10n.termsSectionNumber(index + 1, section.$1),
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
@@ -64,12 +64,17 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const AppText(
-                    'Please read the terms and privacy policy before continuing.',
-                  ),
+                  AppText(context.l10n.termsReadBefore),
                   const SizedBox(height: 4),
                   AppText(
-                    'Terms version ${AccountStore.instance.requiredConsentVersion('individual_terms')} · Privacy version ${AccountStore.instance.requiredConsentVersion('privacy_policy')}',
+                    context.l10n.termsVersions(
+                      AccountStore.instance.requiredConsentVersion(
+                        'individual_terms',
+                      ),
+                      AccountStore.instance.requiredConsentVersion(
+                        'privacy_policy',
+                      ),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 22),
@@ -79,9 +84,12 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                   ]),
                   const Divider(),
                   const SizedBox(height: 12),
-                  const AppText(
-                    'Privacy Policy — Private Messages & Safety',
-                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700),
+                  AppText(
+                    context.l10n.settingsPrivacyPolicyTitle,
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   const TermsSections(chatPrivacyTerms),
@@ -90,9 +98,7 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                     key: const ValueKey('accept-individual-terms'),
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
-                    title: const AppText(
-                      'I have read and agree to the Terms & Conditions and acknowledge the Privacy Policy.',
-                    ),
+                    title: AppText(context.l10n.termsAgree),
                     value: _accepted,
                     onChanged: (value) =>
                         setState(() => _accepted = value ?? false),
@@ -105,9 +111,11 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                             if (ApiClient.instance.isAuthenticated) {
                               try {
                                 await AccountStore.instance.acceptConsents(
-                                  AccountStore.instance.consentsForDocumentTypes(
-                                    const ['individual_terms', 'privacy_policy'],
-                                  ),
+                                  AccountStore.instance
+                                      .consentsForDocumentTypes(const [
+                                        'individual_terms',
+                                        'privacy_policy',
+                                      ]),
                                 );
                               } catch (_) {
                                 // Keep the local acceptance when offline.
@@ -116,7 +124,7 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                             if (context.mounted) Navigator.pop(context, true);
                           }
                         : null,
-                    child: const AppText('Agree and continue'),
+                    child: AppText(context.l10n.termsAgreeContinue),
                   ),
                 ],
               ),

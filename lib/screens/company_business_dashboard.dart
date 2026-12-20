@@ -6,6 +6,7 @@ import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../data/business_suite.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 import 'opportunity_form.dart';
 import 'payments_screen.dart';
@@ -40,19 +41,6 @@ const _pipelineStages = [
   'offers',
   'hired',
 ];
-
-String _stageLabel(Object? stage) {
-  final value = stage?.toString() ?? '';
-  if (value.isEmpty) return 'Unknown';
-  return value
-      .split('_')
-      .map(
-        (part) => part.isEmpty
-            ? part
-            : '${part[0].toUpperCase()}${part.substring(1)}',
-      )
-      .join(' ');
-}
 
 String _initials(String name) {
   final parts = name
@@ -157,7 +145,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Could not load the Business Suite. Check your connection.';
+        _error = context.l10n.noticeCouldNotLoadBusinessSuite;
       });
     }
   }
@@ -170,7 +158,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     if (mounted) {
       final message = error is ApiException
           ? error.message
-          : 'Could not reach the server.';
+          : context.l10n.serverUnreachable;
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: AppText(message)));
@@ -235,7 +223,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
         'briefKeys': briefKeys,
       });
       if (!mounted) return;
-      _snack('Team request sent.');
+      _snack(context.l10n.workspaceTeamRequestSent);
       await _loadAll();
     } catch (error) {
       _handleError(error);
@@ -248,7 +236,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     try {
       await ApiClient.instance.createTeamContract(organizationId, body);
       if (!mounted) return;
-      _snack('Team contract created.');
+      _snack(context.l10n.workspaceTeamContractCreated);
       await _loadAll();
     } catch (error) {
       _handleError(error);
@@ -318,11 +306,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
   Widget _buildBody(BuildContext context) {
     final organizationId = _organizationId;
     if (organizationId == null) {
-      return const PageFrame(
+      return PageFrame(
         child: CardBox(
-          child: AppText(
-            'No company organization is connected to this account yet.',
-          ),
+          child: AppText(context.l10n.companynoCompanyOrganizationIsConnected),
         ),
       );
     }
@@ -350,7 +336,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                   const SizedBox(height: 8),
                   TextButton(
                     onPressed: _loadAll,
-                    child: const AppText('Retry'),
+                    child: AppText(context.l10n.commonRetry),
                   ),
                 ],
               ),
@@ -374,33 +360,34 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Chip(
-          avatar: Icon(Icons.verified, color: sky),
-          label: AppText('Business Suite Pro'),
+        Chip(
+          avatar: const Icon(Icons.verified, color: sky),
+          label: AppText(context.l10n.navBusinessSuitePro),
         ),
-        const AppText(
-          'An active Business Suite Pro subscription is required for the recruitment dashboard, team requests and team contracts.',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        AppText(
+          context.l10n.companyanActiveBusinessSuitePro,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 8),
-        const AppText(
-          'The server checked this company organization and did not find an active term.',
-        ),
+        AppText(context.l10n.companytheServerCheckedThisCompany),
         const SizedBox(height: 14),
         if (_canManage)
           FilledButton.icon(
             key: const ValueKey('business-subscription-checkout'),
             onPressed: _openSubscriptionCheckout,
             icon: const Icon(Icons.payments_outlined),
-            label: const AppText('Subscribe to Business Suite Pro'),
+            label: AppText(context.l10n.companysubscribeToBusinessSuitePro),
           )
         else
-          const AppText(
-            'Only company owners and admins can manage the subscription.',
-            style: TextStyle(fontSize: 12),
+          AppText(
+            context.l10n.companyonlyCompanyOwnersAndAdmins,
+            style: const TextStyle(fontSize: 12),
           ),
         const SizedBox(height: 8),
-        TextButton(onPressed: _loadAll, child: const AppText('Check again')),
+        TextButton(
+          onPressed: _loadAll,
+          child: AppText(context.l10n.companycheckAgain),
+        ),
       ],
     ),
   );
@@ -409,14 +396,16 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Chip(
-          avatar: Icon(Icons.verified, color: sky),
-          label: AppText('Business Suite Pro'),
+        Chip(
+          avatar: const Icon(Icons.verified, color: sky),
+          label: AppText(context.l10n.navBusinessSuitePro),
         ),
         AppText(
           AccountStore.instance.companyName.isEmpty
-              ? 'Company dashboard'
-              : '${AccountStore.instance.companyName} dashboard',
+              ? context.l10n.companyDashboard
+              : context.l10n.companyDashboardNamed(
+                  AccountStore.instance.companyName,
+                ),
           style: const TextStyle(
             fontSize: 27,
             fontWeight: FontWeight.w800,
@@ -426,8 +415,15 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
         const SizedBox(height: 8),
         AppText(
           _canManage
-              ? 'Manage recruitment, discover candidates and assemble project teams.'
-              : 'Company ${AccountStore.instance.companyRole.isEmpty ? 'member' : AccountStore.instance.companyRole} view: read the pipeline and recommended talent. Only owners and admins can manage it.',
+              ? context.l10n.companyRecruitmentDescription
+              : context.l10n.companyMemberViewDescription(
+                  localizedEnumLabel(
+                    context,
+                    AccountStore.instance.companyRole.isEmpty
+                        ? 'member'
+                        : AccountStore.instance.companyRole,
+                  ),
+                ),
         ),
         const SizedBox(height: 15),
         Wrap(
@@ -440,12 +436,12 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                 key: const ValueKey('team-request-open'),
                 onPressed: _requestTeam,
                 icon: const Icon(Icons.groups_outlined),
-                label: const AppText('Request a full team'),
+                label: AppText(context.l10n.companyrequestAFullTeam),
               ),
             OutlinedButton.icon(
               onPressed: widget.onWorkspace,
               icon: const Icon(Icons.work_outline),
-              label: const AppText('Hiring workspace'),
+              label: AppText(context.l10n.companyhiringWorkspace),
             ),
           ],
         ),
@@ -457,9 +453,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppText(
-          'Recruitment pipeline',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        AppText(
+          context.l10n.companyrecruitmentPipeline,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -473,7 +469,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppText(_stageLabel(stage)),
+                      AppText(localizedEnumLabel(context, stage)),
                       AppText(
                         '${counts[stage] ?? 0}',
                         key: ValueKey('recruitment-count-$stage'),
@@ -489,14 +485,14 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
           ],
         ),
         const SizedBox(height: 10),
-        const AppText(
-          'Withdrawn applications are excluded from the pipeline and its counts.',
-          style: TextStyle(fontSize: 12),
+        AppText(
+          context.l10n.companywithdrawnApplicationsAreExcludedFrom,
+          style: const TextStyle(fontSize: 12),
         ),
         if (pipeline.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: AppText('No applications yet.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: AppText(context.l10n.emptyNoApplications),
           )
         else
           for (final item in pipeline) _pipelineTile(item),
@@ -512,24 +508,35 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Avatar(
-        initials: _initials(applicant['name'] as String? ?? 'Freelancer'),
+        initials: _initials(
+          applicant['name'] as String? ?? context.l10n.enumFreelancer,
+        ),
       ),
-      title: AppText(applicant['name'] as String? ?? 'Applicant'),
+      title: AppText(
+        applicant['name'] as String? ?? context.l10n.commonApplicant,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            '${applicant['headline'] ?? 'Freelancer'} · ${item['jobTitle'] ?? 'Job'}',
+            context.l10n.metaPair(
+              applicant['headline'] as String? ?? context.l10n.enumFreelancer,
+              item['jobTitle'] as String? ?? context.l10n.commonJob,
+            ),
             style: const TextStyle(fontSize: 12),
           ),
           Wrap(
             spacing: 6,
             runSpacing: 4,
             children: [
-              Chip(label: AppText(_stageLabel(stage))),
+              Chip(label: AppText(localizedEnumLabel(context, stage))),
               if (status.isNotEmpty)
                 Chip(
-                  label: AppText(withdrawn ? 'Withdrawn' : _stageLabel(status)),
+                  label: AppText(
+                    withdrawn
+                        ? context.l10n.enumWithdrawn
+                        : localizedEnumLabel(context, status),
+                  ),
                 ),
             ],
           ),
@@ -538,14 +545,18 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
       trailing: _canManage && !withdrawn
           ? PopupMenuButton<String>(
               key: ValueKey('pipeline-advance-${item['id']}'),
-              tooltip: 'Advance stage',
+              tooltip: context.l10n.companyAdvanceStage,
               onSelected: (value) => _advance(item, value),
               itemBuilder: (_) => [
                 for (final option in _pipelineStages)
                   if (option != stage)
                     PopupMenuItem(
                       value: option,
-                      child: AppText('Move to ${_stageLabel(option)}'),
+                      child: AppText(
+                        context.l10n.companyMoveToStage(
+                          localizedEnumLabel(context, option),
+                        ),
+                      ),
                     ),
               ],
               child: const Icon(Icons.arrow_forward),
@@ -558,18 +569,16 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const AppText(
-          'Talent recommendations',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        AppText(
+          context.l10n.companytalentRecommendations,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        const AppText(
-          'Ranked verified freelancers from the Business Suite directory.',
-        ),
+        AppText(context.l10n.companyrankedVerifiedFreelancersFromThe),
         if (recommendations.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: AppText('No recommended freelancers yet.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: AppText(context.l10n.emptyNoRecommendedFreelancers),
           )
         else
           for (final item in recommendations) _recommendationTile(item),
@@ -580,7 +589,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
   Widget _recommendationTile(Map<String, dynamic> item) {
     final person = _map(item['user']) ?? const {};
     final profile = _map(item['profile']) ?? const {};
-    final name = person['name'] as String? ?? 'Freelancer';
+    final name = person['name'] as String? ?? context.l10n.enumFreelancer;
     final id = person['id'] as String? ?? '';
     final skills = (profile['skills'] as List<dynamic>? ?? const [])
         .cast<String>();
@@ -592,13 +601,19 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            '${profile['headline'] ?? 'Creative'} · ${profile['location'] ?? ''}',
+            context.l10n.metaPair(
+              profile['headline'] as String? ?? context.l10n.commonCreative,
+              profile['location'] as String? ?? '',
+            ),
             style: const TextStyle(fontSize: 12),
           ),
           AppText(
-            '${(item['rating'] as num?)?.toStringAsFixed(1) ?? 'New'} · '
-            '${item['ratingCount'] ?? 0} reviews · '
-            '${item['completedProjects'] ?? 0} projects',
+            context.l10n.companyRecommendationStats(
+              (item['rating'] as num?)?.toStringAsFixed(1) ??
+                  context.l10n.companyNewTalent,
+              (item['ratingCount'] as num?)?.toInt() ?? 0,
+              (item['completedProjects'] as num?)?.toInt() ?? 0,
+            ),
             style: const TextStyle(fontSize: 12),
           ),
           if (skills.isNotEmpty)
@@ -614,7 +629,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
         spacing: 4,
         children: [
           IconButton(
-            tooltip: 'View profile',
+            tooltip: context.l10n.hiringviewProfile,
             onPressed: id.isEmpty ? null : () => widget.onTalent(id),
             icon: const Icon(Icons.chevron_right),
           ),
@@ -627,7 +642,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                       recipientId: id,
                       recipientName: name,
                     ),
-              child: const AppText('Hire'),
+              child: AppText(context.l10n.navHire),
             ),
         ],
       ),
@@ -640,10 +655,13 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: AppText(
-                'Team requests',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                context.l10n.companyteamRequests,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             if (_canManage)
@@ -651,18 +669,16 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                 key: const ValueKey('team-request-create'),
                 onPressed: _requestTeam,
                 icon: const Icon(Icons.group_add_outlined),
-                label: const AppText('Create team request'),
+                label: AppText(context.l10n.companycreateTeamRequest),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        const AppText(
-          'Upload a project brief, select the roles you need and ask for a recommended team.',
-        ),
+        AppText(context.l10n.companyuploadAProjectBriefSelect),
         if (teamRequests.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: AppText('No team requests yet.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: AppText(context.l10n.companynoTeamRequestsYet),
           )
         else
           for (final request in teamRequests) _teamRequestTile(request),
@@ -678,7 +694,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Avatar(initials: 'TR'),
-      title: AppText(request['title'] as String? ?? 'Team request'),
+      title: AppText(
+        request['title'] as String? ?? context.l10n.commonTeamRequest,
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -689,9 +707,15 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
             runSpacing: 4,
             children: [
               for (final role in roles) Chip(label: AppText(role)),
-              Chip(label: AppText(request['status'] as String? ?? 'open')),
+              Chip(
+                label: AppText(
+                  localizedEnumLabel(context, request['status'] ?? 'open'),
+                ),
+              ),
               if (briefKeys.isNotEmpty)
-                Chip(label: AppText('${briefKeys.length} briefs')),
+                Chip(
+                  label: AppText(context.l10n.briefsCount(briefKeys.length)),
+                ),
             ],
           ),
         ],
@@ -705,10 +729,13 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: AppText(
-                'Team contracts',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                context.l10n.companyteamContracts,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             if (_canManage)
@@ -718,18 +745,16 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                     ? null
                     : _prepareTeamContract,
                 icon: const Icon(Icons.description_outlined),
-                label: const AppText('Create contract'),
+                label: AppText(context.l10n.companycreateContract),
               ),
           ],
         ),
         const SizedBox(height: 8),
-        const AppText(
-          'Contracts are created as drafts, then sent to each participant for acceptance.',
-        ),
+        AppText(context.l10n.companycontractsAreCreatedAsDrafts),
         if (contracts.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: AppText('No team contracts yet.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: AppText(context.l10n.companynoTeamContractsYet),
           )
         else
           for (final contract in contracts) _contractTile(contract),
@@ -755,23 +780,28 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
             children: [
               Expanded(
                 child: AppText(
-                  contract['title'] as String? ?? 'Team contract',
+                  contract['title'] as String? ??
+                      context.l10n.workspaceTeamContractTitle,
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              Chip(label: AppText(_stageLabel(status))),
+              Chip(label: AppText(localizedEnumLabel(context, status))),
             ],
           ),
           AppText(
-            '${egp((contract['amountMinor'] as num?)?.toInt() ?? 0)} · '
-            '${contract['currency'] ?? 'EGP'}',
+            context.l10n.metaPair(
+              egp((contract['amountMinor'] as num?)?.toInt() ?? 0),
+              contract['currency'] as String? ?? 'EGP',
+            ),
           ),
           if (deadline != null)
             AppText(
-              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+              context.l10n.deadlineLabel(
+                MaterialLocalizations.of(context).formatMediumDate(deadline),
+              ),
             ),
           const SizedBox(height: 6),
           for (final participant in participants)
@@ -783,8 +813,12 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: AppText(
-                      '${participant['name'] ?? 'Participant'} · '
-                      '${participant['roleTitle'] ?? 'Team member'}',
+                      context.l10n.metaPair(
+                        participant['name'] as String? ??
+                            context.l10n.enumParticipant,
+                        participant['roleTitle'] as String? ??
+                            context.l10n.commonTeamMember,
+                      ),
                     ),
                   ),
                   AppText(
@@ -793,7 +827,10 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                   const SizedBox(width: 8),
                   Chip(
                     label: AppText(
-                      _stageLabel(participant['status'] ?? 'invited'),
+                      localizedEnumLabel(
+                        context,
+                        participant['status'] ?? 'invited',
+                      ),
                     ),
                   ),
                 ],
@@ -810,9 +847,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                     onPressed: () => _contractAction(
                       contract,
                       ApiClient.instance.sendTeamContract,
-                      'Team contract sent.',
+                      context.l10n.workspaceTeamContractSent,
                     ),
-                    child: const AppText('Send to participants'),
+                    child: AppText(context.l10n.companysendToParticipants),
                   ),
                 if (canCancel)
                   OutlinedButton(
@@ -820,9 +857,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                     onPressed: () => _contractAction(
                       contract,
                       ApiClient.instance.cancelTeamContract,
-                      'Team contract cancelled.',
+                      context.l10n.workspaceTeamContractCancelled,
                     ),
-                    child: const AppText('Cancel contract'),
+                    child: AppText(context.l10n.companycancelContract),
                   ),
               ],
             ),
@@ -883,7 +920,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Project team request'),
+    title: AppText(context.l10n.companyprojectTeamRequest),
     content: SizedBox(
       width: 500,
       child: SingleChildScrollView(
@@ -896,9 +933,9 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
               TextFormField(
                 key: const ValueKey('team-request-title'),
                 controller: title,
-                decoration: const InputDecoration(
-                  labelText: 'Project title',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.companyProjectTitle,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value ?? '').trim().isEmpty ? 'Required' : null,
@@ -908,17 +945,17 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                 key: const ValueKey('team-request-description'),
                 controller: description,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Project brief and required deliverables',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.companyProjectBriefDeliverables,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value ?? '').trim().isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 12),
-              const AppText(
-                'Roles needed',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              AppText(
+                context.l10n.companyrolesNeeded,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               Wrap(
                 spacing: 8,
@@ -945,9 +982,9 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                     child: TextField(
                       key: const ValueKey('team-request-custom-role'),
                       controller: customRole,
-                      decoration: const InputDecoration(
-                        labelText: 'Add another role',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.l10n.companyAddAnotherRole,
+                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                       onSubmitted: (_) => _addCustomRole(),
@@ -955,6 +992,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
+                    tooltip: context.l10n.companyAddRole,
                     onPressed: _addCustomRole,
                     icon: const Icon(Icons.add),
                   ),
@@ -968,7 +1006,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                   if (mounted) setState(() => files = picked);
                 },
                 icon: const Icon(Icons.upload_file),
-                label: const AppText('Attach project brief'),
+                label: AppText(context.l10n.companyattachProjectBrief),
               ),
               for (final file in files)
                 Row(
@@ -979,9 +1017,9 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                   ],
                 ),
               const SizedBox(height: 8),
-              const AppText(
-                'Brief documents are uploaded to Workfolio before the request is sent.',
-                style: TextStyle(fontSize: 12),
+              AppText(
+                context.l10n.companybriefDocumentsAreUploadedTo,
+                style: const TextStyle(fontSize: 12),
               ),
             ],
           ),
@@ -991,7 +1029,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const ValueKey('team-request-submit'),
@@ -1010,7 +1048,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                   );
                 }
               },
-        child: const AppText('Send request'),
+        child: AppText(context.l10n.companysendRequest),
       ),
     ],
   );
@@ -1064,7 +1102,7 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const AppText('Full team contract'),
+    title: AppText(context.l10n.companyfullTeamContract),
     content: SizedBox(
       width: 560,
       child: SingleChildScrollView(
@@ -1077,9 +1115,9 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
               TextFormField(
                 key: const ValueKey('team-contract-title'),
                 controller: title,
-                decoration: const InputDecoration(
-                  labelText: 'Contract title',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.companyContractTitle,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value ?? '').trim().isEmpty ? 'Required' : null,
@@ -1089,9 +1127,9 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                 key: const ValueKey('team-contract-scope'),
                 controller: scope,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Scope and deliverables',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.companyScopeDeliverables,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value ?? '').trim().isEmpty ? 'Required' : null,
@@ -1101,21 +1139,21 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                 key: const ValueKey('team-contract-terms'),
                 controller: terms,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Contract terms and responsibilities',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.companyContractTerms,
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) =>
                     (value ?? '').trim().isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 12),
-              const AppText(
-                'Participants and shares',
-                style: TextStyle(fontWeight: FontWeight.bold),
+              AppText(
+                context.l10n.companyparticipantsAndShares,
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               for (final item in widget.talent) _participantRow(item),
               const SizedBox(height: 6),
-              AppText('Total contract value: ${egp(totalMinor)}'),
+              AppText(context.l10n.companyTotalContractValue(egp(totalMinor))),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const ValueKey('team-contract-deadline'),
@@ -1141,9 +1179,9 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                 ),
               ),
               const SizedBox(height: 8),
-              const AppText(
-                'The contract is a draft until you send it. Each participant accepts or declines their share.',
-                style: TextStyle(fontSize: 12),
+              AppText(
+                context.l10n.companytheContractIsADraft,
+                style: const TextStyle(fontSize: 12),
               ),
             ],
           ),
@@ -1153,7 +1191,7 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const AppText('Cancel'),
+        child: AppText(context.l10n.commonCancel),
       ),
       FilledButton(
         key: const ValueKey('team-contract-submit'),
@@ -1183,7 +1221,7 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                   'participants': participants,
                 });
               },
-        child: const AppText('Create contract'),
+        child: AppText(context.l10n.companycreateContract),
       ),
     ],
   );
@@ -1193,7 +1231,7 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
     final profile = _map(item['profile']) ?? const {};
     final id = person['id'] as String? ?? '';
     if (id.isEmpty) return const SizedBox.shrink();
-    final name = person['name'] as String? ?? 'Freelancer';
+    final name = person['name'] as String? ?? context.l10n.enumFreelancer;
     return Column(
       key: ValueKey('team-contract-participant-row-$id'),
       children: [
@@ -1209,7 +1247,9 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
             }
           }),
           title: AppText(name),
-          subtitle: AppText(profile['headline'] as String? ?? 'Creative'),
+          subtitle: AppText(
+            profile['headline'] as String? ?? context.l10n.commonCreative,
+          ),
         ),
         if (selected.contains(id))
           Padding(
@@ -1221,9 +1261,9 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                 decimal: true,
               ),
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                labelText: 'Share (EGP)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.companyShareEgp,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
               validator: (value) => parseEgpMinor(value ?? '') == null

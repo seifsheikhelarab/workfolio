@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../data/api_client.dart';
 import '../data/feed_store.dart';
@@ -7,13 +8,15 @@ import 'common.dart';
 import 'post_comments.dart';
 import 'post_translation.dart';
 
-String _timeAgo(DateTime time) {
+String _timeAgo(BuildContext context, DateTime time) {
   final elapsed = DateTime.now().difference(time);
-  if (elapsed.inMinutes < 1) return 'now';
-  if (elapsed.inHours < 1) return '${elapsed.inMinutes}m ago';
-  if (elapsed.inDays < 1) return '${elapsed.inHours}h ago';
-  if (elapsed.inDays < 7) return '${elapsed.inDays}d ago';
-  return '${time.day}/${time.month}/${time.year}';
+  if (elapsed.inMinutes < 1) return context.l10n.timeJustNow;
+  if (elapsed.inHours < 1) return context.l10n.minutesAgo(elapsed.inMinutes);
+  if (elapsed.inDays < 1) return context.l10n.hoursAgo(elapsed.inHours);
+  if (elapsed.inDays < 7) return context.l10n.daysAgo(elapsed.inDays);
+  return DateFormat.yMMMd(
+    Localizations.localeOf(context).toString(),
+  ).format(time.toLocal());
 }
 
 class ServerPostCard extends StatelessWidget {
@@ -26,33 +29,35 @@ class ServerPostCard extends StatelessWidget {
   final FeedPost post;
   final ValueChanged<String> onMessage;
 
-  Future<void> _menu(String value) async {
+  Future<void> _menu(BuildContext context, String value) async {
+    final l10n = context.l10n;
     try {
       switch (value) {
         case 'save':
           await FeedStore.instance.toggleSave(post);
-          onMessage(post.saved ? 'Post removed from saved' : 'Post saved');
+          onMessage(post.saved ? l10n.feedPostUnsaved : l10n.feedPostSaved);
         case 'share':
           await Clipboard.setData(
             ClipboardData(
-              text: '${post.authorName} on Workfolio: ${post.displayBody}',
+              text: l10n.feedSharePostText(post.authorName, post.displayBody),
             ),
           );
-          onMessage('Post copied');
+          onMessage(l10n.feedPostCopied);
         case 'report':
           await FeedStore.instance.report(post, 'Reported from feed');
-          onMessage('Report submitted for review');
+          onMessage(l10n.feedReportSubmitted);
       }
     } on ApiException catch (error) {
       onMessage(error.message);
     } catch (_) {
-      onMessage('Could not reach the server.');
+      onMessage(l10n.serverUnreachable);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,10 +80,12 @@ class ServerPostCard extends StatelessWidget {
                       ),
                     ),
                     AppText(
-                      [
-                        if (post.authorHeadline.isNotEmpty) post.authorHeadline,
-                        _timeAgo(post.createdAt),
-                      ].join(' · '),
+                      post.authorHeadline.isEmpty
+                          ? _timeAgo(context, post.createdAt)
+                          : context.l10n.metaPair(
+                              post.authorHeadline,
+                              _timeAgo(context, post.createdAt),
+                            ),
                       style: TextStyle(
                         color: dark ? orange : Colors.black45,
                         fontSize: 12,
@@ -88,19 +95,23 @@ class ServerPostCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton<String>(
-                onSelected: _menu,
+                onSelected: (value) => _menu(context, value),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 'save',
-                    child: AppText(post.saved ? 'Unsave post' : 'Save post'),
+                    child: AppText(
+                      post.saved
+                          ? context.l10n.unsavePost
+                          : context.l10n.savePost,
+                    ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'share',
-                    child: AppText('Copy post link'),
+                    child: AppText(context.l10n.copyPostLink),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'report',
-                    child: AppText('Report post'),
+                    child: AppText(context.l10n.reportPost),
                   ),
                 ],
               ),
@@ -109,7 +120,7 @@ class ServerPostCard extends StatelessWidget {
           if (post.repostAuthor != null) ...[
             const SizedBox(height: 8),
             AppText(
-              'Reposted ${post.repostAuthor}',
+              context.l10n.feedRepostedBy('${post.repostAuthor}'),
               style: TextStyle(
                 fontSize: 12,
                 color: dark ? orange : Colors.black45,
@@ -120,10 +131,7 @@ class ServerPostCard extends StatelessWidget {
           PostTranslation(
             postId: post.id,
             text: post.displayBody,
-            style: TextStyle(
-              height: 1.5,
-              color: dark ? canvas : ink,
-            ),
+            style: TextStyle(height: 1.5, color: dark ? canvas : ink),
           ),
           if (post.imageKey != null) ...[
             const SizedBox(height: 14),
@@ -144,9 +152,11 @@ class ServerPostCard extends StatelessWidget {
           Row(
             children: [
               InkWell(
-                onTap: () => FeedStore.instance.toggleLike(post).catchError(
-                  (_) => onMessage('Could not update the like.'),
-                ),
+                onTap: () => FeedStore.instance
+                    .toggleLike(post)
+                    .catchError(
+                      (_) => onMessage(l10n.noticeCouldNotUpdateLike),
+                    ),
                 child: Row(
                   children: [
                     Icon(
@@ -157,18 +167,16 @@ class ServerPostCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     AppText(
                       '${post.likes}',
-                      style: TextStyle(
-                        color: dark ? orange : Colors.black54,
-                      ),
+                      style: TextStyle(color: dark ? orange : Colors.black54),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 22),
               InkWell(
-                onTap: () => FeedStore.instance.toggleRepost(post).catchError(
-                  (_) => onMessage('Could not repost.'),
-                ),
+                onTap: () => FeedStore.instance
+                    .toggleRepost(post)
+                    .catchError((_) => onMessage(l10n.noticeCouldNotRepost)),
                 child: Row(
                   children: [
                     Icon(
@@ -179,27 +187,21 @@ class ServerPostCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     AppText(
                       '${post.reposts}',
-                      style: TextStyle(
-                        color: dark ? orange : Colors.black54,
-                      ),
+                      style: TextStyle(color: dark ? orange : Colors.black54),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 22),
-              PostCommentsButton(
-                postId: post.id,
-                postAuthor: post.authorName,
-              ),
+              PostCommentsButton(postId: post.id, postAuthor: post.authorName),
               const Spacer(),
               IconButton(
-                tooltip: appString(
-                  context,
-                  post.saved ? 'Unsave post' : 'Save post',
-                ),
-                onPressed: () => FeedStore.instance.toggleSave(post).catchError(
-                  (_) => onMessage('Could not save the post.'),
-                ),
+                tooltip: post.saved
+                    ? context.l10n.unsavePost
+                    : context.l10n.savePost,
+                onPressed: () => FeedStore.instance
+                    .toggleSave(post)
+                    .catchError((_) => onMessage(l10n.noticeCouldNotSavePost)),
                 icon: Icon(
                   post.saved ? Icons.bookmark : Icons.bookmark_border,
                   color: post.saved ? navy : Colors.black45,
@@ -228,6 +230,7 @@ class ServerProjectPost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final l10n = context.l10n;
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,7 +252,12 @@ class ServerProjectPost extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${post.authorHeadline.isEmpty ? 'Project opportunity' : post.authorHeadline} · ${_timeAgo(post.createdAt)}',
+                      context.l10n.metaPair(
+                        post.authorHeadline.isEmpty
+                            ? context.l10n.feedprojectOpportunity
+                            : post.authorHeadline,
+                        _timeAgo(context, post.createdAt),
+                      ),
                       style: TextStyle(
                         color: dark ? orange : Colors.black45,
                         fontSize: 12,
@@ -279,25 +287,31 @@ class ServerProjectPost extends StatelessWidget {
           Row(
             children: [
               TextButton.icon(
-                onPressed: () => FeedStore.instance.toggleLike(post).catchError(
-                  (_) => onMessage('Could not update the like.'),
-                ),
+                onPressed: () => FeedStore.instance
+                    .toggleLike(post)
+                    .catchError(
+                      (_) => onMessage(l10n.noticeCouldNotUpdateLike),
+                    ),
                 icon: Icon(
                   post.liked ? Icons.favorite_rounded : Icons.favorite_border,
                   color: post.liked ? orange : null,
                 ),
-                label: AppText(post.liked ? 'Liked' : 'Like'),
+                label: AppText(
+                  post.liked ? context.l10n.liked : context.l10n.like,
+                ),
               ),
               const SizedBox(width: 8),
               TextButton.icon(
-                onPressed: () => FeedStore.instance.toggleRepost(post).catchError(
-                  (_) => onMessage('Could not repost.'),
-                ),
+                onPressed: () => FeedStore.instance
+                    .toggleRepost(post)
+                    .catchError((_) => onMessage(l10n.noticeCouldNotRepost)),
                 icon: Icon(
                   Icons.repeat_rounded,
                   color: post.reposted ? sky : null,
                 ),
-                label: AppText(post.reposted ? 'Reposted' : 'Repost'),
+                label: AppText(
+                  post.reposted ? context.l10n.reposted : context.l10n.repost,
+                ),
               ),
             ],
           ),
@@ -312,7 +326,7 @@ class ServerProjectPost extends StatelessWidget {
             children: [
               Expanded(
                 child: AppText(
-                  'Project opportunity',
+                  context.l10n.feedprojectOpportunity,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontFamily: displayFont,
@@ -322,7 +336,7 @@ class ServerProjectPost extends StatelessWidget {
               ),
               OutlinedButton(
                 onPressed: () => onHire(post.authorId),
-                child: const AppText('Explore talent'),
+                child: AppText(context.l10n.exploreTalent),
               ),
             ],
           ),
@@ -331,26 +345,27 @@ class ServerProjectPost extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () async {
+                final l10n = context.l10n;
                 try {
                   await FeedStore.instance.toggleInterest(post);
                   onMessage(
                     post.interested
-                        ? 'Interest removed'
-                        : 'You expressed interest in this project',
+                        ? l10n.feedInterestRemoved
+                        : l10n.feedInterestExpressed,
                   );
                 } on ApiException catch (error) {
                   onMessage(error.message);
                 } catch (_) {
-                  onMessage('Could not reach the server.');
+                  onMessage(l10n.serverUnreachable);
                 }
               },
               icon: Icon(
-                post.interested
-                    ? Icons.check_circle
-                    : Icons.person_add_alt_1,
+                post.interested ? Icons.check_circle : Icons.person_add_alt_1,
               ),
               label: AppText(
-                post.interested ? 'Interested' : 'I’m interested',
+                post.interested
+                    ? context.l10n.interested
+                    : context.l10n.imInterested,
               ),
             ),
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 import 'opportunity_form.dart';
 import 'payments_screen.dart';
@@ -24,12 +25,12 @@ class OpportunityManagePage extends StatelessWidget {
             TextButton.icon(
               onPressed: () => Navigator.maybePop(context),
               icon: const Icon(Icons.arrow_back),
-              label: const AppText('Back'),
+              label: AppText(context.l10n.workspaceback),
             ),
             const SizedBox(height: 4),
-            const AppText(
-              'Hiring & projects',
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            AppText(
+              context.l10n.hiringhiringProjects,
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 16),
             OpportunityManageView(initialProjects: initialProjects),
@@ -78,7 +79,7 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load your opportunities.';
+        _error = context.l10n.noticeCouldNotLoadYourOpportunities;
         _loading = false;
       });
     }
@@ -127,16 +128,16 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const AppText('Delete this opportunity?'),
+        title: AppText(context.l10n.workspacedeleteThisOpportunity),
         content: AppText(item['title'] as String? ?? ''),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const AppText('Delete'),
+            child: AppText(context.l10n.workspacedelete),
           ),
         ],
       ),
@@ -192,9 +193,15 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SegmentedButton<bool>(
-          segments: const [
-            ButtonSegment(value: false, label: AppText('My jobs')),
-            ButtonSegment(value: true, label: AppText('My projects')),
+          segments: [
+            ButtonSegment(
+              value: false,
+              label: AppText(context.l10n.workspacemyJobs),
+            ),
+            ButtonSegment(
+              value: true,
+              label: AppText(context.l10n.workspacemyProjects),
+            ),
           ],
           selected: {_projectsOnly},
           onSelectionChanged: (values) {
@@ -212,15 +219,18 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
           Column(
             children: [
               AppText(_error!),
-              TextButton(onPressed: _load, child: const AppText('Retry')),
+              TextButton(
+                onPressed: _load,
+                child: AppText(context.l10n.commonRetry),
+              ),
             ],
           )
         else if (_items.isEmpty)
           CardBox(
             child: AppText(
               _projectsOnly
-                  ? 'You have not published any projects yet.'
-                  : 'You have not published any jobs yet.',
+                  ? context.l10n.workspaceNoPublishedProjects
+                  : context.l10n.workspaceNoPublishedJobs,
             ),
           )
         else
@@ -245,7 +255,12 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                           ),
                         ),
                         Chip(
-                          label: AppText(item['status'] as String? ?? 'open'),
+                          label: AppText(
+                            localizedEnumLabel(
+                              context,
+                              item['status'] ?? 'open',
+                            ),
+                          ),
                           visualDensity: VisualDensity.compact,
                         ),
                       ],
@@ -258,7 +273,11 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                             '',
                         egp(item['compensationMinor'] as int? ?? 0),
                         if (item['deadline'] != null)
-                          'Deadline ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(item['deadline'] as String))}',
+                          context.l10n.jobsDeadlineShort(
+                            MaterialLocalizations.of(context).formatMediumDate(
+                              DateTime.parse(item['deadline'] as String),
+                            ),
+                          ),
                       ].where((value) => value.isNotEmpty).join(' · '),
                       style: TextStyle(
                         fontSize: 12,
@@ -266,7 +285,8 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    if (!_projectsOnly && sponsoredLabel(item) != null) ...[
+                    if (!_projectsOnly &&
+                        sponsoredLabel(context, item) != null) ...[
                       Row(
                         children: [
                           Icon(
@@ -279,12 +299,10 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: AppText(
-                              sponsoredLabel(item)!,
+                              sponsoredLabel(context, item)!,
                               style: TextStyle(
                                 fontSize: 12,
-                                color: item['sponsored'] == true
-                                    ? sky
-                                    : orange,
+                                color: item['sponsored'] == true ? sky : orange,
                               ),
                             ),
                           ),
@@ -310,12 +328,12 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                         OutlinedButton.icon(
                           onPressed: () => _edit(item),
                           icon: const Icon(Icons.edit_outlined, size: 18),
-                          label: const AppText('Edit'),
+                          label: AppText(context.l10n.workspaceedit),
                         ),
                         OutlinedButton.icon(
                           onPressed: () => _applications(item),
                           icon: const Icon(Icons.people_outline, size: 18),
-                          label: const AppText('Applications'),
+                          label: AppText(context.l10n.workspaceapplications),
                         ),
                         OutlinedButton.icon(
                           onPressed: () => _toggleStatus(item),
@@ -332,7 +350,7 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                         TextButton.icon(
                           onPressed: () => _delete(item),
                           icon: const Icon(Icons.delete_outline, size: 18),
-                          label: const AppText('Delete'),
+                          label: AppText(context.l10n.workspacedelete),
                         ),
                       ],
                     ),
@@ -384,7 +402,7 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load applications.';
+        _error = context.l10n.noticeCouldNotLoadApplications;
         _loading = false;
       });
     }
@@ -422,7 +440,7 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: AppText('Could not reach the server.')),
+          SnackBar(content: AppText(context.l10n.serverUnreachable)),
         );
       }
     }
@@ -452,7 +470,7 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
                 children: [
                   Expanded(
                     child: AppText(
-                      'Applications · ${widget.title}',
+                      context.l10n.companyApplicationsTitle(widget.title),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -461,6 +479,9 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
                     ),
                   ),
                   IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),
@@ -475,7 +496,7 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
               else if (_error != null)
                 AppText(_error!)
               else if (_items.isEmpty)
-                const AppText('No applications yet.')
+                AppText(context.l10n.emptyNoApplications)
               else
                 Flexible(
                   child: SingleChildScrollView(
@@ -526,12 +547,12 @@ class _ApplicationTile extends StatelessWidget {
             children: [
               Expanded(
                 child: AppText(
-                  applicant['name'] as String? ?? 'Applicant',
+                  applicant['name'] as String? ?? context.l10n.commonApplicant,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
               Chip(
-                label: AppText(status),
+                label: AppText(localizedEnumLabel(context, status)),
                 visualDensity: VisualDensity.compact,
               ),
             ],
@@ -555,9 +576,9 @@ class _ApplicationTile extends StatelessWidget {
                 TextButton(
                   onPressed: status == option ? null : () => onStatus(option),
                   child: AppText(switch (option) {
-                    'reviewing' => 'Review',
-                    'accepted' => 'Accept',
-                    _ => 'Reject',
+                    'reviewing' => context.l10n.commonReview,
+                    'accepted' => context.l10n.commonAccept,
+                    _ => context.l10n.commonReject,
                   }),
                 ),
             ],

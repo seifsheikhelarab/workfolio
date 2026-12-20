@@ -82,7 +82,7 @@ class _TalentProfileState extends State<TalentProfile> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Could not load this profile.';
+          _error = context.l10n.noticeCouldNotLoadProfile;
         });
       }
     }
@@ -130,26 +130,26 @@ class _TalentProfileState extends State<TalentProfile> {
     final reason = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const AppText('Report this profile'),
+        title: AppText(context.l10n.profilereportThisProfile),
         content: TextField(
           controller: _reportReason,
           autofocus: true,
           maxLines: 3,
           maxLength: 500,
-          decoration: const InputDecoration(
-            labelText: 'What is the problem?',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: context.l10n.profileWhatIsTheProblem,
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const AppText('Cancel'),
+            child: AppText(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(dialogContext, _reportReason.text.trim()),
-            child: const AppText('Report'),
+            child: AppText(context.l10n.messagesreport),
           ),
         ],
       ),
@@ -173,7 +173,7 @@ class _TalentProfileState extends State<TalentProfile> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const AppText('Rate this talent'),
+          title: AppText(context.l10n.profilerateThisTalent),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -194,9 +194,9 @@ class _TalentProfileState extends State<TalentProfile> {
                 controller: _reviewBody,
                 maxLines: 3,
                 maxLength: 1000,
-                decoration: const InputDecoration(
-                  labelText: 'Share your experience (optional)',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: context.l10n.profileShareExperienceOptional,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -204,11 +204,11 @@ class _TalentProfileState extends State<TalentProfile> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const AppText('Cancel'),
+              child: AppText(context.l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const AppText('Submit review'),
+              child: AppText(context.l10n.profilesubmitReview),
             ),
           ],
         ),
@@ -256,7 +256,7 @@ class _TalentProfileState extends State<TalentProfile> {
             child: TextButton.icon(
               onPressed: widget.onBack,
               icon: const Icon(Icons.arrow_back),
-              label: const AppText('Back to talent'),
+              label: AppText(context.l10n.profilebackToTalent),
             ),
           ),
           const SizedBox(height: 8),
@@ -280,7 +280,10 @@ class _TalentProfileState extends State<TalentProfile> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Avatar(initials: initials.isEmpty ? 'WF' : initials, size: 82),
+                      Avatar(
+                        initials: initials.isEmpty ? 'WF' : initials,
+                        size: 82,
+                      ),
                       const SizedBox(width: 18),
                       Expanded(
                         child: Column(
@@ -336,8 +339,11 @@ class _TalentProfileState extends State<TalentProfile> {
                                 const SizedBox(width: 4),
                                 AppText(
                                   _ratingCount == 0
-                                      ? 'No reviews yet'
-                                      : '${_rating.toStringAsFixed(1)} · $_ratingCount reviews',
+                                      ? context.l10n.talentNoReviewsYet
+                                      : context.l10n.talentReviewSummary(
+                                          _rating.toStringAsFixed(1),
+                                          _ratingCount,
+                                        ),
                                 ),
                               ],
                             ),
@@ -352,14 +358,13 @@ class _TalentProfileState extends State<TalentProfile> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: AppText(
-                      'About',
+                      context.l10n.profileabout,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
                         fontFamily: displayFont,
                         fontFamilyFallback: const ['Roboto', 'Arial'],
-                        color:
-                            (Theme.of(context).brightness == Brightness.dark
+                        color: (Theme.of(context).brightness == Brightness.dark
                             ? canvas
                             : navy),
                       ),
@@ -372,8 +377,7 @@ class _TalentProfileState extends State<TalentProfile> {
                       bio.isEmpty ? 'No bio yet.' : bio,
                       style: TextStyle(
                         height: 1.55,
-                        color:
-                            (Theme.of(context).brightness == Brightness.dark
+                        color: (Theme.of(context).brightness == Brightness.dark
                             ? canvas
                             : ink),
                       ),
@@ -384,15 +388,14 @@ class _TalentProfileState extends State<TalentProfile> {
                     Align(
                       alignment: Alignment.centerLeft,
                       child: AppText(
-                        'Skills',
+                        context.l10n.profileskills,
                         style: TextStyle(
                           fontSize: 17,
                           fontWeight: FontWeight.bold,
                           fontFamily: displayFont,
                           fontFamilyFallback: const ['Roboto', 'Arial'],
                           color:
-                              (Theme.of(context).brightness ==
-                                  Brightness.dark
+                              (Theme.of(context).brightness == Brightness.dark
                               ? canvas
                               : navy),
                         ),
@@ -416,7 +419,7 @@ class _TalentProfileState extends State<TalentProfile> {
                       FilledButton.icon(
                         onPressed: widget.onMessage,
                         icon: const Icon(Icons.chat_bubble_outline),
-                        label: const AppText('Message'),
+                        label: AppText(context.l10n.message),
                       ),
                       if ((_person?['id'] as String? ?? '').isNotEmpty ||
                           widget.name != null)
@@ -431,7 +434,7 @@ class _TalentProfileState extends State<TalentProfile> {
                           recipientName: name,
                         ),
                         icon: const Icon(Icons.work_outline_rounded),
-                        label: const AppText('Hire'),
+                        label: AppText(context.l10n.navHire),
                       ),
                       OutlinedButton.icon(
                         key: const ValueKey('talent-save'),
@@ -439,7 +442,9 @@ class _TalentProfileState extends State<TalentProfile> {
                         icon: Icon(
                           _isSaved ? Icons.bookmark : Icons.bookmark_border,
                         ),
-                        label: AppText(_isSaved ? 'Saved' : 'Save'),
+                        label: AppText(
+                          _isSaved ? context.l10n.saved : context.l10n.save,
+                        ),
                       ),
                       TextButton.icon(
                         key: const ValueKey('talent-block'),
@@ -447,19 +452,23 @@ class _TalentProfileState extends State<TalentProfile> {
                         icon: Icon(
                           _blocked ? Icons.person_add_alt_1 : Icons.block,
                         ),
-                        label: AppText(_blocked ? 'Unblock' : 'Block'),
+                        label: AppText(
+                          _blocked
+                              ? context.l10n.commonUnblock
+                              : context.l10n.commonBlock,
+                        ),
                       ),
                       TextButton.icon(
                         key: const ValueKey('talent-report'),
                         onPressed: _userId.isEmpty ? null : _report,
                         icon: const Icon(Icons.flag_outlined),
-                        label: const AppText('Report'),
+                        label: AppText(context.l10n.messagesreport),
                       ),
                       TextButton.icon(
                         key: const ValueKey('talent-review'),
                         onPressed: _userId.isEmpty ? null : _review,
                         icon: const Icon(Icons.star_border_rounded),
-                        label: const AppText('Rate'),
+                        label: AppText(context.l10n.profilerate),
                       ),
                     ],
                   ),
@@ -472,21 +481,20 @@ class _TalentProfileState extends State<TalentProfile> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppText(
-                    'Selected work',
+                    context.l10n.profileselectedWork,
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       fontFamily: displayFont,
                       fontFamilyFallback: const ['Roboto', 'Arial'],
-                      color:
-                          (Theme.of(context).brightness == Brightness.dark
+                      color: (Theme.of(context).brightness == Brightness.dark
                           ? canvas
                           : navy),
                     ),
                   ),
                   const SizedBox(height: 14),
                   if (_portfolio.isEmpty)
-                    const AppText('No portfolio work yet.')
+                    AppText(context.l10n.emptyNoPortfolioWork)
                   else
                     Wrap(
                       spacing: 10,
@@ -515,8 +523,7 @@ class _TalentProfileState extends State<TalentProfile> {
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                if ((entry['description'] as String? ??
-                                        '')
+                                if ((entry['description'] as String? ?? '')
                                     .isNotEmpty)
                                   AppText(
                                     entry['description'] as String,

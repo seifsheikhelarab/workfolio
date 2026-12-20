@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../data/feed_store.dart';
@@ -98,14 +100,14 @@ class _FeedPageState extends State<FeedPage> {
         return;
       }
       await FeedStore.instance.load(refresh: true);
-      showMessage('Your post was published!');
+      if (mounted) showMessage(context.l10n.feedPostPublished);
     }
   }
 
   void showImageMessage() {
     showMessage(
       _canPost
-          ? 'Image upload is not connected yet.'
+          ? context.l10n.profileImageUploadNotConnected
           : AccountStore.instance.postRestrictionMessage,
     );
   }
@@ -114,160 +116,184 @@ class _FeedPageState extends State<FeedPage> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: AccountStore.instance,
-      builder: (context, _) => PageFrame(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final narrow =
-                box.maxWidth < 900 &&
-                !(widget.foldableOpen && box.maxWidth >= 600);
+      builder: (context, _) => SliverPageFrame(
+        slivers: [
+          SliverToBoxAdapter(child: _header(context)),
+          SliverLayoutBuilder(
+            builder: (context, constraints) {
+              final narrow =
+                  constraints.crossAxisExtent < 900 &&
+                  !(widget.foldableOpen && constraints.crossAxisExtent >= 600);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppText(
-                _todayLabel(),
-                style: TextStyle(
-                  color: (Theme.of(context).brightness == Brightness.dark
-                      ? orange
-                      : Colors.black45),
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 7),
-              AppText(
-                _greeting(),
-                style: TextStyle(
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: displayFont,
-                  fontFamilyFallback: const ['Roboto', 'Arial'],
-                  color: (Theme.of(context).brightness == Brightness.dark
-                      ? canvas
-                      : navy),
-                ),
-              ),
-              const SizedBox(height: 22),
-              TextField(
-                controller: _feedSearch,
-                onChanged: _onSearchChanged,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
-                  labelText: 'Search the feed',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 16),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: AppText('Explore')),
-                  ButtonSegment(value: true, label: AppText('Following')),
-                ],
-                selected: {followingOnly},
-                onSelectionChanged: (values) {
-                  setState(() => followingOnly = values.first);
-                  _loadFeed();
-                },
-              ),
-              const SizedBox(height: 16),
-              Flex(
-                direction: narrow ? Axis.vertical : Axis.horizontal,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ExpandedIf(
-                    narrow: narrow,
-                    child: Column(
-                      children: [
-                        Composer(
-                          onCreatePost: createPost,
-                          onImageTap: showImageMessage,
-                          canPost: _canPost,
-                        ),
-                        const SizedBox(height: 16),
-                        AnimatedBuilder(
-                          animation: FeedStore.instance,
-                          builder: (context, _) {
-                            final store = FeedStore.instance;
-                            final posts = store.posts;
-                            if (store.loading && posts.isEmpty) {
-                              return const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 30),
-                                child: Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                              );
-                            }
-                            if (store.error != null && store.posts.isEmpty) {
-                              return CardBox(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 20,
-                                  ),
-                                  child: Center(child: AppText(store.error!)),
-                                ),
-                              );
-                            }
-                            return Column(
-                              children: [
-                                if (followingOnly && posts.isEmpty)
-                                  const CardBox(
-                                    child: Padding(
-                                      padding: EdgeInsets.all(20),
-                                      child: AppText(
-                                        'No posts from followed accounts yet. Explore and follow people to see their updates here.',
-                                      ),
-                                    ),
-                                  ),
-                                for (final post in posts)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 16),
-                                    child: post.kind == 'project'
-                                        ? ServerProjectPost(
-                                            post: post,
-                                            onHire: widget.onHire,
-                                            onMessage: showMessage,
-                                          )
-                                        : ServerPostCard(
-                                            post: post,
-                                            onMessage: showMessage,
-                                          ),
-                                  ),
-                                if (store.nextCursor != null)
-                                  TextButton(
-                                    onPressed: () =>
-                                        _loadFeed(refresh: false),
-                                    child: const AppText('Load more'),
-                                  ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+              final feedSlivers = <Widget>[
+                SliverToBoxAdapter(
+                  child: Composer(
+                    onCreatePost: createPost,
+                    onImageTap: showImageMessage,
+                    canPost: _canPost,
                   ),
-                    if (!narrow) const SizedBox(width: 20),
-                    if (!followingOnly)
-                      SizedBox(
-                        width: narrow ? double.infinity : 295,
-                        child: Column(
-                          children: [
-                            WelcomeCard(onJobs: widget.onJobs),
-                            const SizedBox(height: 16),
-                            TalentCard(onHire: widget.onHire),
-                            const SizedBox(height: 16),
-                            TrendingCard(onSkillTap: widget.onSkillTap),
-                          ],
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                _feedList(),
+              ];
+
+              final sidebar = Column(
+                children: [
+                  WelcomeCard(onJobs: widget.onJobs),
+                  const SizedBox(height: 16),
+                  TalentCard(onHire: widget.onHire),
+                  const SizedBox(height: 16),
+                  TrendingCard(onSkillTap: widget.onSkillTap),
+                ],
+              );
+
+              if (narrow) {
+                return SliverMainAxisGroup(
+                  slivers: [
+                    ...feedSlivers,
+                    if (!followingOnly) SliverToBoxAdapter(child: sidebar),
+                  ],
+                );
+              }
+
+              return SliverCrossAxisGroup(
+                slivers: [
+                  SliverCrossAxisExpanded(
+                    flex: 1,
+                    sliver: SliverMainAxisGroup(slivers: feedSlivers),
+                  ),
+                  if (!followingOnly)
+                    SliverConstrainedCrossAxis(
+                      maxExtent: 315,
+                      sliver: SliverPadding(
+                        padding: const EdgeInsets.only(left: 20),
+                        sliver: SliverToBoxAdapter(
+                          child: SizedBox(width: 295, child: sidebar),
                         ),
                       ),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
+
+  Widget _header(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AppText(
+        _todayLabel(context),
+        style: TextStyle(
+          color: (Theme.of(context).brightness == Brightness.dark
+              ? orange
+              : Colors.black45),
+          fontSize: 13,
+        ),
+      ),
+      const SizedBox(height: 7),
+      AppText(
+        _greeting(context),
+        style: TextStyle(
+          fontSize: 29,
+          fontWeight: FontWeight.w800,
+          fontFamily: displayFont,
+          fontFamilyFallback: const ['Roboto', 'Arial'],
+          color: (Theme.of(context).brightness == Brightness.dark
+              ? canvas
+              : navy),
+        ),
+      ),
+      const SizedBox(height: 22),
+      TextField(
+        controller: _feedSearch,
+        onChanged: _onSearchChanged,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          labelText: context.l10n.feedSearchTheFeed,
+          border: const OutlineInputBorder(),
+          isDense: true,
+        ),
+      ),
+      const SizedBox(height: 16),
+      SegmentedButton<bool>(
+        segments: [
+          ButtonSegment(value: false, label: AppText(context.l10n.feedexplore)),
+          ButtonSegment(value: true, label: AppText(context.l10n.following)),
+        ],
+        selected: {followingOnly},
+        onSelectionChanged: (values) {
+          setState(() => followingOnly = values.first);
+          _loadFeed();
+        },
+      ),
+      const SizedBox(height: 16),
+    ],
+  );
+
+  Widget _feedList() => AnimatedBuilder(
+    animation: FeedStore.instance,
+    builder: (context, _) {
+      final store = FeedStore.instance;
+      final posts = store.posts;
+      if (store.loading && posts.isEmpty) {
+        return const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 30),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        );
+      }
+      if (store.error != null && posts.isEmpty) {
+        return SliverToBoxAdapter(
+          child: CardBox(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: AppText(store.error!)),
+            ),
+          ),
+        );
+      }
+      return SliverMainAxisGroup(
+        slivers: [
+          if (followingOnly && posts.isEmpty)
+            SliverToBoxAdapter(
+              child: CardBox(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: AppText(context.l10n.emptyNoFollowedPosts),
+                ),
+              ),
+            ),
+          SliverList.builder(
+            itemCount: posts.length,
+            itemBuilder: (context, index) {
+              final post = posts[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: post.kind == 'project'
+                    ? ServerProjectPost(
+                        post: post,
+                        onHire: widget.onHire,
+                        onMessage: showMessage,
+                      )
+                    : ServerPostCard(post: post, onMessage: showMessage),
+              );
+            },
+          ),
+          if (store.nextCursor != null)
+            SliverToBoxAdapter(
+              child: TextButton(
+                onPressed: () => _loadFeed(refresh: false),
+                child: AppText(context.l10n.feedloadMore),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 }
 
 class _CreatePostDialog extends StatefulWidget {
@@ -301,7 +327,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AppText(
-                'Create a post',
+                context.l10n.feedcreateAPost,
                 style: TextStyle(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? canvas
@@ -324,10 +350,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
                   minLines: null,
                   maxLength: 500,
                   decoration: InputDecoration(
-                    hintText: appString(
-                      context,
-                      'What would you like to share?',
-                    ),
+                    hintText: context.l10n.profileWhatWouldYouLikeToShare,
                     alignLabelWithHint: true,
                     filled: true,
                     fillColor: Theme.of(context).brightness == Brightness.dark
@@ -359,7 +382,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const AppText('Cancel'),
+                    child: AppText(context.l10n.commonCancel),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
@@ -368,7 +391,7 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
                       final text = _controller.text.trim();
                       if (text.isNotEmpty) Navigator.pop(context, text);
                     },
-                    child: const AppText('Post'),
+                    child: AppText(context.l10n.post),
                   ),
                 ],
               ),
@@ -417,7 +440,7 @@ class Composer extends StatelessWidget {
                 ),
                 child: AppText(
                   canPost
-                      ? 'Share an update or a project...'
+                      ? context.l10n.feedShareUpdatePlaceholder
                       : 'Verify your identity to post',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -432,7 +455,7 @@ class Composer extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           IconButton(
-            tooltip: appString(context, 'Add image'),
+            tooltip: context.l10n.feedAddImage,
             onPressed: onImageTap,
             icon: Icon(
               canPost ? Icons.image_outlined : Icons.lock_outline,
@@ -464,7 +487,7 @@ class WelcomeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'Your next big thing\nstarts here.',
+            context.l10n.feedcreateAPost,
             style: TextStyle(
               color: (Theme.of(context).brightness == Brightness.dark
                   ? canvas
@@ -476,9 +499,9 @@ class WelcomeCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const AppText(
-            'Meet your community. Find your next opportunity.',
-            style: TextStyle(
+          AppText(
+            context.l10n.feedmeetYourCommunityFindYour,
+            style: const TextStyle(
               color: Color(0xffcfdaee),
               fontSize: 12,
               height: 1.5,
@@ -490,7 +513,7 @@ class WelcomeCard extends StatelessWidget {
             child: FilledButton(
               onPressed: onJobs,
               style: FilledButton.styleFrom(backgroundColor: orange),
-              child: const AppText('Explore jobs'),
+              child: AppText(context.l10n.feedexploreJobs),
             ),
           ),
         ],
@@ -554,7 +577,7 @@ class _TalentCardState extends State<TalentCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'People to know',
+            context.l10n.feedpeopleToKnow,
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontFamily: displayFont,
@@ -569,7 +592,7 @@ class _TalentCardState extends State<TalentCard> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: AppText(
-                'No freelancers loaded yet.',
+                context.l10n.feednoFreelancersLoadedYet,
                 style: TextStyle(
                   color: (Theme.of(context).brightness == Brightness.dark
                       ? orange
@@ -634,7 +657,7 @@ class _TalentCardState extends State<TalentCard> {
             onPressed: _people.isEmpty
                 ? null
                 : () => widget.onHire(_people.first.$1),
-            child: const AppText('See all talent →'),
+            child: AppText(context.l10n.feedseeAllTalent),
           ),
         ],
       ),
@@ -683,7 +706,7 @@ class _TrendingCardState extends State<TrendingCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            'Trending skills',
+            context.l10n.feedtrendingSkills,
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontFamily: displayFont,
@@ -696,7 +719,7 @@ class _TrendingCardState extends State<TrendingCard> {
           const SizedBox(height: 13),
           if (_skills.isEmpty)
             AppText(
-              'No skills yet.',
+              context.l10n.feednoSkillsYet,
               style: TextStyle(
                 color: (Theme.of(context).brightness == Brightness.dark
                     ? orange
@@ -721,44 +744,23 @@ class _TrendingCardState extends State<TrendingCard> {
   }
 }
 
-String _todayLabel() {
-  const weekdays = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-  const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  final now = DateTime.now();
-  return '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}, ${now.year}';
+String _todayLabel(BuildContext context) {
+  return DateFormat.yMMMMEEEEd(
+    Localizations.localeOf(context).toString(),
+  ).format(DateTime.now());
 }
 
-String _greeting() {
+String _greeting(BuildContext context) {
   final hour = DateTime.now().hour;
-  final prefix = hour < 12
-      ? 'Good morning'
+  final l10n = context.l10n;
+  final greeting = hour < 12
+      ? l10n.greetingMorning
       : hour < 17
-      ? 'Good afternoon'
-      : 'Good evening';
+      ? l10n.greetingAfternoon
+      : l10n.greetingEvening;
   final parts = AccountStore.instance.name.trim().split(RegExp(r'\s+'));
   final first = parts.isEmpty ? '' : parts.first;
-  return '$prefix, ${first.isEmpty ? 'there' : first} 👋';
+  return first.isEmpty ? greeting : l10n.greetingWithName(greeting, first);
 }
 
 String _initialsFor(String name) {

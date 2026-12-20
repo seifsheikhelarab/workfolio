@@ -30,36 +30,39 @@ void main() {
     expect(nationalPhoneNumber('Italy|39', '02123456'), '02123456');
   });
 
-  test('portfolio files retain bytes and filename through storage, and photo compatibility is unchanged', () async {
-    final store = ProfileContentStore.instance;
-    final bytes = Uint8List.fromList([1, 2, 3, 4]);
-    await store.addPortfolio(
-      title: 'Document',
-      description: 'Example',
-      fileName: 'portfolio.pdf',
-      fileBytes: bytes,
-    );
-    await store.addPortfolio(
-      title: 'Photo',
-      description: 'Example',
-      imageBytes: bytes,
-    );
-    await store.initialize();
-    final document = store.portfolioEntries.firstWhere(
-      (entry) => entry.title == 'Document',
-    );
-    expect(document.fileName, 'portfolio.pdf');
-    expect(document.fileBytes, bytes);
-    expect(document.imageBytes, isNull);
-    await store.togglePin(document.id);
-    expect(store.pinnedEntries.single.fileBytes, bytes);
-    expect(
-      store.portfolioEntries
-          .firstWhere((entry) => entry.title == 'Photo')
-          .imageBytes,
-      bytes,
-    );
-  });
+  test(
+    'portfolio files retain bytes and filename through storage, and photo compatibility is unchanged',
+    () async {
+      final store = ProfileContentStore.instance;
+      final bytes = Uint8List.fromList([1, 2, 3, 4]);
+      await store.addPortfolio(
+        title: 'Document',
+        description: 'Example',
+        fileName: 'portfolio.pdf',
+        fileBytes: bytes,
+      );
+      await store.addPortfolio(
+        title: 'Photo',
+        description: 'Example',
+        imageBytes: bytes,
+      );
+      await store.initialize();
+      final document = store.portfolioEntries.firstWhere(
+        (entry) => entry.title == 'Document',
+      );
+      expect(document.fileName, 'portfolio.pdf');
+      expect(document.fileBytes, bytes);
+      expect(document.imageBytes, isNull);
+      await store.togglePin(document.id);
+      expect(store.pinnedEntries.single.fileBytes, bytes);
+      expect(
+        store.portfolioEntries
+            .firstWhere((entry) => entry.title == 'Photo')
+            .imageBytes,
+        bytes,
+      );
+    },
+  );
 
   testWidgets(
     'profile form uses searchable choices, multi-select skills and a five link limit',

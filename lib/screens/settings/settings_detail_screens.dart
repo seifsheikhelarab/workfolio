@@ -58,8 +58,9 @@ class SettingsPopup extends StatelessWidget {
                   ),
                   IconButton(
                     key: const ValueKey('settings-popup-close'),
-                    tooltip: MaterialLocalizations.of(context)
-                        .closeButtonTooltip,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close),
                   ),
@@ -148,14 +149,14 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
 
   @override
   Widget build(BuildContext context) => SettingsPopup(
-    title: widget.arabic ? 'المعلومات الشخصية' : 'Personal information',
+    title: context.l10n.settingsPersonal,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _field(widget.arabic ? 'الاسم' : 'Full name', _name),
-        _field(widget.arabic ? 'المسمى الوظيفي' : 'Professional title', _role),
-        _field(widget.arabic ? 'الموقع' : 'Location', _location),
-        _field(widget.arabic ? 'نبذة عنك' : 'About you', _bio, max: 4),
+        _field(context.l10n.fullName, _name),
+        _field(context.l10n.professionalTitle, _role),
+        _field(context.l10n.location, _location),
+        _field(context.l10n.aboutYou, _bio, max: 4),
         const SizedBox(height: 12),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: navy),
@@ -173,7 +174,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
               );
             }
           },
-          child: AppText(widget.arabic ? 'حفظ التغييرات' : 'Save changes'),
+          child: AppText(context.l10n.saveChanges),
         ),
         _SettingsNotice(_notice),
       ],
@@ -186,7 +187,7 @@ class _PersonalInfoScreenState extends State<PersonalInfoScreen> {
           controller: c,
           maxLines: max,
           decoration: InputDecoration(
-            labelText: appString(context, label),
+            labelText: label,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
@@ -216,12 +217,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
 
   @override
   Widget build(BuildContext context) => SettingsPopup(
-    title: widget.arabic ? 'كلمة المرور والأمان' : 'Password and security',
+    title: context.l10n.settingsSecurity,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppText(
-          widget.arabic ? 'تغيير كلمة المرور' : 'Change password',
+          context.l10n.changePassword,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -231,12 +232,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _pass(widget.arabic ? 'كلمة المرور الحالية' : 'Current password', _old),
-        _pass(widget.arabic ? 'كلمة المرور الجديدة' : 'New password', _new),
-        _pass(
-          widget.arabic ? 'تأكيد كلمة المرور الجديدة' : 'Confirm new password',
-          _confirm,
-        ),
+        _pass(context.l10n.currentPassword, _old),
+        _pass(context.l10n.newPassword, _new),
+        _pass(context.l10n.confirmNewPassword, _confirm),
         const SizedBox(height: 12),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: navy),
@@ -285,9 +283,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
               }
             }
           },
-          child: AppText(
-            widget.arabic ? 'تحديث كلمة المرور' : 'Update password',
-          ),
+          child: AppText(context.l10n.updatePassword),
         ),
         _SettingsNotice(_notice),
         const Divider(height: 32),
@@ -299,9 +295,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
                 ? sky
                 : navy),
           ),
-          title: AppText(
-            widget.arabic ? 'حالة أمان الحساب' : 'Account security status',
-          ),
+          title: AppText(context.l10n.accountSecurityStatus),
           subtitle: AppText(
             widget.arabic
                 ? 'إعدادات الأمان المحلية متاحة. لم يتم ربط مزود تسجيل الدخول بعد.'
@@ -317,9 +311,12 @@ class _SecurityScreenState extends State<SecurityScreen> {
       controller: c,
       obscureText: _obscure,
       decoration: InputDecoration(
-        labelText: appString(context, label),
+        labelText: label,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         suffixIcon: IconButton(
+          tooltip: _obscure
+              ? context.l10n.showPassword
+              : context.l10n.hidePassword,
           onPressed: () => setState(() => _obscure = !_obscure),
           icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
         ),
@@ -333,12 +330,12 @@ class HelpCenterScreen extends StatelessWidget {
   final bool arabic;
   @override
   Widget build(BuildContext context) => SettingsPopup(
-    title: arabic ? 'مركز المساعدة' : 'Help center',
+    title: context.l10n.settingsHelp,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppText(
-          arabic ? 'أسئلة شائعة' : 'Frequently asked questions',
+          context.l10n.faqTitle,
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 18,
@@ -350,31 +347,19 @@ class HelpCenterScreen extends StatelessWidget {
         const SizedBox(height: 12),
         _faq(
           context,
-          arabic ? 'كيف أعدّل ملفي الشخصي؟' : 'How do I edit my profile?',
-          arabic
-              ? 'افتحي Settings ثم Account ثم Personal information، وعدّلي البيانات واضغطي حفظ.'
-              : 'Open Settings → Account → Personal information, edit your details, then tap Save.',
+          context.l10n.faqEditProfileQ,
+          context.l10n.faqEditProfileA,
+        ),
+        _faq(context, context.l10n.faqFontSizeQ, context.l10n.faqFontSizeA),
+        _faq(
+          context,
+          context.l10n.faqNotificationsQ,
+          context.l10n.faqNotificationsA,
         ),
         _faq(
           context,
-          arabic ? 'كيف أغيّر حجم الخط؟' : 'How do I change font size?',
-          arabic
-              ? 'من Preferences اختاري Font size وحددي الحجم المناسب.'
-              : 'Open Preferences → Font size and choose your preferred size.',
-        ),
-        _faq(
-          context,
-          arabic
-              ? 'هل يمكنني إيقاف الإشعارات؟'
-              : 'Can I turn off notifications?',
-          arabic
-              ? 'يمكنك التحكم في إشعارات الهاتف والبريد من قسم Notifications.'
-              : 'Use the switches in Notifications to control push and email updates.',
-        ),
-        _faq(
-          context,
-          arabic ? 'هل حذف الحساب متاح؟' : 'Can I delete my account?',
-          arabic ? 'تأكيد الحذف موجود، لكن الحذف النهائي يحتاج ربط Backend.' : 'The confirmation flow is present, but permanent deletion requires a backend connection.',
+          context.l10n.faqDeleteAccountQ,
+          context.l10n.faqDeleteAccountA,
         ),
       ],
     ),
@@ -417,14 +402,12 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
 
   @override
   Widget build(BuildContext context) => SettingsPopup(
-    title: widget.arabic ? 'إرسال ملاحظات' : 'Send feedback',
+    title: context.l10n.settingsFeedback,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppText(
-          widget.arabic
-              ? 'ساعدينا في تحسين Workfolio'
-              : 'Help us improve Workfolio',
+          context.l10n.improveWorkfolio,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
@@ -437,27 +420,26 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         DropdownButtonFormField<String>(
           initialValue: _type,
           decoration: InputDecoration(
-            labelText: appString(
-              context,
-              widget.arabic ? 'نوع الملاحظة' : 'Feedback type',
-            ),
+            labelText: context.l10n.feedbackType,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          items: [
-            'Suggestion',
-            'Bug report',
-            'Other',
-          ].map((v) => DropdownMenuItem(value: v, child: AppText(v))).toList(),
+          items:
+              [
+                    ('Suggestion', context.l10n.feedbackSuggestion),
+                    ('Bug report', context.l10n.feedbackBug),
+                    ('Other', context.l10n.feedbackOther),
+                  ]
+                  .map(
+                    (v) => DropdownMenuItem(value: v.$1, child: AppText(v.$2)),
+                  )
+                  .toList(),
           onChanged: (v) => setState(() => _type = v ?? _type),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _subject,
           decoration: InputDecoration(
-            labelText: appString(
-              context,
-              widget.arabic ? 'العنوان' : 'Subject',
-            ),
+            labelText: context.l10n.subject,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
@@ -466,64 +448,61 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
           controller: _body,
           maxLines: 5,
           decoration: InputDecoration(
-            labelText: appString(
-              context,
-              widget.arabic ? 'اكتبي ملاحظاتك' : 'Your feedback',
-            ),
+            labelText: context.l10n.yourFeedback,
             alignLabelWithHint: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
-          const SizedBox(height: 14),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: navy),
-            onPressed: () async {
-              if (_subject.text.trim().isEmpty || _body.text.trim().isEmpty) {
-                setState(
-                  () => _notice = widget.arabic
-                      ? 'Please enter a subject and message'
-                      : 'Please enter a subject and message',
-                );
-                return;
-              }
-              final type = switch (_type) {
-                'Bug report' => 'bug',
-                'Other' => 'other',
-                _ => 'suggestion',
-              };
-              try {
-                await ApiClient.instance.sendFeedback(
-                  type: type,
-                  subject: _subject.text.trim(),
-                  body: _body.text.trim(),
-                );
-                if (!mounted) return;
-                setState(
-                  () => _notice = widget.arabic
-                      ? 'تم إرسال الملاحظات. شكراً لك.'
-                      : 'Feedback sent. Thank you!',
-                );
-                _subject.clear();
-                _body.clear();
-              } catch (_) {
-                final prefs = await SharedPreferences.getInstance();
-                final previous =
-                    prefs.getStringList('workfolio_feedback') ?? <String>[];
-                previous.add(
-                  '${DateTime.now().toIso8601String()}|$_type|${_subject.text.trim()}|${_body.text.trim()}',
-                );
-                await prefs.setStringList('workfolio_feedback', previous);
-                if (!mounted) return;
-                setState(
-                  () => _notice = widget.arabic
-                      ? 'تعذر الإرسال. تم حفظ الملاحظات على هذا الجهاز.'
-                      : 'Could not send. Feedback saved on this device.',
-                );
-              }
-            },
-            child: AppText(widget.arabic ? 'Submit feedback' : 'Submit feedback'),
-          ),
-          _SettingsNotice(_notice),
+        const SizedBox(height: 14),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: navy),
+          onPressed: () async {
+            if (_subject.text.trim().isEmpty || _body.text.trim().isEmpty) {
+              setState(
+                () => _notice = widget.arabic
+                    ? 'Please enter a subject and message'
+                    : 'Please enter a subject and message',
+              );
+              return;
+            }
+            final type = switch (_type) {
+              'Bug report' => 'bug',
+              'Other' => 'other',
+              _ => 'suggestion',
+            };
+            try {
+              await ApiClient.instance.sendFeedback(
+                type: type,
+                subject: _subject.text.trim(),
+                body: _body.text.trim(),
+              );
+              if (!mounted) return;
+              setState(
+                () => _notice = widget.arabic
+                    ? 'تم إرسال الملاحظات. شكراً لك.'
+                    : 'Feedback sent. Thank you!',
+              );
+              _subject.clear();
+              _body.clear();
+            } catch (_) {
+              final prefs = await SharedPreferences.getInstance();
+              final previous =
+                  prefs.getStringList('workfolio_feedback') ?? <String>[];
+              previous.add(
+                '${DateTime.now().toIso8601String()}|$_type|${_subject.text.trim()}|${_body.text.trim()}',
+              );
+              await prefs.setStringList('workfolio_feedback', previous);
+              if (!mounted) return;
+              setState(
+                () => _notice = widget.arabic
+                    ? 'تعذر الإرسال. تم حفظ الملاحظات على هذا الجهاز.'
+                    : 'Could not send. Feedback saved on this device.',
+              );
+            }
+          },
+          child: AppText(context.l10n.submitFeedback),
+        ),
+        _SettingsNotice(_notice),
       ],
     ),
   );
@@ -534,13 +513,13 @@ class AboutScreen extends StatelessWidget {
   final bool arabic;
   @override
   Widget build(BuildContext context) => SettingsPopup(
-    title: arabic ? 'عن Workfolio' : 'About Workfolio',
+    title: context.l10n.settingsAbout,
     child: Column(
       children: [
         const BrandMark(size: 100),
         const SizedBox(height: 12),
         AppText(
-          'Workfolio',
+          context.l10n.authworkfolio,
           style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -560,13 +539,13 @@ class AboutScreen extends StatelessWidget {
         const Divider(),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: AppText(arabic ? 'الإصدار' : 'Version'),
-          trailing: const AppText('1.0.0'),
+          title: AppText(context.l10n.versionLabel),
+          trailing: AppText(context.l10n.settings100),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: AppText(arabic ? 'المنصة' : 'Platform'),
-          trailing: const AppText('Flutter'),
+          title: AppText(context.l10n.platformLabel),
+          trailing: AppText(context.l10n.settingsflutter),
         ),
       ],
     ),
@@ -622,8 +601,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
   @override
   Widget build(BuildContext context) => SettingsPopup(
     title: _confirming
-        ? (arabic ? 'تأكيد طلب الحذف' : 'Confirm deletion request')
-        : (arabic ? 'حذف الحساب' : 'Delete account'),
+        ? (context.l10n.confirmDeletionRequest)
+        : (context.l10n.settingsDeleteAccount),
     child: _confirming
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -655,8 +634,8 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                   onPressed: _deleting ? null : _delete,
                   child: AppText(
                     _deleting
-                        ? (arabic ? 'جارٍ الحذف…' : 'Deleting…')
-                        : (arabic ? 'حذف حسابي' : 'Delete my account'),
+                        ? (context.l10n.deleting)
+                        : (context.l10n.deleteMyAccount),
                   ),
                 ),
                 if (_notice != null) _SettingsNotice(_notice),
@@ -664,7 +643,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 const SizedBox(height: 18),
                 FilledButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const AppText('OK'),
+                  child: AppText(context.l10n.commonOk),
                 ),
               ],
             ],
@@ -679,7 +658,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               ),
               const SizedBox(height: 12),
               AppText(
-                arabic ? 'حذف الحساب نهائي' : 'Permanent account deletion',
+                context.l10n.permanentAccountDeletion,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 19,
@@ -696,12 +675,12 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               const SizedBox(height: 18),
               OutlinedButton(
                 onPressed: () => Navigator.pop(context),
-                child: AppText(arabic ? 'رجوع' : 'Go back'),
+                child: AppText(context.l10n.commonGoBack),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: Colors.red),
                 onPressed: () => setState(() => _confirming = true),
-                child: AppText(arabic ? 'متابعة' : 'Continue'),
+                child: AppText(context.l10n.commonContinue),
               ),
             ],
           ),
