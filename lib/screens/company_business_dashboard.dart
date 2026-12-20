@@ -310,7 +310,11 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                       title: AppText(item.$2),
                       subtitle: AppText(item.$3),
                       trailing: OutlinedButton(
-                        onPressed: () => showOfferDraft(context, item.$2),
+                        onPressed: () => showOfferDraft(
+                          context,
+                          recipientId: item.$1,
+                          recipientName: item.$2,
+                        ),
                         child: const AppText('Hire'),
                       ),
                     ),

@@ -11,11 +11,13 @@ class _Conversation {
     required this.initials,
     required this.lastActive,
     required this.messages,
+    this.otherUserId = '',
     this.lastMessageText,
   });
 
   final String id;
   final String name;
+  final String otherUserId;
   final String initials;
   final String lastActive;
   final List<_ChatMessage> messages;
@@ -116,6 +118,7 @@ class _MessagesPageState extends State<MessagesPage> {
           _Conversation(
             id: item['id'] as String,
             name: name,
+            otherUserId: other?['id'] as String? ?? '',
             initials: initials.isEmpty ? 'WF' : initials,
             lastActive: _shortTime(
               DateTime.tryParse(item['updatedAt'] as String? ?? ''),
@@ -271,10 +274,11 @@ class _MessagesPageState extends State<MessagesPage> {
                   ? null
                   : () => showOfferDraft(
                       context,
-                      _conversations[_selectedIndex].name,
+                      recipientId: _conversations[_selectedIndex].otherUserId,
+                      recipientName: _conversations[_selectedIndex].name,
                     ),
               icon: const Icon(Icons.description_outlined),
-              label: const AppText('Official offer draft'),
+              label: const AppText('Official offer'),
             ),
             if (widget.onWorkspace != null)
               OutlinedButton.icon(

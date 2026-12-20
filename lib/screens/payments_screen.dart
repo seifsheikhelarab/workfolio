@@ -476,17 +476,8 @@ class PaymentCenter extends StatefulWidget {
 
 class _PaymentCenterState extends State<PaymentCenter> {
   @override
-  void initState() {
-    super.initState();
-    PaymentDraftStore.instance.initialize();
-  }
-
-  @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([
-      AccountStore.instance,
-      PaymentDraftStore.instance,
-    ]),
+    listenable: AccountStore.instance,
     builder: (context, _) {
       final account = AccountStore.instance;
       final isFreelancer = account.accountType == 'Freelancer';
@@ -586,48 +577,18 @@ class _PaymentCenterState extends State<PaymentCenter> {
             ),
             const SizedBox(height: 12),
           ],
-          CardBox(
+          const CardBox(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AppText(
-                  'Project payment previews',
+                AppText(
+                  'Project payments',
                   style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 6),
-                const AppText(
-                  'Saved offer drafts are not sent, accepted, or paid. Review the payment breakdown here.',
+                SizedBox(height: 6),
+                AppText(
+                  'Official offers and accepted projects live in the Project workspace. Escrow funding, receipts and releases arrive in Phase 4.',
                 ),
-                if (PaymentDraftStore.instance.drafts.isEmpty) ...[
-                  const SizedBox(height: 12),
-                  const AppText(
-                    'No offer drafts yet. Open a talent profile and select Hire, or create an official offer in Messages.',
-                  ),
-                ],
-                for (final draft in PaymentDraftStore.instance.drafts) ...[
-                  const Divider(height: 28),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: AppText(
-                      draft.title,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: AppText(
-                      '${draft.recipient} · ${egp(draft.agreedMinor)} · Draft',
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Review checkout',
-                      onPressed: () =>
-                          openPaymentCheckout(context, draft.quote),
-                      icon: const Icon(Icons.arrow_forward_ios_rounded),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => openPaymentCheckout(context, draft.quote),
-                    icon: const Icon(Icons.receipt_long_outlined),
-                    label: const AppText('Review checkout'),
-                  ),
-                ],
               ],
             ),
           ),

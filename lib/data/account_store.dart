@@ -298,6 +298,7 @@ class AccountStore extends ChangeNotifier {
   static final AccountStore instance = AccountStore._();
 
   String accountType = 'Freelancer';
+  String userId = '';
   String platformRole = '';
   String name = '';
   List<String> skills = const [];
@@ -568,6 +569,7 @@ class AccountStore extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final user = (me['user'] as Map<String, dynamic>?) ?? const {};
     final profile = me['profile'] as Map<String, dynamic>?;
+    userId = user['id'] as String? ?? userId;
     name = user['name'] as String? ?? name;
     accountName = name;
     accountEmail = user['email'] as String? ?? accountEmail;
@@ -986,6 +988,7 @@ class AccountStore extends ChangeNotifier {
       }
     }
     accountType = 'Freelancer';
+    userId = '';
     platformRole = '';
     name = '';
     skills = const [];

@@ -425,7 +425,11 @@ class _TalentProfileState extends State<TalentProfile> {
                           initiallyFollowing: _isFollowing,
                         ),
                       FilledButton.tonalIcon(
-                        onPressed: () => showOfferDraft(context, name),
+                        onPressed: () => showOfferDraft(
+                          context,
+                          recipientId: _userId,
+                          recipientName: name,
+                        ),
                         icon: const Icon(Icons.work_outline_rounded),
                         label: const AppText('Hire'),
                       ),

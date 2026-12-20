@@ -1,21 +1,123 @@
 import 'package:flutter/material.dart';
 
+import '../data/account_store.dart';
+import '../data/api_client.dart';
 import '../data/payment_data.dart';
-import 'payments_screen.dart';
 import '../widgets/common.dart';
+import 'dispute_detail_screen.dart';
+import 'payments_screen.dart';
+import 'workspace_detail_screen.dart';
 
 class ProjectWorkspacePage extends StatefulWidget {
   const ProjectWorkspacePage({super.key});
+
   @override
   State<ProjectWorkspacePage> createState() => _ProjectWorkspacePageState();
 }
 
 class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
+  static const _sections = [
+    'Active projects',
+    'Official offers',
+    'Applications',
+    'Payments',
+    'Disputes',
+  ];
+
   String section = 'Active projects';
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _workspaces = const [];
+  List<Map<String, dynamic>> _offers = const [];
+  List<Map<String, dynamic>> _applications = const [];
+  List<Map<String, dynamic>> _disputes = const [];
+
   @override
   void initState() {
     super.initState();
-    PaymentDraftStore.instance.initialize();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final results = await Future.wait<Object>([
+        ApiClient.instance.workspaces(),
+        ApiClient.instance.offers(),
+        ApiClient.instance.myProjectApplications(),
+        ApiClient.instance.disputes(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _workspaces = results[0] as List<Map<String, dynamic>>;
+        _offers =
+            ((results[1] as Map<String, dynamic>)['items'] as List<dynamic>? ??
+                    const [])
+                .cast<Map<String, dynamic>>();
+        _applications = results[2] as List<Map<String, dynamic>>;
+        _disputes = results[3] as List<Map<String, dynamic>>;
+        _loading = false;
+        _error = null;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load your workspace. Check your connection.';
+      });
+    }
+  }
+
+  Future<void> _runAction(
+    Future<Map<String, dynamic>> Function() action,
+    String success,
+  ) async {
+    try {
+      await action();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: AppText(success)));
+      await _load();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: AppText(error.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Could not reach the server.')),
+      );
+    }
+  }
+
+  Future<void> _openWorkspace(Map<String, dynamic> workspace) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WorkspaceDetailPage(
+          workspaceId: workspace['id'] as String,
+        ),
+      ),
+    );
+    if (mounted) await _load();
+  }
+
+  Future<void> _openDispute(Map<String, dynamic> dispute) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DisputeDetailPage(disputeId: dispute['id'] as String),
+      ),
+    );
+    if (mounted) await _load();
   }
 
   @override
@@ -30,20 +132,14 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
           ),
           const SizedBox(height: 8),
           const AppText(
-            'Manage official offers, project progress and payments in one place.',
+            'Official offers, live projects, deliverables, extensions and disputes.',
           ),
           const SizedBox(height: 18),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final label in [
-                'Active projects',
-                'Official offers',
-                'Applications',
-                'Payments',
-                'Disputes',
-              ])
+              for (final label in _sections)
                 ChoiceChip(
                   label: AppText(label),
                   selected: section == label,
@@ -52,260 +148,587 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             ],
           ),
           const SizedBox(height: 18),
-          if (section == 'Payments')
-            const PaymentCenter()
-          else if (section == 'Official offers')
-            ListenableBuilder(
-              listenable: PaymentDraftStore.instance,
-              builder: (context, _) {
-                final drafts = PaymentDraftStore.instance.drafts;
-                return CardBox(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const AppText(
-                        'Official offer drafts',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      if (drafts.isEmpty)
-                        const AppText(
-                          'Create a draft from the Hire button in a talent profile or in Messages.',
-                        ),
-                      if (drafts.isNotEmpty)
-                        const AppText(
-                          'These drafts are saved locally. Sending and acceptance require a backend.',
-                        ),
-                      for (final draft in drafts) ...[
-                        const Divider(height: 26),
-                        AppText(
-                          draft.title,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
-                        ),
-                        AppText(draft.recipient),
-                        AppText(egp(draft.agreedMinor)),
-                        AppText(
-                          'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(draft.deadline)}',
-                        ),
-                        const Chip(label: AppText('Draft · not sent')),
-                        OutlinedButton.icon(
-                          onPressed: () =>
-                              openPaymentCheckout(context, draft.quote),
-                          icon: const Icon(Icons.receipt_long_outlined),
-                          label: const AppText('Review checkout'),
-                        ),
-                      ],
-                    ],
-                  ),
-                );
-              },
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
             )
-          else
+          else if (_error != null)
             CardBox(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    section == 'Disputes'
-                        ? Icons.gavel_outlined
-                        : section == 'Official offers'
-                        ? Icons.description_outlined
-                        : Icons.work_outline,
-                    size: 32,
-                    color: sky,
-                  ),
-                  const SizedBox(height: 10),
-                  AppText(
-                    'No ${section.toLowerCase()} to display',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  AppText(_error!),
                   const SizedBox(height: 8),
-                  AppText(
-                    section == 'Active projects'
-                        ? 'Accepted and paid projects will appear here with deadlines, deliverables, revisions and payment status.'
-                        : section == 'Disputes'
-                        ? 'Complaints and evidence are linked to official projects and require administrative review.'
-                        : section == 'Applications'
-                        ? 'Applications and hiring decisions will appear here.'
-                        : 'Official offers can be drafted in Messages; sending and acceptance require a connected backend.',
-                  ),
-                  const SizedBox(height: 10),
-                  const AppText(
-                    'Live records require the backend connection.',
-                    style: TextStyle(color: orange),
-                  ),
+                  TextButton(onPressed: _load, child: const AppText('Retry')),
                 ],
               ),
-            ),
+            )
+          else
+            ..._sectionBody(),
         ],
       ),
     );
   }
-}
 
-Future<void> showOfferDraft(BuildContext context, String recipient) async {
-  final form = GlobalKey<FormState>();
-  final fields = {
-    for (final label in [
-      'Project title',
-      'Description',
-      'Agreed price (EGP)',
-      'Deliverables',
-      'Terms and conditions',
-    ])
-      label: TextEditingController(),
-  };
-  DateTime? deadline;
-  final route = DialogRoute<OfferDraft>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, refresh) {
-        final amount = parseEgpMinor(fields['Agreed price (EGP)']!.text);
-        return AlertDialog(
-          title: AppText('Official offer draft · $recipient'),
-          content: SizedBox(
-            width: 500,
-            child: SingleChildScrollView(
-              child: Form(
-                key: form,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final field in fields.entries) ...[
-                      TextFormField(
-                        controller: field.value,
-                        maxLines:
-                            field.key == 'Description' ||
-                                field.key == 'Deliverables' ||
-                                field.key == 'Terms and conditions'
-                            ? 3
-                            : 1,
-                        keyboardType: field.key.contains('price')
-                            ? const TextInputType.numberWithOptions(
-                                decimal: true,
-                              )
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: field.key,
-                          border: const OutlineInputBorder(),
-                        ),
-                        onChanged: (_) => refresh(() {}),
-                        validator: (value) =>
-                            value == null || value.trim().isEmpty
-                            ? 'Required'
-                            : field.key.contains('price') &&
-                                  parseEgpMinor(value) == null
-                            ? 'Enter a positive amount'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        final date = await showDatePicker(
-                          context: context,
-                          initialDate: deadline ?? DateTime.now(),
-                          firstDate: DateTime.now().subtract(
-                            const Duration(days: 1),
-                          ),
-                          lastDate: DateTime.now().add(
-                            const Duration(days: 730),
-                          ),
-                        );
-                        if (date != null && context.mounted) {
-                          refresh(() => deadline = date);
-                        }
-                      },
-                      icon: const Icon(Icons.calendar_month),
-                      label: AppText(
-                        deadline == null
-                            ? 'Select deadline'
-                            : MaterialLocalizations.of(
-                                context,
-                              ).formatMediumDate(deadline!),
-                      ),
-                    ),
-                    if (amount != null && amount > 0) ...[
-                      const SizedBox(height: 12),
-                      AppText(
-                        'Workfolio commission (6%): ${egp(projectCommissionMinor(amount))}',
-                      ),
-                      AppText(
-                        'Net freelancer earnings (94%): ${egp(projectNetMinor(amount))}',
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    const AppText(
-                      'Save your offer draft to review its checkout. The client must accept before real payment becomes available.',
-                    ),
-                  ],
+  List<Widget> _sectionBody() {
+    switch (section) {
+      case 'Active projects':
+        return _workspaces.isEmpty
+            ? [
+                const _EmptyCard(
+                  icon: Icons.work_outline,
+                  title: 'No active projects yet',
+                  detail:
+                      'A project opens here when an official offer is accepted.',
                 ),
-              ),
+              ]
+            : [for (final workspace in _workspaces) _workspaceCard(workspace)];
+      case 'Official offers':
+        return _offers.isEmpty
+            ? [
+                const _EmptyCard(
+                  icon: Icons.description_outlined,
+                  title: 'No official offers yet',
+                  detail:
+                      'Create one from a talent profile, a message, or the hiring page.',
+                ),
+              ]
+            : [for (final offer in _offers) _offerCard(offer)];
+      case 'Applications':
+        return _applications.isEmpty
+            ? [
+                const _EmptyCard(
+                  icon: Icons.send_outlined,
+                  title: 'No project proposals yet',
+                  detail:
+                      'Proposals you send to project listings appear here with their status.',
+                ),
+              ]
+            : [
+                for (final application in _applications)
+                  CardBox(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppText(
+                          application['projectTitle'] as String? ??
+                              'Project proposal',
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Chip(
+                          label: AppText(_statusLabel(application['status'])),
+                        ),
+                        if ((application['proposal'] as String? ?? '')
+                            .isNotEmpty)
+                          AppText(application['proposal'] as String),
+                      ],
+                    ),
+                  ),
+              ];
+      case 'Payments':
+        return [
+          const CardBox(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.payments_outlined, color: sky, size: 32),
+                SizedBox(height: 10),
+                AppText(
+                  'Payments arrive in Phase 4',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
+                SizedBox(height: 8),
+                AppText(
+                  'Escrow funding, receipts, releases and refunds are not implemented in this client yet. Workspace amounts and statuses stay visible in Active projects.',
+                ),
+              ],
             ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const AppText('Close'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (!form.currentState!.validate()) return;
-                if (deadline == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: AppText('Select a deadline before continuing.'),
+        ];
+      case 'Disputes':
+        return _disputes.isEmpty
+            ? [
+                const _EmptyCard(
+                  icon: Icons.gavel_outlined,
+                  title: 'No disputes',
+                  detail:
+                      'Open a dispute from an active project when a delivery or payment is contested.',
+                ),
+              ]
+            : [
+                for (final dispute in _disputes)
+                  CardBox(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: AppText(
+                                dispute['workspaceTitle'] as String? ??
+                                    'Workspace dispute',
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            Chip(
+                              label: AppText(
+                                _statusLabel(dispute['status']),
+                              ),
+                            ),
+                          ],
+                        ),
+                        AppText(dispute['reason'] as String? ?? ''),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => _openDispute(dispute),
+                          icon: const Icon(Icons.open_in_new),
+                          label: const AppText('Open dispute'),
+                        ),
+                      ],
                     ),
-                  );
-                  return;
-                }
-                Navigator.pop(
-                  context,
-                  OfferDraft(
-                    id: DateTime.now().microsecondsSinceEpoch.toString(),
-                    recipient: recipient,
-                    title: fields['Project title']!.text.trim(),
-                    description: fields['Description']!.text.trim(),
-                    deliverables: fields['Deliverables']!.text.trim(),
-                    terms: fields['Terms and conditions']!.text.trim(),
-                    deadline: deadline!,
-                    agreedMinor: parseEgpMinor(
-                      fields['Agreed price (EGP)']!.text,
-                    )!,
                   ),
-                );
-              },
-              child: const AppText('Save & review payment'),
+              ];
+      default:
+        return const [];
+    }
+  }
+
+  Widget _workspaceCard(Map<String, dynamic> workspace) {
+    final deadline = DateTime.tryParse(
+      workspace['deadline'] as String? ?? '',
+    );
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: AppText(
+                  workspace['title'] as String? ?? 'Project',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Chip(label: AppText(_statusLabel(workspace['workStatus']))),
+            ],
+          ),
+          AppText(
+            '${workspace['clientName'] ?? 'Client'} · ${workspace['freelancerName'] ?? 'Freelancer'}',
+          ),
+          AppText(
+            '${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · Payment ${_statusLabel(workspace['paymentStatus'])}',
+          ),
+          if (deadline != null)
+            AppText(
+              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
             ),
-          ],
-        );
-      },
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => _openWorkspace(workspace),
+            icon: const Icon(Icons.open_in_new),
+            label: const AppText('Open workspace'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _offerCard(Map<String, dynamic> offer) {
+    final id = offer['id'] as String? ?? '';
+    final status = offer['status'] as String? ?? 'draft';
+    final senderId = offer['senderId'] as String? ?? '';
+    final recipientId = offer['recipientId'] as String? ?? '';
+    final me = AccountStore.instance.userId;
+    final isSender = me.isNotEmpty && senderId == me;
+    final isRecipient = me.isNotEmpty && recipientId == me;
+    final deadline = DateTime.tryParse(offer['deadline'] as String? ?? '');
+    final amount = (offer['amountMinor'] as num?)?.toInt() ?? 0;
+
+    return CardBox(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: AppText(
+                  offer['title'] as String? ?? 'Official offer',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Chip(label: AppText(_statusLabel(status))),
+            ],
+          ),
+          AppText(
+            '${offer['senderName'] ?? 'Sender'} → ${offer['recipientName'] ?? 'Recipient'}',
+          ),
+          AppText(
+            '${egp(amount)} · Commission ${egp((offer['commissionMinor'] as num?)?.toInt() ?? 0)} · Net ${egp((offer['netMinor'] as num?)?.toInt() ?? 0)}',
+          ),
+          if (deadline != null)
+            AppText(
+              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+            ),
+          if ((offer['description'] as String? ?? '').isNotEmpty)
+            AppText(offer['description'] as String),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (isSender && status == 'draft') ...[
+                OutlinedButton(
+                  key: ValueKey('offer-edit-$id'),
+                  onPressed: () => _editOffer(offer),
+                  child: const AppText('Edit'),
+                ),
+                FilledButton(
+                  key: ValueKey('offer-send-$id'),
+                  onPressed: () => _runAction(
+                    () => ApiClient.instance.sendOffer(id),
+                    'Offer sent.',
+                  ),
+                  child: const AppText('Send'),
+                ),
+              ],
+              if (isSender && status == 'sent')
+                OutlinedButton(
+                  key: ValueKey('offer-withdraw-$id'),
+                  onPressed: () => _runAction(
+                    () => ApiClient.instance.withdrawOffer(id),
+                    'Offer withdrawn.',
+                  ),
+                  child: const AppText('Withdraw'),
+                ),
+              if (isRecipient && status == 'sent') ...[
+                FilledButton(
+                  key: ValueKey('offer-accept-$id'),
+                  onPressed: () => _runAction(
+                    () => ApiClient.instance.acceptOffer(id),
+                    'Offer accepted. The project workspace is open.',
+                  ),
+                  child: const AppText('Accept'),
+                ),
+                OutlinedButton(
+                  key: ValueKey('offer-decline-$id'),
+                  onPressed: () => _runAction(
+                    () => ApiClient.instance.declineOffer(id),
+                    'Offer declined.',
+                  ),
+                  child: const AppText('Decline'),
+                ),
+              ],
+              OutlinedButton.icon(
+                onPressed: () => openPaymentCheckout(
+                  context,
+                  PaymentQuote(
+                    purpose: PaymentPurpose.project,
+                    title: offer['title'] as String? ?? 'Official offer',
+                    recipient: offer['recipientName'] as String? ?? '',
+                    amountMinor: amount,
+                  ),
+                ),
+                icon: const Icon(Icons.receipt_long_outlined),
+                label: const AppText('Payment preview'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editOffer(Map<String, dynamic> offer) async {
+    final updated = await showOfferDraft(
+      context,
+      recipientId: offer['recipientId'] as String? ?? '',
+      recipientName: offer['recipientName'] as String? ?? 'Recipient',
+      offer: offer,
+    );
+    if (updated != null && mounted) await _load();
+  }
+}
+
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({
+    required this.icon,
+    required this.title,
+    required this.detail,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => CardBox(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 32, color: sky),
+        const SizedBox(height: 10),
+        AppText(
+          title,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        AppText(detail),
+      ],
     ),
   );
-  final draft = await Navigator.of(context, rootNavigator: true).push(route);
-  await route.completed;
-  for (final field in fields.values) {
-    field.dispose();
+}
+
+String _statusLabel(Object? status) {
+  final value = status?.toString() ?? '';
+  if (value.isEmpty) return 'Unknown';
+  return value
+      .split('_')
+      .map(
+        (part) => part.isEmpty
+            ? part
+            : '${part[0].toUpperCase()}${part.substring(1)}',
+      )
+      .join(' ');
+}
+
+/// Creates or edits an official offer on the server and optionally sends it.
+Future<Map<String, dynamic>?> showOfferDraft(
+  BuildContext context, {
+  required String recipientId,
+  required String recipientName,
+  Map<String, dynamic>? offer,
+}) {
+  if (recipientId.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: AppText('This profile has no server account to hire.'),
+      ),
+    );
+    return Future.value();
   }
-  if (draft == null || !context.mounted) return;
-  try {
-    await PaymentDraftStore.instance.save(draft);
-    if (context.mounted) await openPaymentCheckout(context, draft.quote);
-  } catch (_) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not save the offer draft.')),
-      );
+  return showDialog<Map<String, dynamic>>(
+    context: context,
+    builder: (_) => _OfferDraftDialog(
+      recipientId: recipientId,
+      recipientName: recipientName,
+      offer: offer,
+    ),
+  );
+}
+
+class _OfferDraftDialog extends StatefulWidget {
+  const _OfferDraftDialog({
+    required this.recipientId,
+    required this.recipientName,
+    this.offer,
+  });
+
+  final String recipientId;
+  final String recipientName;
+  final Map<String, dynamic>? offer;
+
+  @override
+  State<_OfferDraftDialog> createState() => _OfferDraftDialogState();
+}
+
+class _OfferDraftDialogState extends State<_OfferDraftDialog> {
+  final _form = GlobalKey<FormState>();
+  late final Map<String, TextEditingController> _fields = {
+    'Project title': TextEditingController(
+      text: widget.offer?['title'] as String? ?? '',
+    ),
+    'Description': TextEditingController(
+      text: widget.offer?['description'] as String? ?? '',
+    ),
+    'Agreed price (EGP)': TextEditingController(
+      text: widget.offer == null
+          ? ''
+          : (((widget.offer!['amountMinor'] as num?)?.toInt() ?? 0) / 100)
+                .toStringAsFixed(2),
+    ),
+    'Deliverables': TextEditingController(
+      text: widget.offer?['deliverables'] as String? ?? '',
+    ),
+    'Terms and conditions': TextEditingController(
+      text: widget.offer?['terms'] as String? ?? '',
+    ),
+  };
+  DateTime? _deadline;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _deadline = DateTime.tryParse(widget.offer?['deadline'] as String? ?? '');
+  }
+
+  @override
+  void dispose() {
+    for (final field in _fields.values) {
+      field.dispose();
     }
+    super.dispose();
+  }
+
+  Future<void> _save({required bool send}) async {
+    if (!_form.currentState!.validate()) return;
+    if (_deadline == null) {
+      setState(() => _error = 'Select a deadline before continuing.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final body = <String, dynamic>{
+        'title': _fields['Project title']!.text.trim(),
+        'description': _fields['Description']!.text.trim(),
+        'deliverables': _fields['Deliverables']!.text.trim(),
+        'terms': _fields['Terms and conditions']!.text.trim(),
+        'deadline': _deadline!.toUtc().toIso8601String(),
+        'amountMinor': parseEgpMinor(_fields['Agreed price (EGP)']!.text),
+      };
+      final existingId = widget.offer?['id'] as String?;
+      final saved = existingId == null
+          ? await ApiClient.instance.createOffer({
+              ...body,
+              'recipientId': widget.recipientId,
+            })
+          : await ApiClient.instance.updateOffer(existingId, body);
+      final result = send
+          ? await ApiClient.instance.sendOffer(saved['id'] as String)
+          : saved;
+      if (mounted) Navigator.pop(context, result);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not reach the server.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = parseEgpMinor(_fields['Agreed price (EGP)']!.text);
+    return AlertDialog(
+      title: AppText(
+        widget.offer == null
+            ? 'Official offer · ${widget.recipientName}'
+            : 'Edit offer · ${widget.recipientName}',
+      ),
+      content: SizedBox(
+        width: 500,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final field in _fields.entries) ...[
+                  TextFormField(
+                    key: ValueKey('offer-field-${field.key}'),
+                    controller: field.value,
+                    maxLines:
+                        field.key == 'Description' ||
+                            field.key == 'Deliverables' ||
+                            field.key == 'Terms and conditions'
+                        ? 3
+                        : 1,
+                    keyboardType: field.key.contains('price')
+                        ? const TextInputType.numberWithOptions(decimal: true)
+                        : null,
+                    decoration: InputDecoration(
+                      labelText: field.key,
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Required';
+                      }
+                      if (field.key.contains('price') &&
+                          parseEgpMinor(value) == null) {
+                        return 'Enter a positive amount';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate:
+                          _deadline ?? DateTime.now().add(const Duration(days: 7)),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 730)),
+                    );
+                    if (date != null && mounted) {
+                      setState(() => _deadline = date);
+                    }
+                  },
+                  icon: const Icon(Icons.calendar_month),
+                  label: AppText(
+                    _deadline == null
+                        ? 'Select deadline'
+                        : MaterialLocalizations.of(
+                            context,
+                          ).formatMediumDate(_deadline!),
+                  ),
+                ),
+                if (amount != null && amount > 0) ...[
+                  const SizedBox(height: 12),
+                  AppText(
+                    'Workfolio commission (6%): ${egp(projectCommissionMinor(amount))}',
+                  ),
+                  AppText(
+                    'Net freelancer earnings (94%): ${egp(projectNetMinor(amount))}',
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  AppText(_error!, style: const TextStyle(color: orange)),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: const AppText('Close'),
+        ),
+        OutlinedButton(
+          key: const ValueKey('offer-save-draft'),
+          onPressed: _saving ? null : () => _save(send: false),
+          child: const AppText('Save draft'),
+        ),
+        FilledButton(
+          key: const ValueKey('offer-save-send'),
+          onPressed: _saving ? null : () => _save(send: true),
+          child: const AppText('Save & send'),
+        ),
+      ],
+    );
   }
 }

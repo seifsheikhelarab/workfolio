@@ -565,6 +565,139 @@ class ApiClient {
   Future<List<Map<String, dynamic>>> myProjectApplications() async =>
       _itemsOf(await _request('GET', '/api/v1/me/project-applications'));
 
+  static List<Map<String, dynamic>> _list(
+    Map<String, dynamic> data,
+    String key,
+  ) => (data[key] as List<dynamic>? ?? const [])
+      .cast<Map<String, dynamic>>();
+
+  // Offers.
+
+  Future<Map<String, dynamic>> createOffer(Map<String, dynamic> body) =>
+      _request('POST', '/api/v1/offers', body: body);
+
+  Future<Map<String, dynamic>> offers({String? cursor, String? box}) =>
+      _request(
+        'GET',
+        '/api/v1/offers${_query({if (cursor != null) 'cursor': cursor, if (box != null) 'box': box})}',
+      );
+
+  Future<Map<String, dynamic>> offer(String id) =>
+      _request('GET', '/api/v1/offers/$id');
+
+  Future<Map<String, dynamic>> updateOffer(
+    String id,
+    Map<String, dynamic> body,
+  ) => _request('PATCH', '/api/v1/offers/$id', body: body);
+
+  Future<Map<String, dynamic>> sendOffer(String id) =>
+      _request('POST', '/api/v1/offers/$id/send');
+
+  Future<Map<String, dynamic>> acceptOffer(String id) =>
+      _request('POST', '/api/v1/offers/$id/accept');
+
+  Future<Map<String, dynamic>> declineOffer(String id) =>
+      _request('POST', '/api/v1/offers/$id/decline');
+
+  Future<Map<String, dynamic>> withdrawOffer(String id) =>
+      _request('POST', '/api/v1/offers/$id/withdraw');
+
+  // Workspaces.
+
+  Future<List<Map<String, dynamic>>> workspaces() async =>
+      _list(await _request('GET', '/api/v1/workspaces'), 'items');
+
+  Future<Map<String, dynamic>> workspace(String id) =>
+      _request('GET', '/api/v1/workspaces/$id');
+
+  Future<Map<String, dynamic>> submitDeliverable(
+    String workspaceId, {
+    required List<String> fileKeys,
+    String note = '',
+  }) => _request(
+    'POST',
+    '/api/v1/workspaces/$workspaceId/deliverables',
+    body: {'fileKeys': fileKeys, 'note': note},
+  );
+
+  Future<Map<String, dynamic>> approveDeliverable(
+    String workspaceId,
+    String deliverableId,
+  ) => _request(
+    'POST',
+    '/api/v1/workspaces/$workspaceId/deliverables/$deliverableId/approve',
+  );
+
+  Future<Map<String, dynamic>> requestRevision(
+    String workspaceId,
+    String deliverableId, {
+    String reviewNote = '',
+  }) => _request(
+    'POST',
+    '/api/v1/workspaces/$workspaceId/deliverables/$deliverableId/request-revision',
+    body: {'reviewNote': reviewNote},
+  );
+
+  Future<Map<String, dynamic>> deliverableDownload(
+    String workspaceId,
+    String deliverableId,
+    String key,
+  ) => _request(
+    'GET',
+    '/api/v1/workspaces/$workspaceId/deliverables/$deliverableId/download?key=${Uri.encodeQueryComponent(key)}',
+  );
+
+  Future<Map<String, dynamic>> requestDeadlineExtension(
+    String workspaceId, {
+    required DateTime proposedDeadline,
+    String reason = '',
+  }) => _request(
+    'POST',
+    '/api/v1/workspaces/$workspaceId/deadline-extensions',
+    body: {
+      'proposedDeadline': proposedDeadline.toUtc().toIso8601String(),
+      'reason': reason,
+    },
+  );
+
+  Future<Map<String, dynamic>> respondToDeadlineExtension(
+    String workspaceId,
+    String extensionId,
+    String status,
+  ) => _request(
+    'PATCH',
+    '/api/v1/workspaces/$workspaceId/deadline-extensions/$extensionId',
+    body: {'status': status},
+  );
+
+  // Disputes.
+
+  Future<Map<String, dynamic>> openDispute(
+    String workspaceId, {
+    required String reason,
+    required String description,
+  }) => _request(
+    'POST',
+    '/api/v1/workspaces/$workspaceId/disputes',
+    body: {'reason': reason, 'description': description},
+  );
+
+  Future<List<Map<String, dynamic>>> disputes() async =>
+      _list(await _request('GET', '/api/v1/disputes'), 'items');
+
+  Future<Map<String, dynamic>> dispute(String id) =>
+      _request('GET', '/api/v1/disputes/$id');
+
+  Future<Map<String, dynamic>> addDisputeEvidence(
+    String disputeId, {
+    required String fileKey,
+    String note = '',
+  }) => _request(
+    'POST',
+    '/api/v1/disputes/$disputeId/evidence',
+    body: {'fileKey': fileKey, 'note': note},
+  );
+
   Future<Map<String, dynamic>> notifications() =>
       _request('GET', '/api/v1/notifications');
 

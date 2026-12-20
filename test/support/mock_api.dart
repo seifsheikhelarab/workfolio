@@ -17,6 +17,7 @@ void installMockApi({
   List<Map<String, dynamic>> myProjects = const [],
   List<Map<String, dynamic>> jobApplications = const [],
   List<Map<String, dynamic>> projectApplications = const [],
+  List<Map<String, dynamic>> myProjectApplications = const [],
   List<Map<String, dynamic>> savedJobs = const [],
   List<Map<String, dynamic>> savedProjects = const [],
   Map<String, dynamic> opportunityQuota = const {
@@ -34,6 +35,9 @@ void installMockApi({
   List<Map<String, dynamic>> blockedUsers = const [],
   List<Map<String, dynamic>> savedProfiles = const [],
   List<Map<String, dynamic>> savedPosts = const [],
+  List<Map<String, dynamic>> offers = const [],
+  List<Map<String, dynamic>> workspaces = const [],
+  List<Map<String, dynamic>> disputes = const [],
   String translatedText = 'Translated post',
   List<http.Request>? requests,
   Future<http.Response>? Function(http.Request request)? handler,
@@ -57,6 +61,19 @@ void installMockApi({
     return null;
   }
 
+  List<Map<String, dynamic>> listOf(Map<String, dynamic> owner, String key) {
+    final items = [
+      for (final item in (owner[key] as List<dynamic>? ?? const []))
+        Map<String, dynamic>.from(item as Map),
+    ];
+    owner[key] = items;
+    return items;
+  }
+
+  http.Response notFound(String message) => json({
+    'error': {'code': 'not_found', 'message': message},
+  }, 404);
+
   final savedJobIds = <String>{
     for (final job in savedJobs)
       if (job['id'] is String) job['id'] as String,
@@ -66,6 +83,16 @@ void installMockApi({
       if (project['id'] is String) project['id'] as String,
   };
   final interestedProjectIds = <String>{};
+  final offerItems = [
+    for (final offer in offers) Map<String, dynamic>.from(offer),
+  ];
+  final workspaceItems = [
+    for (final workspace in workspaces) Map<String, dynamic>.from(workspace),
+  ];
+  final disputeItems = [
+    for (final dispute in disputes) Map<String, dynamic>.from(dispute),
+  ];
+  var sequence = 0;
 
   ApiClient.instance.httpClient = MockClient((request) async {
     requests?.add(request);
@@ -73,6 +100,20 @@ void installMockApi({
     if (override != null) return override;
     final path = request.url.path;
     final method = request.method;
+
+    // Presigned object uploads go straight to the storage host.
+    if (request.url.host == 'uploads.example.test') {
+      return http.Response('', method == 'PUT' ? 200 : 404);
+    }
+    if (method == 'POST' && path == '/api/v1/uploads/presign') {
+      final body = bodyOf(request);
+      final area = body['area'] as String? ?? 'deliverable';
+      final key = '$area/file-${++sequence}';
+      return json({
+        'uploadUrl': 'https://uploads.example.test/$key',
+        'key': key,
+      });
+    }
 
     final profileAction = RegExp(
       r'^/api/v1/profiles/([^/]+)/(save|block|report|reviews)$',
@@ -246,6 +287,226 @@ void installMockApi({
       if (item != null) return json(item);
     }
 
+    // Offers.
+    final offerAction = RegExp(
+      r'^/api/v1/offers/([^/]+)/(send|accept|decline|withdraw)$',
+    ).firstMatch(path);
+    if (offerAction != null && method == 'POST') {
+      final offer = find(offerItems, offerAction.group(1)!);
+      if (offer == null) return notFound('Offer not found');
+      final action = offerAction.group(2);
+      if (action == 'send') {
+        offer['status'] = 'sent';
+        offer['sentAt'] = '2026-12-20T00:00:00.000Z';
+      } else if (action == 'accept') {
+        offer['status'] = 'accepted';
+        offer['respondedAt'] = '2026-12-20T00:00:00.000Z';
+        if (workspaceItems.isEmpty) {
+          workspaceItems.add(
+            workspaceFixture(
+              id: 'workspace-from-offer',
+              title: offer['title'] as String? ?? 'Workspace',
+              clientId: offer['senderId'] as String? ?? 'user-me',
+              freelancerId: offer['recipientId'] as String? ?? 'user-sara',
+            ),
+          );
+        }
+        return json({'offer': offer, 'workspace': workspaceItems.first});
+      } else if (action == 'decline') {
+        offer['status'] = 'declined';
+        offer['respondedAt'] = '2026-12-20T00:00:00.000Z';
+      } else {
+        offer['status'] = 'withdrawn';
+        offer['respondedAt'] = '2026-12-20T00:00:00.000Z';
+      }
+      return json(offer);
+    }
+    if (method == 'POST' && path == '/api/v1/offers') {
+      final body = bodyOf(request);
+      final row = offerFixture(
+        id: 'offer-new-${++sequence}',
+        title: body['title'] as String? ?? 'Official offer',
+        recipientId: body['recipientId'] as String? ?? 'user-sara',
+        status: 'draft',
+        amountMinor: (body['amountMinor'] as num?)?.toInt() ?? 0,
+        deadline: body['deadline'] as String? ?? '2027-01-01T00:00:00.000Z',
+        description: body['description'] as String? ?? '',
+        deliverables: body['deliverables'] as String? ?? '',
+        terms: body['terms'] as String? ?? '',
+      );
+      offerItems.insert(0, row);
+      return json(row, 201);
+    }
+    if (method == 'GET' && path == '/api/v1/offers') {
+      return json({'items': offerItems, 'nextCursor': null});
+    }
+    final offerDetail = RegExp(r'^/api/v1/offers/([^/]+)$').firstMatch(path);
+    if (offerDetail != null) {
+      final offer = find(offerItems, offerDetail.group(1)!);
+      if (offer == null) return notFound('Offer not found');
+      if (method == 'PATCH') offer.addAll(bodyOf(request));
+      return json(offer);
+    }
+
+    // Workspaces.
+    final deliverableAction = RegExp(
+      r'^/api/v1/workspaces/([^/]+)/deliverables/([^/]+)/(approve|request-revision|download)$',
+    ).firstMatch(path);
+    if (deliverableAction != null) {
+      final workspace = find(workspaceItems, deliverableAction.group(1)!);
+      if (workspace == null) return notFound('Workspace not found');
+      final deliverable = find(
+        listOf(workspace, 'deliverables'),
+        deliverableAction.group(2)!,
+      );
+      if (deliverable == null) return notFound('Deliverable not found');
+      final action = deliverableAction.group(3);
+      if (action == 'download') {
+        final key = request.url.queryParameters['key'] ?? '';
+        return json({
+          'url': 'https://files.example.test/$key',
+          'expiresIn': 3600,
+        });
+      }
+      if (action == 'approve') {
+        deliverable['status'] = 'approved';
+        deliverable['reviewedAt'] = '2026-12-20T00:00:00.000Z';
+        workspace['workStatus'] = 'completed';
+      } else {
+        deliverable['status'] = 'revision_requested';
+        deliverable['reviewNote'] = bodyOf(request)['reviewNote'] ?? '';
+        deliverable['reviewedAt'] = '2026-12-20T00:00:00.000Z';
+        workspace['workStatus'] = 'revision_requested';
+      }
+      return json(deliverable);
+    }
+    final submitDeliverable = RegExp(
+      r'^/api/v1/workspaces/([^/]+)/deliverables$',
+    ).firstMatch(path);
+    if (submitDeliverable != null && method == 'POST') {
+      final workspace = find(workspaceItems, submitDeliverable.group(1)!);
+      if (workspace == null) return notFound('Workspace not found');
+      final body = bodyOf(request);
+      final row = <String, dynamic>{
+        'id': 'deliverable-new-${++sequence}',
+        'workspaceId': workspace['id'],
+        'submittedById': 'user-me',
+        'note': body['note'] as String? ?? '',
+        'fileKeys': body['fileKeys'] as List<dynamic>? ?? const [],
+        'status': 'submitted',
+        'reviewNote': null,
+        'createdAt': '2026-12-20T00:00:00.000Z',
+        'reviewedAt': null,
+      };
+      listOf(workspace, 'deliverables').insert(0, row);
+      workspace['workStatus'] = 'submitted';
+      return json(row, 201);
+    }
+    final extensionAction = RegExp(
+      r'^/api/v1/workspaces/([^/]+)/deadline-extensions/([^/]+)$',
+    ).firstMatch(path);
+    if (extensionAction != null && method == 'PATCH') {
+      final workspace = find(workspaceItems, extensionAction.group(1)!);
+      if (workspace == null) return notFound('Workspace not found');
+      final extension = find(
+        listOf(workspace, 'extensions'),
+        extensionAction.group(2)!,
+      );
+      if (extension == null) return notFound('Extension not found');
+      extension['status'] = bodyOf(request)['status'] ?? 'approved';
+      extension['respondedAt'] = '2026-12-20T00:00:00.000Z';
+      if (extension['status'] == 'approved') {
+        workspace['deadline'] = extension['proposedDeadline'];
+      }
+      return json(extension);
+    }
+    final extensionRequest = RegExp(
+      r'^/api/v1/workspaces/([^/]+)/deadline-extensions$',
+    ).firstMatch(path);
+    if (extensionRequest != null && method == 'POST') {
+      final workspace = find(workspaceItems, extensionRequest.group(1)!);
+      if (workspace == null) return notFound('Workspace not found');
+      final body = bodyOf(request);
+      final row = <String, dynamic>{
+        'id': 'extension-new-${++sequence}',
+        'workspaceId': workspace['id'],
+        'requestedById': 'user-me',
+        'proposedDeadline':
+            body['proposedDeadline'] ?? '2027-02-01T00:00:00.000Z',
+        'reason': body['reason'] as String? ?? '',
+        'status': 'pending',
+        'respondedById': null,
+        'createdAt': '2026-12-20T00:00:00.000Z',
+        'respondedAt': null,
+      };
+      listOf(workspace, 'extensions').insert(0, row);
+      return json(row, 201);
+    }
+    if (path == '/api/v1/workspaces' && method == 'GET') {
+      return json({'items': workspaceItems});
+    }
+    final workspaceDetail = RegExp(
+      r'^/api/v1/workspaces/([^/]+)$',
+    ).firstMatch(path);
+    if (workspaceDetail != null && method == 'GET') {
+      final workspace = find(workspaceItems, workspaceDetail.group(1)!);
+      if (workspace == null) return notFound('Workspace not found');
+      workspace['deliverables'] = listOf(workspace, 'deliverables');
+      workspace['extensions'] = listOf(workspace, 'extensions');
+      return json(workspace);
+    }
+
+    // Disputes.
+    final openDispute = RegExp(
+      r'^/api/v1/workspaces/([^/]+)/disputes$',
+    ).firstMatch(path);
+    if (openDispute != null && method == 'POST') {
+      final workspace = find(workspaceItems, openDispute.group(1)!);
+      if (workspace == null) return notFound('Workspace not found');
+      final body = bodyOf(request);
+      final row = disputeFixture(
+        id: 'dispute-new-${++sequence}',
+        workspaceId: workspace['id'] as String,
+        workspaceTitle: workspace['title'] as String? ?? '',
+        reason: body['reason'] as String? ?? '',
+        description: body['description'] as String? ?? '',
+      );
+      disputeItems.insert(0, row);
+      workspace['workStatus'] = 'disputed';
+      return json(row, 201);
+    }
+    if (path == '/api/v1/disputes' && method == 'GET') {
+      return json({'items': disputeItems});
+    }
+    final evidenceAction = RegExp(
+      r'^/api/v1/disputes/([^/]+)/evidence$',
+    ).firstMatch(path);
+    if (evidenceAction != null && method == 'POST') {
+      final dispute = find(disputeItems, evidenceAction.group(1)!);
+      if (dispute == null) return notFound('Dispute not found');
+      final body = bodyOf(request);
+      final fileKey = body['fileKey'] as String? ?? '';
+      final row = <String, dynamic>{
+        'id': 'evidence-new-${++sequence}',
+        'disputeId': dispute['id'],
+        'submittedById': 'user-me',
+        'submittedByName': 'Me',
+        'note': body['note'] as String? ?? '',
+        'fileKey': fileKey,
+        'downloadUrl': 'https://files.example.test/$fileKey',
+        'createdAt': '2026-12-20T00:00:00.000Z',
+      };
+      listOf(dispute, 'evidence').add(row);
+      return json(row, 201);
+    }
+    final disputeDetail = RegExp(r'^/api/v1/disputes/([^/]+)$').firstMatch(path);
+    if (disputeDetail != null && method == 'GET') {
+      final dispute = find(disputeItems, disputeDetail.group(1)!);
+      if (dispute == null) return notFound('Dispute not found');
+      dispute['evidence'] = listOf(dispute, 'evidence');
+      return json(dispute);
+    }
+
     final Object body = switch (path) {
       '/api/v1/jobs' => {'items': jobs, 'nextCursor': null},
       '/api/v1/projects' => {'items': projects, 'nextCursor': null},
@@ -254,7 +515,7 @@ void installMockApi({
       '/api/v1/me/saved-jobs' => savedJobs,
       '/api/v1/me/saved-projects' => savedProjects,
       '/api/v1/me/applications' => const <Object>[],
-      '/api/v1/me/project-applications' => const <Object>[],
+      '/api/v1/me/project-applications' => myProjectApplications,
       '/api/v1/me/opportunity-quota' => opportunityQuota,
       '/api/v1/posts' => {'items': posts, 'nextCursor': null},
       '/api/v1/messages/conversations' => {'data': conversations},
@@ -483,4 +744,163 @@ Map<String, dynamic> blockedUserFixture({
   'image': null,
   'headline': 'Designer',
   'blockedAt': '2026-01-01T00:00:00.000Z',
+};
+
+Map<String, dynamic> offerFixture({
+  required String id,
+  String title = 'Logo project',
+  String senderId = 'user-me',
+  String senderName = 'Me',
+  String recipientId = 'user-sara',
+  String recipientName = 'Sara Mohamed',
+  String status = 'sent',
+  int amountMinor = 100000,
+  String deadline = '2027-01-01T00:00:00.000Z',
+  String description = 'Create a logo',
+  String deliverables = 'SVG and PNG',
+  String terms = 'Two revisions',
+}) {
+  final commission = (amountMinor * 6 + 50) ~/ 100;
+  return {
+    'id': id,
+    'senderId': senderId,
+    'recipientId': recipientId,
+    'title': title,
+    'description': description,
+    'deliverables': deliverables,
+    'terms': terms,
+    'deadline': deadline,
+    'amountMinor': amountMinor,
+    'commissionMinor': commission,
+    'netMinor': amountMinor - commission,
+    'currency': 'EGP',
+    'status': status,
+    'sentAt': status == 'draft' ? null : '2026-12-20T00:00:00.000Z',
+    'respondedAt': null,
+    'createdAt': '2026-12-20T00:00:00.000Z',
+    'updatedAt': '2026-12-20T00:00:00.000Z',
+    'senderName': senderName,
+    'recipientName': recipientName,
+  };
+}
+
+Map<String, dynamic> workspaceFixture({
+  required String id,
+  String title = 'Website redesign',
+  String viewerRole = 'client',
+  String clientId = 'user-me',
+  String clientName = 'Me',
+  String freelancerId = 'user-sara',
+  String freelancerName = 'Sara Mohamed',
+  String workStatus = 'active',
+  String paymentStatus = 'unfunded',
+  int amountMinor = 1000000,
+  String deadline = '2027-01-01T00:00:00.000Z',
+  List<Map<String, dynamic>> deliverables = const [],
+  List<Map<String, dynamic>> extensions = const [],
+}) {
+  final commission = (amountMinor * 6 + 50) ~/ 100;
+  return {
+    'id': id,
+    'offerId': 'offer-$id',
+    'clientId': clientId,
+    'freelancerId': freelancerId,
+    'title': title,
+    'scope': 'Redesign the marketing site',
+    'terms': 'Two revisions',
+    'deadline': deadline,
+    'amountMinor': amountMinor,
+    'commissionMinor': commission,
+    'netMinor': amountMinor - commission,
+    'currency': 'EGP',
+    'paymentStatus': paymentStatus,
+    'workStatus': workStatus,
+    'createdAt': '2026-12-20T00:00:00.000Z',
+    'updatedAt': '2026-12-20T00:00:00.000Z',
+    'completedAt': null,
+    'clientName': clientName,
+    'freelancerName': freelancerName,
+    'viewerRole': viewerRole,
+    'deliverables': deliverables,
+    'extensions': extensions,
+  };
+}
+
+Map<String, dynamic> deliverableFixture({
+  required String id,
+  String workspaceId = 'ws-1',
+  String status = 'submitted',
+  List<String> fileKeys = const ['deliverable/file-1'],
+  String note = 'First version',
+  String? reviewNote,
+}) => {
+  'id': id,
+  'workspaceId': workspaceId,
+  'submittedById': 'user-sara',
+  'note': note,
+  'fileKeys': fileKeys,
+  'status': status,
+  'reviewNote': reviewNote,
+  'createdAt': '2026-12-20T00:00:00.000Z',
+  'reviewedAt': null,
+};
+
+Map<String, dynamic> extensionFixture({
+  required String id,
+  String workspaceId = 'ws-1',
+  String status = 'pending',
+  String proposedDeadline = '2027-02-01T00:00:00.000Z',
+  String reason = 'Scope grew',
+}) => {
+  'id': id,
+  'workspaceId': workspaceId,
+  'requestedById': 'user-sara',
+  'proposedDeadline': proposedDeadline,
+  'reason': reason,
+  'status': status,
+  'respondedById': null,
+  'createdAt': '2026-12-20T00:00:00.000Z',
+  'respondedAt': null,
+};
+
+Map<String, dynamic> disputeFixture({
+  required String id,
+  String workspaceId = 'ws-1',
+  String workspaceTitle = 'Website redesign',
+  String reason = 'Scope mismatch',
+  String description = 'The delivered files do not match the brief.',
+  String status = 'open',
+  String viewerRole = 'client',
+  List<Map<String, dynamic>> evidence = const [],
+}) => {
+  'id': id,
+  'workspaceId': workspaceId,
+  'openedById': 'user-me',
+  'reason': reason,
+  'description': description,
+  'status': status,
+  'releaseMinor': 0,
+  'refundMinor': 0,
+  'resolutionNote': null,
+  'reviewerId': null,
+  'workspaceTitle': workspaceTitle,
+  'createdAt': '2026-12-20T00:00:00.000Z',
+  'resolvedAt': null,
+  'viewerRole': viewerRole,
+  'workspace': {
+    'id': workspaceId,
+    'title': workspaceTitle,
+    'clientId': 'user-me',
+    'freelancerId': 'user-sara',
+    'clientName': 'Me',
+    'freelancerName': 'Sara Mohamed',
+    'amountMinor': 1000000,
+    'commissionMinor': 60000,
+    'netMinor': 940000,
+    'currency': 'EGP',
+    'paymentStatus': 'unfunded',
+    'workStatus': 'disputed',
+    'deadline': '2027-01-01T00:00:00.000Z',
+  },
+  'evidence': evidence,
 };

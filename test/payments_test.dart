@@ -1,10 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
 import 'package:workfolio/data/payment_data.dart';
 import 'package:workfolio/screens/payments_screen.dart';
 import 'package:workfolio/screens/project_workspace_screen.dart';
+
+import 'support/mock_api.dart';
 
 void main() {
   Future<void> setAccount({
@@ -17,7 +22,6 @@ void main() {
       'profile_email': 'test@example.com',
     });
     await AccountStore.instance.initialize();
-    await PaymentDraftStore.instance.initialize();
   }
 
   test(
@@ -106,60 +110,64 @@ void main() {
     },
   );
 
-  testWidgets(
-    'valid official offer is saved locally and opens payment review',
-    (tester) async {
-      await setAccount(type: 'Hirer', verified: true);
-      tester.view.physicalSize = const Size(1200, 1100);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showOfferDraft(context, 'Mariam Hassan'),
-                child: const Text('Hire'),
+  testWidgets('Hire creates an official offer draft on the server', (
+    tester,
+  ) async {
+    await setAccount(type: 'Hirer', verified: true);
+    final requests = <http.Request>[];
+    installMockApi(requests: requests);
+    tester.view.physicalSize = const Size(1200, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showOfferDraft(
+                context,
+                recipientId: 'user-sara',
+                recipientName: 'Mariam Hassan',
               ),
+              child: const Text('Hire'),
             ),
           ),
         ),
-      );
-      await tester.tap(find.text('Hire'));
-      await tester.pumpAndSettle();
-      final fields = find.byType(TextFormField);
-      final values = [
-        'Logo project',
-        'Create a logo',
-        '1000',
-        'SVG and PNG',
-        'Two revisions',
-      ];
-      for (var i = 0; i < values.length; i++) {
-        await tester.ensureVisible(fields.at(i));
-        await tester.enterText(fields.at(i), values[i]);
-      }
-      await tester.ensureVisible(find.text('Select deadline'));
-      await tester.tap(find.text('Select deadline'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save & review payment'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(PaymentCheckoutDialog), findsOneWidget);
-      expect(find.text('Logo project'), findsOneWidget);
-      expect(PaymentDraftStore.instance.drafts.single.agreedMinor, 100000);
-      await PaymentDraftStore.instance.initialize();
-      expect(
-        PaymentDraftStore.instance.drafts.single.recipient,
-        'Mariam Hassan',
-      );
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('Hire'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    final values = [
+      'Logo project',
+      'Create a logo',
+      '1000',
+      'SVG and PNG',
+      'Two revisions',
+    ];
+    for (var i = 0; i < values.length; i++) {
+      await tester.ensureVisible(fields.at(i));
+      await tester.enterText(fields.at(i), values[i]);
+    }
+    await tester.ensureVisible(find.text('Select deadline'));
+    await tester.tap(find.text('Select deadline'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('offer-save-draft')));
+    await tester.pumpAndSettle();
+
+    final create = requests.firstWhere(
+      (request) =>
+          request.method == 'POST' && request.url.path == '/api/v1/offers',
+    );
+    final body = jsonDecode(create.body) as Map<String, dynamic>;
+    expect(body['recipientId'], 'user-sara');
+    expect(body['title'], 'Logo project');
+    expect(body['amountMinor'], 100000);
+    expect(find.text('Official offer · Mariam Hassan'), findsNothing);
+  });
 
   testWidgets(
     'checkout opens as a closeable popup on mobile and allows selection',
@@ -226,20 +234,9 @@ void main() {
   );
 
   testWidgets(
-    'payment center includes local project previews and subscription for companies',
+    'payment center shows subscription options and the project placeholder',
     (tester) async {
       await setAccount(type: 'Company');
-      final draft = OfferDraft(
-        id: '1',
-        recipient: 'Mariam',
-        title: 'Website',
-        description: 'Design',
-        deliverables: 'Figma',
-        terms: 'Review',
-        deadline: DateTime(2027, 1, 1),
-        agreedMinor: 100000,
-      );
-      await PaymentDraftStore.instance.save(draft);
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(body: SingleChildScrollView(child: PaymentCenter())),
@@ -248,7 +245,7 @@ void main() {
       await tester.pump();
       expect(find.text('Business Suite Pro'), findsOneWidget);
       expect(find.text('Sponsored job advertisements'), findsOneWidget);
-      expect(find.text('Website'), findsOneWidget);
+      expect(find.text('Project payments'), findsOneWidget);
       expect(find.text('Transaction history'), findsOneWidget);
     },
   );
