@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
 import 'package:workfolio/data/business_suite.dart';
@@ -60,12 +63,48 @@ void main() {
       ],
       me: {
         'user': {
+          'id': 'user-company',
           'name': 'Example Company',
           'email': companyEmail,
           'accountType': 'company',
+          'role': 'user',
         },
         'profile': {'verificationStatus': 'pending'},
-        'organizations': const [],
+        'organizations': [
+          {
+            'id': 'org-1',
+            'name': 'Example Company',
+            'slug': 'example-company',
+            'role': 'owner',
+            'legalName': 'Example Company LLC',
+            'verificationStatus': 'pending',
+            'subscription': {
+              'status': 'none',
+              'active': false,
+              'plan': null,
+              'startsAt': null,
+              'expiresAt': null,
+              'amountMinor': null,
+            },
+          },
+        ],
+        'company': {
+          'id': 'org-1',
+          'name': 'Example Company',
+          'slug': 'example-company',
+          'role': 'owner',
+          'legalName': 'Example Company LLC',
+          'verificationStatus': 'pending',
+          'subscription': {
+            'status': 'none',
+            'active': false,
+            'plan': null,
+            'startsAt': null,
+            'expiresAt': null,
+            'amountMinor': null,
+          },
+        },
+        'activeOrganizationId': 'org-1',
       },
     );
   });
@@ -316,64 +355,70 @@ void main() {
       expect(find.byType(PaymentCheckoutDialog), findsNothing);
       expect(find.byType(CompanyBusinessDashboard), findsOneWidget);
       expect(find.text('Recruitment pipeline'), findsOneWidget);
-      expect(find.text('Project team matching'), findsOneWidget);
+      expect(find.text('Team requests'), findsOneWidget);
     },
   );
-  testWidgets(
-    'active company can request a full team and save a contract draft',
-    (tester) async {
-      await registerCompany();
-      await approveCompany();
-      confirmCompany();
-      tester.view.physicalSize = const Size(1200, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CompanyBusinessDashboard(
-              onTalent: (_) {},
-              onWorkspace: () {},
-            ),
-          ),
+  testWidgets('active company requests a full team from live recommendations', (
+    tester,
+  ) async {
+    await registerCompany();
+    await approveCompany();
+    confirmCompany();
+    AccountStore.instance.activeOrganizationId = 'org-1';
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      recommendations: [
+        {
+          'user': {'id': 'user-mariam', 'name': 'Mariam Hassan'},
+          'profile': {
+            'headline': 'UI/UX Designer',
+            'skills': ['UI design'],
+          },
+        },
+        {
+          'user': {'id': 'user-omar', 'name': 'Omar Samir'},
+          'profile': {
+            'headline': 'Brand Designer',
+            'skills': ['Branding'],
+          },
+        },
+      ],
+    );
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CompanyBusinessDashboard(onTalent: (_) {}, onWorkspace: () {}),
         ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Request a full team'));
-      await tester.pumpAndSettle();
-      final fields = find.byType(TextFormField);
-      await tester.enterText(fields.at(0), 'Brand launch');
-      await tester.enterText(
-        fields.at(1),
-        'Design a new brand and application',
-      );
-      await tester.tap(find.widgetWithText(FilterChip, 'UI/UX Designer'));
-      await tester.tap(find.widgetWithText(FilterChip, 'Brand Designer'));
-      await tester.pump();
-      await tester.tap(find.text('Recommend team'));
-      await tester.pumpAndSettle();
-      final contract = find.text('Prepare full team contract');
-      await tester.ensureVisible(contract);
-      await tester.tap(contract);
-      await tester.pumpAndSettle();
-      expect(find.text('Full team contract'), findsOneWidget);
-      expect(find.text('Mariam Hassan'), findsWidgets);
-      expect(find.text('Omar Samir'), findsWidgets);
-      final contractFields = find.byType(TextFormField);
-      await tester.ensureVisible(contractFields.at(1));
-      await tester.enterText(contractFields.at(1), '10000');
-      await tester.ensureVisible(contractFields.at(2));
-      await tester.enterText(contractFields.at(2), 'Team scope and revisions');
-      await tester.ensureVisible(find.text('Select contract deadline'));
-      await tester.tap(find.text('Select contract deadline'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('OK'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save contract draft'));
-      await tester.pumpAndSettle();
-      expect(find.text('Draft · not signed'), findsOneWidget);
-      expect(find.text('EGP 10,000.00'), findsOneWidget);
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('team-request-open')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('team-request-title')),
+      'Brand launch',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('team-request-description')),
+      'Design a new brand and application',
+    );
+    await tester.tap(find.widgetWithText(FilterChip, 'UI/UX Designer'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('team-request-submit')));
+    await tester.pumpAndSettle();
+    final create = requests.lastWhere(
+      (request) =>
+          request.method == 'POST' &&
+          request.url.path == '/api/v1/organizations/org-1/team-requests',
+    );
+    final body = jsonDecode(create.body) as Map<String, dynamic>;
+    expect(body['title'], 'Brand launch');
+    expect(body['roles'], ['UI/UX Designer']);
+    expect(find.text('Brand launch'), findsOneWidget);
+  });
 }

@@ -69,6 +69,22 @@ void installMockApi({
     'amountMinor': null,
   },
   Map<String, List<Map<String, dynamic>>> workspaceTransactions = const {},
+  Map<String, dynamic> recruitment = const {
+    'counts': {
+      'applications': 0,
+      'shortlisted': 0,
+      'interviews': 0,
+      'offers': 0,
+      'hired': 0,
+    },
+    'items': <Map<String, dynamic>>[],
+    'nextCursor': null,
+  },
+  List<Map<String, dynamic>> recommendations = const [],
+  List<Map<String, dynamic>> teamRequests = const [],
+  List<Map<String, dynamic>> teamContracts = const [],
+  List<Map<String, dynamic>> myTeamContracts = const [],
+  bool subscriptionRequired = false,
   String checkoutUrl = 'https://checkout.example.test/session',
   String translatedText = 'Translated post',
   List<http.Request>? requests,
@@ -129,6 +145,29 @@ void installMockApi({
   ];
   final payoutItems = [
     for (final payout in payouts) Map<String, dynamic>.from(payout),
+  ];
+  final pipelineCounts = <String, int>{
+    for (final stage in const [
+      'applications',
+      'shortlisted',
+      'interviews',
+      'offers',
+      'hired',
+    ])
+      stage: ((recruitment['counts'] as Map?)?[stage] as num?)?.toInt() ?? 0,
+  };
+  final pipelineItems = [
+    for (final item in (recruitment['items'] as List<dynamic>? ?? const []))
+      Map<String, dynamic>.from(item as Map),
+  ];
+  final teamRequestItems = [
+    for (final item in teamRequests) Map<String, dynamic>.from(item),
+  ];
+  final teamContractItems = [
+    for (final item in teamContracts) Map<String, dynamic>.from(item),
+  ];
+  final myTeamContractItems = [
+    for (final item in myTeamContracts) Map<String, dynamic>.from(item),
   ];
   var sequence = 0;
 
@@ -245,7 +284,9 @@ void installMockApi({
         'status': 'withdrawn',
       });
     }
-    final sponsorJob = RegExp(r'^/api/v1/jobs/([^/]+)/sponsor$').firstMatch(path);
+    final sponsorJob = RegExp(
+      r'^/api/v1/jobs/([^/]+)/sponsor$',
+    ).firstMatch(path);
     if (sponsorJob != null && method == 'POST') {
       final id = sponsorJob.group(1)!;
       final job = find(myJobs, id) ?? find(jobs, id);
@@ -254,10 +295,7 @@ void installMockApi({
       job['sponsoredAt'] = '2026-12-20T00:00:00.000Z';
       job['sponsoredUntil'] = '2027-01-19T00:00:00.000Z';
       return json(
-        checkoutFixture(
-          amountMinor: 500000,
-          checkoutUrl: checkoutUrl,
-        ),
+        checkoutFixture(amountMinor: 500000, checkoutUrl: checkoutUrl),
         201,
       );
     }
@@ -553,7 +591,9 @@ void installMockApi({
       listOf(dispute, 'evidence').add(row);
       return json(row, 201);
     }
-    final disputeDetail = RegExp(r'^/api/v1/disputes/([^/]+)$').firstMatch(path);
+    final disputeDetail = RegExp(
+      r'^/api/v1/disputes/([^/]+)$',
+    ).firstMatch(path);
     if (disputeDetail != null && method == 'GET') {
       final dispute = find(disputeItems, disputeDetail.group(1)!);
       if (dispute == null) return notFound('Dispute not found');
@@ -595,7 +635,9 @@ void installMockApi({
           label: body['label'] as String? ?? '',
           bankName: body['bankName'] as String? ?? '',
           accountName: body['accountName'] as String? ?? '',
-          accountLast4: account.length < 4 ? account : account.substring(account.length - 4),
+          accountLast4: account.length < 4
+              ? account
+              : account.substring(account.length - 4),
           walletProvider: body['walletProvider'] as String? ?? '',
           isDefault: body['isDefault'] as bool? ?? payoutMethodItems.isEmpty,
         );
@@ -651,11 +693,184 @@ void installMockApi({
     if (organizationSubscriptionCheckout != null && method == 'POST') {
       return json(
         checkoutFixture(
-          amountMinor: (subscription['amountMinor'] as num?)?.toInt() ?? 2500000,
+          amountMinor:
+              (subscription['amountMinor'] as num?)?.toInt() ?? 2500000,
           checkoutUrl: checkoutUrl,
         ),
         201,
       );
+    }
+
+    // Business Suite recruitment and team contracts.
+    http.Response? suiteRequired() {
+      if (!subscriptionRequired) return null;
+      return json({
+        'error': {
+          'code': 'subscription_required',
+          'message': 'An active Business Suite Pro subscription is required.',
+        },
+      }, 403);
+    }
+
+    final recruitmentRoute = RegExp(
+      r'^/api/v1/organizations/([^/]+)/recruitment(?:/([^/]+))?$',
+    ).firstMatch(path);
+    if (recruitmentRoute != null) {
+      final blocked = suiteRequired();
+      if (blocked != null) return blocked;
+      final applicationId = recruitmentRoute.group(2);
+      if (applicationId == null && method == 'GET') {
+        final stage = request.url.queryParameters['stage'];
+        return json({
+          'counts': pipelineCounts,
+          'items': [
+            for (final item in pipelineItems)
+              if (stage == null || item['stage'] == stage) item,
+          ],
+          'nextCursor': null,
+        });
+      }
+      if (applicationId != null && method == 'PATCH') {
+        final item = find(pipelineItems, applicationId);
+        if (item == null) return notFound('Application not found');
+        final stage =
+            bodyOf(request)['stage'] as String? ??
+            item['stage'] as String? ??
+            'applications';
+        final previous = item['stage'] as String? ?? 'applications';
+        if (previous != stage) {
+          final left = (pipelineCounts[previous] ?? 1) - 1;
+          pipelineCounts[previous] = left < 0 ? 0 : left;
+          pipelineCounts[stage] = (pipelineCounts[stage] ?? 0) + 1;
+        }
+        item['stage'] = stage;
+        item['pipelineUpdatedAt'] = '2026-12-20T00:00:00.000Z';
+        return json({
+          'id': applicationId,
+          'stage': stage,
+          'pipelineUpdatedAt': item['pipelineUpdatedAt'],
+        });
+      }
+    }
+
+    final recommendationRoute = RegExp(
+      r'^/api/v1/organizations/([^/]+)/recommendations$',
+    ).firstMatch(path);
+    if (recommendationRoute != null && method == 'GET') {
+      final blocked = suiteRequired();
+      if (blocked != null) return blocked;
+      return json({'items': recommendations});
+    }
+
+    final teamRequestAction = RegExp(
+      r'^/api/v1/organizations/([^/]+)/team-requests(?:/([^/]+)(?:/(recommendations|briefs))?)?$',
+    ).firstMatch(path);
+    if (teamRequestAction != null) {
+      final blocked = suiteRequired();
+      if (blocked != null) return blocked;
+      final requestId = teamRequestAction.group(2);
+      final action = teamRequestAction.group(3);
+      if (requestId == null && method == 'GET') {
+        return json({'items': teamRequestItems, 'nextCursor': null});
+      }
+      if (requestId == null && method == 'POST') {
+        final body = bodyOf(request);
+        final row = teamRequestFixture(
+          id: 'team-request-${++sequence}',
+          title: body['title'] as String? ?? 'Team request',
+          description: body['description'] as String? ?? '',
+          roles: (body['roles'] as List<dynamic>? ?? const []).cast<String>(),
+          briefKeys: (body['briefKeys'] as List<dynamic>? ?? const [])
+              .cast<String>(),
+        );
+        teamRequestItems.insert(0, row);
+        return json(row, 201);
+      }
+      if (requestId != null && action == 'recommendations' && method == 'GET') {
+        return json({'items': recommendations});
+      }
+      if (requestId != null && action == 'briefs' && method == 'GET') {
+        final key = request.url.queryParameters['key'] ?? '';
+        return json({
+          'url': 'https://files.example.test/$key',
+          'expiresIn': 3600,
+        });
+      }
+    }
+
+    final teamContractAction = RegExp(
+      r'^/api/v1/organizations/([^/]+)/team-contracts(?:/([^/]+)/(send|cancel))?$',
+    ).firstMatch(path);
+    if (teamContractAction != null) {
+      final blocked = suiteRequired();
+      if (blocked != null) return blocked;
+      final contractId = teamContractAction.group(2);
+      final action = teamContractAction.group(3);
+      if (contractId == null && method == 'GET') {
+        return json(teamContractItems);
+      }
+      if (contractId == null && method == 'POST') {
+        final body = bodyOf(request);
+        final participants = [
+          for (final item
+              in (body['participants'] as List<dynamic>? ?? const []))
+            teamParticipantFixture(
+              userId: (item as Map)['userId'] as String? ?? '',
+              name: item['name'] as String? ?? 'Freelancer',
+              roleTitle: item['roleTitle'] as String? ?? '',
+              amountMinor: (item['amountMinor'] as num?)?.toInt() ?? 0,
+            ),
+        ];
+        final row = teamContractFixture(
+          id: 'team-contract-${++sequence}',
+          title: body['title'] as String? ?? 'Team contract',
+          scope: body['scope'] as String? ?? '',
+          terms: body['terms'] as String? ?? '',
+          deadline: body['deadline'] as String? ?? '2027-01-01T00:00:00.000Z',
+          amountMinor: participants.fold<int>(
+            0,
+            (sum, item) => sum + (item['amountMinor'] as int),
+          ),
+          participants: participants,
+        );
+        teamContractItems.insert(0, row);
+        return json(row, 201);
+      }
+      final contract = find(teamContractItems, contractId!);
+      if (contract == null) return notFound('Contract not found');
+      if (action == 'send') {
+        contract['status'] = 'sent';
+        contract['sentAt'] = '2026-12-20T00:00:00.000Z';
+      } else {
+        contract['status'] = 'cancelled';
+      }
+      return json(contract);
+    }
+
+    if (path == '/api/v1/me/team-contracts' && method == 'GET') {
+      return json({'items': myTeamContractItems});
+    }
+    final respondContract = RegExp(
+      r'^/api/v1/team-contracts/([^/]+)/respond$',
+    ).firstMatch(path);
+    if (respondContract != null && method == 'POST') {
+      final id = respondContract.group(1)!;
+      Map<String, dynamic>? row;
+      for (final item in myTeamContractItems) {
+        if ((item['contract'] as Map?)?['id'] == id) row = item;
+      }
+      if (row == null) return notFound('Contract not found');
+      final accept = bodyOf(request)['accept'] == true;
+      final participant = row['participant'] as Map<String, dynamic>;
+      participant['status'] = accept ? 'accepted' : 'declined';
+      participant['respondedAt'] = '2026-12-20T00:00:00.000Z';
+      final contract = row['contract'] as Map<String, dynamic>;
+      contract['status'] = accept ? 'accepted' : 'declined';
+      return json({
+        'contractId': id,
+        'contractStatus': contract['status'],
+        'participantStatus': participant['status'],
+      });
     }
 
     final Object body = switch (path) {
@@ -1153,4 +1368,131 @@ Map<String, dynamic> subscriptionFixture({
   'startsAt': startsAt,
   'expiresAt': expiresAt,
   'amountMinor': amountMinor,
+};
+
+Map<String, dynamic> pipelineCandidateFixture({
+  required String id,
+  String jobId = 'job-1',
+  String jobTitle = 'Brand designer',
+  String stage = 'applications',
+  String status = 'submitted',
+  String note = 'Portfolio attached',
+  String name = 'Sara Mohamed',
+  String headline = 'Brand designer',
+  String location = 'Cairo',
+  List<String> skills = const ['Branding'],
+  String? verificationStatus = 'verified',
+  String? avatarUrl,
+  String createdAt = '2026-12-20T00:00:00.000Z',
+  String? pipelineUpdatedAt,
+}) => {
+  'id': id,
+  'jobId': jobId,
+  'jobTitle': jobTitle,
+  'stage': stage,
+  'status': status,
+  'note': note,
+  'applicant': {
+    'id': 'user-$id',
+    'name': name,
+    'headline': headline,
+    'location': location,
+    'skills': skills,
+    'verificationStatus': verificationStatus,
+    'avatarUrl': avatarUrl,
+  },
+  'createdAt': createdAt,
+  'pipelineUpdatedAt': pipelineUpdatedAt,
+};
+
+Map<String, dynamic> teamRequestFixture({
+  required String id,
+  String organizationId = 'org-1',
+  String requesterId = 'user-me',
+  String title = 'Brand launch team',
+  String description = 'Design a brand and its application.',
+  List<String> roles = const ['Brand designer'],
+  List<String> briefKeys = const [],
+  String status = 'open',
+  String createdAt = '2026-12-20T00:00:00.000Z',
+}) => {
+  'id': id,
+  'organizationId': organizationId,
+  'requesterId': requesterId,
+  'title': title,
+  'description': description,
+  'roles': roles,
+  'briefKeys': briefKeys,
+  'status': status,
+  'createdAt': createdAt,
+  'updatedAt': createdAt,
+};
+
+Map<String, dynamic> teamParticipantFixture({
+  required String userId,
+  String name = 'Sara Mohamed',
+  String roleTitle = 'Brand designer',
+  int amountMinor = 500000,
+  String status = 'invited',
+  String? respondedAt,
+}) => {
+  'userId': userId,
+  'name': name,
+  'roleTitle': roleTitle,
+  'amountMinor': amountMinor,
+  'status': status,
+  'respondedAt': respondedAt,
+};
+
+Map<String, dynamic> teamContractFixture({
+  required String id,
+  String organizationId = 'org-1',
+  String createdById = 'user-me',
+  String title = 'Brand sprint',
+  String scope = 'Design the launch system',
+  String terms = 'Two revisions',
+  String deadline = '2027-02-01T00:00:00.000Z',
+  int amountMinor = 1000000,
+  String currency = 'EGP',
+  String status = 'draft',
+  String createdAt = '2026-12-20T00:00:00.000Z',
+  String? sentAt,
+  List<Map<String, dynamic>> participants = const [],
+}) => {
+  'id': id,
+  'organizationId': organizationId,
+  'createdById': createdById,
+  'title': title,
+  'scope': scope,
+  'terms': terms,
+  'deadline': deadline,
+  'amountMinor': amountMinor,
+  'currency': currency,
+  'status': status,
+  'createdAt': createdAt,
+  'sentAt': sentAt,
+  'participants': participants,
+};
+
+Map<String, dynamic> myTeamContractFixture({
+  String contractId = 'contract-1',
+  String organizationName = 'Nile Labs',
+  String title = 'Brand sprint',
+  String contractStatus = 'sent',
+  String participantStatus = 'invited',
+  String roleTitle = 'Brand designer',
+  int amountMinor = 500000,
+}) => {
+  'contract': teamContractFixture(
+    id: contractId,
+    title: title,
+    status: contractStatus,
+  ),
+  'organizationName': organizationName,
+  'participant': teamParticipantFixture(
+    userId: 'user-sara',
+    roleTitle: roleTitle,
+    amountMinor: amountMinor,
+    status: participantStatus,
+  ),
 };

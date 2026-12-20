@@ -568,19 +568,20 @@ class ApiClient {
   static List<Map<String, dynamic>> _list(
     Map<String, dynamic> data,
     String key,
-  ) => (data[key] as List<dynamic>? ?? const [])
-      .cast<Map<String, dynamic>>();
+  ) => (data[key] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
 
   // Offers.
 
   Future<Map<String, dynamic>> createOffer(Map<String, dynamic> body) =>
       _request('POST', '/api/v1/offers', body: body);
 
-  Future<Map<String, dynamic>> offers({String? cursor, String? box}) =>
-      _request(
-        'GET',
-        '/api/v1/offers${_query({if (cursor != null) 'cursor': cursor, if (box != null) 'box': box})}',
-      );
+  Future<Map<String, dynamic>> offers({
+    String? cursor,
+    String? box,
+  }) => _request(
+    'GET',
+    '/api/v1/offers${_query({if (cursor != null) 'cursor': cursor, if (box != null) 'box': box})}',
+  );
 
   Future<Map<String, dynamic>> offer(String id) =>
       _request('GET', '/api/v1/offers/$id');
@@ -728,10 +729,8 @@ class ApiClient {
     '/api/v1/payments/transactions${_query({if (cursor != null) 'cursor': cursor, if (limit != null) 'limit': '$limit'})}',
   );
 
-  Future<List<Map<String, dynamic>>> payoutMethods() async => _list(
-    await _request('GET', '/api/v1/payments/payout-methods'),
-    'items',
-  );
+  Future<List<Map<String, dynamic>>> payoutMethods() async =>
+      _list(await _request('GET', '/api/v1/payments/payout-methods'), 'items');
 
   Future<Map<String, dynamic>> createPayoutMethod(Map<String, dynamic> body) =>
       _request('POST', '/api/v1/payments/payout-methods', body: body);
@@ -779,6 +778,129 @@ class ApiClient {
       if (successUrl != null) 'successUrl': successUrl,
       if (cancelUrl != null) 'cancelUrl': cancelUrl,
     },
+  );
+
+  // Business Suite recruitment and team contracts.
+
+  Future<Map<String, dynamic>> recruitmentPipeline(
+    String organizationId, {
+    String? stage,
+    String? cursor,
+  }) => _request(
+    'GET',
+    '/api/v1/organizations/$organizationId/recruitment${_query({if (stage != null) 'stage': stage, if (cursor != null) 'cursor': cursor})}',
+  );
+
+  Future<Map<String, dynamic>> advancePipelineStage(
+    String organizationId,
+    String applicationId,
+    String stage,
+  ) => _request(
+    'PATCH',
+    '/api/v1/organizations/$organizationId/recruitment/$applicationId',
+    body: {'stage': stage},
+  );
+
+  Future<List<Map<String, dynamic>>> organizationRecommendations(
+    String organizationId, {
+    List<String> skills = const [],
+    String? category,
+    String? availability,
+    int? limit,
+  }) async => _list(
+    await _request(
+      'GET',
+      '/api/v1/organizations/$organizationId/recommendations${_query({if (skills.isNotEmpty) 'skills': skills.join(','), if (category != null) 'category': category, if (availability != null) 'availability': availability, if (limit != null) 'limit': '$limit'})}',
+    ),
+    'items',
+  );
+
+  Future<List<Map<String, dynamic>>> teamRequests(
+    String organizationId,
+  ) async => _list(
+    await _request(
+      'GET',
+      '/api/v1/organizations/$organizationId/team-requests',
+    ),
+    'items',
+  );
+
+  Future<Map<String, dynamic>> createTeamRequest(
+    String organizationId,
+    Map<String, dynamic> body,
+  ) => _request(
+    'POST',
+    '/api/v1/organizations/$organizationId/team-requests',
+    body: body,
+  );
+
+  Future<List<Map<String, dynamic>>> teamRequestRecommendations(
+    String organizationId,
+    String requestId, {
+    int? limit,
+  }) async => _list(
+    await _request(
+      'GET',
+      '/api/v1/organizations/$organizationId/team-requests/$requestId/recommendations${_query({if (limit != null) 'limit': '$limit'})}',
+    ),
+    'items',
+  );
+
+  Future<Map<String, dynamic>> teamRequestBriefUrl(
+    String organizationId,
+    String requestId,
+    String key,
+  ) => _request(
+    'GET',
+    '/api/v1/organizations/$organizationId/team-requests/$requestId/briefs?key=${Uri.encodeQueryComponent(key)}',
+  );
+
+  Future<List<Map<String, dynamic>>> teamContracts(
+    String organizationId,
+  ) async {
+    final data = await _request(
+      'GET',
+      '/api/v1/organizations/$organizationId/team-contracts',
+    );
+    return (data['data'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> createTeamContract(
+    String organizationId,
+    Map<String, dynamic> body,
+  ) => _request(
+    'POST',
+    '/api/v1/organizations/$organizationId/team-contracts',
+    body: body,
+  );
+
+  Future<Map<String, dynamic>> sendTeamContract(
+    String organizationId,
+    String contractId,
+  ) => _request(
+    'POST',
+    '/api/v1/organizations/$organizationId/team-contracts/$contractId/send',
+  );
+
+  Future<Map<String, dynamic>> cancelTeamContract(
+    String organizationId,
+    String contractId,
+  ) => _request(
+    'POST',
+    '/api/v1/organizations/$organizationId/team-contracts/$contractId/cancel',
+  );
+
+  Future<List<Map<String, dynamic>>> myTeamContracts() async =>
+      _list(await _request('GET', '/api/v1/me/team-contracts'), 'items');
+
+  Future<Map<String, dynamic>> respondToTeamContract(
+    String contractId, {
+    required bool accept,
+  }) => _request(
+    'POST',
+    '/api/v1/team-contracts/$contractId/respond',
+    body: {'accept': accept},
   );
 
   Future<Map<String, dynamic>> notifications() =>

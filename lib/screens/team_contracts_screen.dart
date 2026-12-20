@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+
+import '../data/api_client.dart';
+import '../data/payment_data.dart';
+import '../widgets/common.dart';
+
+/// The freelancer side of team contracts: contracts assigned to me and my
+/// accept or decline response.
+class TeamContractsPage extends StatefulWidget {
+  const TeamContractsPage({super.key});
+
+  @override
+  State<TeamContractsPage> createState() => _TeamContractsPageState();
+}
+
+class _TeamContractsPageState extends State<TeamContractsPage> {
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() => _loading = true);
+    try {
+      final items = await ApiClient.instance.myTeamContracts();
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+        _error = null;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = error.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load your team contracts. Check your connection.';
+      });
+    }
+  }
+
+  Future<void> _respond(
+    Map<String, dynamic> item, {
+    required bool accept,
+  }) async {
+    final contract = item['contract'] as Map<String, dynamic>? ?? const {};
+    final id = contract['id'] as String? ?? '';
+    if (id.isEmpty) return;
+    try {
+      await ApiClient.instance.respondToTeamContract(id, accept: accept);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: AppText(
+              accept ? 'Team contract accepted.' : 'Team contract declined.',
+            ),
+          ),
+        );
+      await _load();
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: AppText('Could not reach the server.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => PageFrame(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppText(
+          'My team contracts',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        const AppText(
+          'Team contracts assigned to you. Accept or decline your share when a company sends one.',
+        ),
+        const SizedBox(height: 18),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          CardBox(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppText(_error!),
+                const SizedBox(height: 8),
+                TextButton(onPressed: _load, child: const AppText('Retry')),
+              ],
+            ),
+          )
+        else if (_items.isEmpty)
+          const CardBox(
+            child: AppText('No team contracts assigned to you yet.'),
+          )
+        else
+          for (final item in _items) _contractCard(item),
+      ],
+    ),
+  );
+
+  Widget _contractCard(Map<String, dynamic> item) {
+    final contract = item['contract'] as Map<String, dynamic>? ?? const {};
+    final participant =
+        item['participant'] as Map<String, dynamic>? ?? const {};
+    final id = contract['id'] as String? ?? '';
+    final contractStatus = contract['status'] as String? ?? '';
+    final participantStatus = participant['status'] as String? ?? '';
+    final deadline = DateTime.tryParse(contract['deadline'] as String? ?? '');
+    final canRespond =
+        contractStatus == 'sent' && participantStatus == 'invited';
+    return CardBox(
+      key: ValueKey('my-team-contract-$id'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: AppText(
+                  contract['title'] as String? ?? 'Team contract',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Chip(label: AppText(_label(contractStatus))),
+            ],
+          ),
+          AppText(item['organizationName'] as String? ?? 'Company'),
+          AppText(
+            '${participant['roleTitle'] ?? 'Team member'} · '
+            '${egp((participant['amountMinor'] as num?)?.toInt() ?? 0)}',
+          ),
+          if (deadline != null)
+            AppText(
+              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+            ),
+          if ((contract['scope'] as String? ?? '').isNotEmpty)
+            AppText(contract['scope'] as String),
+          if ((contract['terms'] as String? ?? '').isNotEmpty)
+            AppText(
+              contract['terms'] as String,
+              style: const TextStyle(fontSize: 12),
+            ),
+          const SizedBox(height: 6),
+          Chip(label: AppText('My response: ${_label(participantStatus)}')),
+          if (canRespond) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  key: ValueKey('team-contract-accept-$id'),
+                  onPressed: () => _respond(item, accept: true),
+                  child: const AppText('Accept'),
+                ),
+                OutlinedButton(
+                  key: ValueKey('team-contract-decline-$id'),
+                  onPressed: () => _respond(item, accept: false),
+                  child: const AppText('Decline'),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+String _label(Object? value) {
+  final text = value?.toString() ?? '';
+  if (text.isEmpty) return 'Unknown';
+  return text
+      .split('_')
+      .map(
+        (part) => part.isEmpty
+            ? part
+            : '${part[0].toUpperCase()}${part.substring(1)}',
+      )
+      .join(' ');
+}

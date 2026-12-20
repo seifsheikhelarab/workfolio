@@ -1,382 +1,857 @@
-import 'dart:convert';
-import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../data/payment_data.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
 import '../data/api_client.dart';
+import '../data/business_suite.dart';
+import '../data/payment_data.dart';
 import '../widgets/common.dart';
 import 'opportunity_form.dart';
+import 'payments_screen.dart';
 import 'project_workspace_screen.dart';
+
+/// Picks the brief documents attached to a team request.
+typedef BriefPicker = Future<List<TeamBriefFile>> Function();
+
+class TeamBriefFile {
+  const TeamBriefFile({required this.name, required this.bytes});
+
+  final String name;
+  final Uint8List bytes;
+}
+
+Future<List<TeamBriefFile>> _pickBriefs() async {
+  final selection = await FilePicker.platform.pickFiles(
+    allowMultiple: true,
+    withData: true,
+  );
+  return [
+    for (final file in selection?.files ?? const <PlatformFile>[])
+      if (file.bytes != null)
+        TeamBriefFile(name: file.name, bytes: file.bytes!),
+  ];
+}
+
+const _pipelineStages = [
+  'applications',
+  'shortlisted',
+  'interviews',
+  'offers',
+  'hired',
+];
+
+String _stageLabel(Object? stage) {
+  final value = stage?.toString() ?? '';
+  if (value.isEmpty) return 'Unknown';
+  return value
+      .split('_')
+      .map(
+        (part) => part.isEmpty
+            ? part
+            : '${part[0].toUpperCase()}${part.substring(1)}',
+      )
+      .join(' ');
+}
+
+String _initials(String name) {
+  final parts = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .take(2)
+      .map((part) => part[0].toUpperCase());
+  final value = parts.join();
+  return value.isEmpty ? 'WF' : value;
+}
+
+Map<String, dynamic>? _map(Object? value) =>
+    value is Map<String, dynamic> ? value : null;
 
 class CompanyBusinessDashboard extends StatefulWidget {
   const CompanyBusinessDashboard({
     super.key,
     required this.onTalent,
     required this.onWorkspace,
+    this.briefPicker,
   });
+
   final ValueChanged<String> onTalent;
   final VoidCallback onWorkspace;
+  final BriefPicker? briefPicker;
+
   @override
   State<CompanyBusinessDashboard> createState() =>
       _CompanyBusinessDashboardState();
 }
 
 class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
-  _TeamRequest? request;
-  List<Map<String, dynamic>> contracts = [];
-  List<(String, String, String, String)> talent = const [];
-  bool _loadingTalent = true;
-  String get _contractsKey =>
-      'company_team_contract_drafts_${AccountStore.instance.accountEmail.toLowerCase()}';
+  Map<String, int> counts = {for (final stage in _pipelineStages) stage: 0};
+  List<Map<String, dynamic>> pipeline = const [];
+  List<Map<String, dynamic>> recommendations = const [];
+  List<Map<String, dynamic>> teamRequests = const [];
+  List<Map<String, dynamic>> contracts = const [];
+  bool _loading = true;
+  String? _error;
+  bool _subscriptionRequired = false;
+
+  String? get _organizationId =>
+      AccountStore.instance.activeOrganizationId ??
+      AccountStore.instance.company?.id;
+
+  bool get _canManage => AccountStore.instance.canManageCompany;
+
   @override
   void initState() {
     super.initState();
-    _loadContracts();
-    _loadTalent();
+    _loadAll();
   }
 
-  Future<void> _loadTalent() async {
+  Future<void> _loadAll() async {
+    final organizationId = _organizationId;
+    if (organizationId == null ||
+        !AccountStore.instance.companySubscriptionActive) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
-      final items = await ApiClient.instance.freelancers();
-      final people = <(String, String, String, String)>[];
-      for (final item in items) {
-        final person = item['user'] as Map<String, dynamic>? ?? const {};
-        final profile = item['profile'] as Map<String, dynamic>? ?? const {};
-        final name = person['name'] as String? ?? 'Freelancer';
-        final initials = name
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((part) => part.isNotEmpty)
-            .take(2)
-            .map((part) => part[0].toUpperCase())
-            .join();
-        people.add((
-          person['id'] as String? ?? '',
-          name,
-          profile['headline'] as String? ?? 'Creative',
-          initials.isEmpty ? 'WF' : initials,
-        ));
-      }
+      final results = await Future.wait<Object>([
+        ApiClient.instance.recruitmentPipeline(organizationId),
+        ApiClient.instance.organizationRecommendations(organizationId),
+        ApiClient.instance.teamRequests(organizationId),
+        ApiClient.instance.teamContracts(organizationId),
+      ]);
+      if (!mounted) return;
+      final recruitment = results[0] as Map<String, dynamic>;
+      final rawCounts = _map(recruitment['counts']) ?? const {};
+      setState(() {
+        counts = {
+          for (final stage in _pipelineStages)
+            stage: (rawCounts[stage] as num?)?.toInt() ?? 0,
+        };
+        pipeline = (recruitment['items'] as List<dynamic>? ?? const [])
+            .cast<Map<String, dynamic>>();
+        recommendations = results[1] as List<Map<String, dynamic>>;
+        teamRequests = results[2] as List<Map<String, dynamic>>;
+        contracts = results[3] as List<Map<String, dynamic>>;
+        _loading = false;
+        _subscriptionRequired = false;
+      });
+    } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
-        talent = people;
-        _loadingTalent = false;
+        _loading = false;
+        if (error.code == 'subscription_required') {
+          _subscriptionRequired = true;
+        } else {
+          _error = error.message;
+        }
       });
     } catch (_) {
-      if (mounted) setState(() => _loadingTalent = false);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = 'Could not load the Business Suite. Check your connection.';
+      });
     }
   }
 
-  List<(String, String, String, String)> _matchesFor(_TeamRequest team) =>
-      talent.where((person) => team.roles.contains(person.$3)).toList();
+  bool _handleError(Object error) {
+    if (error is ApiException && error.code == 'subscription_required') {
+      setState(() => _subscriptionRequired = true);
+      return true;
+    }
+    if (mounted) {
+      final message = error is ApiException
+          ? error.message
+          : 'Could not reach the server.';
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: AppText(message)));
+    }
+    return false;
+  }
 
-  Future<void> _loadContracts() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = (prefs.getStringList(_contractsKey) ?? [])
-        .map((item) => jsonDecode(item) as Map<String, dynamic>)
-        .toList();
-    if (mounted) setState(() => contracts = saved);
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  Future<void> _openSubscriptionCheckout() async {
+    final organizationId = _organizationId;
+    if (organizationId == null) return;
+    await openPaymentCheckout(
+      context,
+      companyQuote(
+        organizationId: organizationId,
+        amountMinor:
+            AccountStore.instance.companySubscription.amountMinor ??
+            businessSuiteAnnualMinor,
+      ),
+    );
+    if (mounted) await _loadAll();
+  }
+
+  Future<void> _advance(Map<String, dynamic> item, String stage) async {
+    final organizationId = _organizationId;
+    if (organizationId == null || !_canManage) return;
+    try {
+      await ApiClient.instance.advancePipelineStage(
+        organizationId,
+        item['id'] as String,
+        stage,
+      );
+      await _loadAll();
+    } catch (error) {
+      _handleError(error);
+    }
+  }
+
+  Future<void> _createTeamRequest(_TeamRequestDraft draft) async {
+    final organizationId = _organizationId;
+    if (organizationId == null || !_canManage) return;
+    try {
+      final briefKeys = <String>[];
+      for (final file in draft.files) {
+        briefKeys.add(
+          await ApiClient.instance.uploadBytes(
+            area: 'brief',
+            contentType: contentTypeForDocument(file.name, file.bytes),
+            bytes: file.bytes,
+          ),
+        );
+      }
+      await ApiClient.instance.createTeamRequest(organizationId, {
+        'title': draft.title,
+        'description': draft.description,
+        'roles': draft.roles.toList(),
+        'briefKeys': briefKeys,
+      });
+      if (!mounted) return;
+      _snack('Team request sent.');
+      await _loadAll();
+    } catch (error) {
+      _handleError(error);
+    }
+  }
+
+  Future<void> _createContract(Map<String, dynamic> body) async {
+    final organizationId = _organizationId;
+    if (organizationId == null || !_canManage) return;
+    try {
+      await ApiClient.instance.createTeamContract(organizationId, body);
+      if (!mounted) return;
+      _snack('Team contract created.');
+      await _loadAll();
+    } catch (error) {
+      _handleError(error);
+    }
+  }
+
+  Future<void> _contractAction(
+    Map<String, dynamic> contract,
+    Future<Map<String, dynamic>> Function(String organizationId, String id)
+    action,
+    String success,
+  ) async {
+    final organizationId = _organizationId;
+    if (organizationId == null || !_canManage) return;
+    try {
+      await action(organizationId, contract['id'] as String);
+      if (!mounted) return;
+      _snack(success);
+      await _loadAll();
+    } catch (error) {
+      _handleError(error);
+    }
+  }
+
+  List<String> get _roleSuggestions {
+    final roles = <String>{};
+    for (final item in recommendations) {
+      final profile = _map(item['profile']);
+      final headline = profile?['headline'] as String? ?? '';
+      if (headline.isNotEmpty) roles.add(headline);
+      for (final skill
+          in (profile?['skills'] as List<dynamic>? ?? const [])
+              .cast<String>()) {
+        if (skill.isNotEmpty) roles.add(skill);
+      }
+    }
+    return roles.toList();
   }
 
   Future<void> _requestTeam() async {
-    if (!AccountStore.instance.companySubscriptionActive) return;
-    final result = await showDialog<_TeamRequest>(
+    if (!_canManage) return;
+    final draft = await showDialog<_TeamRequestDraft>(
       context: context,
-      builder: (_) => _TeamRequestDialog(talent: talent),
+      builder: (_) => _TeamRequestDialog(
+        roles: _roleSuggestions,
+        briefPicker: widget.briefPicker ?? _pickBriefs,
+      ),
     );
-    if (result != null && mounted) setState(() => request = result);
+    if (draft != null && mounted) await _createTeamRequest(draft);
   }
 
   Future<void> _prepareTeamContract() async {
-    final team = request;
-    if (team == null ||
-        !AccountStore.instance.companySubscriptionActive ||
-        _matchesFor(team).isEmpty)
-      return;
-    final draft = await showDialog<Map<String, dynamic>>(
+    if (!_canManage || recommendations.isEmpty) return;
+    final body = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) =>
-          _TeamContractDialog(team: team, matches: _matchesFor(team)),
+      builder: (_) => _TeamContractDialog(talent: recommendations),
     );
-    if (draft == null ||
-        !mounted ||
-        !AccountStore.instance.companySubscriptionActive)
-      return;
-    final prefs = await SharedPreferences.getInstance();
-    final next = [draft, ...contracts];
-    if (await prefs.setStringList(
-          _contractsKey,
-          next.map(jsonEncode).toList(),
-        ) &&
-        mounted) {
-      setState(() => contracts = next);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Team contract draft saved locally.')),
-      );
-    }
+    if (body != null && mounted) await _createContract(body);
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (!AccountStore.instance.companySubscriptionActive) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AccountStore.instance,
+    builder: (context, _) => _buildBody(context),
+  );
+
+  Widget _buildBody(BuildContext context) {
+    final organizationId = _organizationId;
+    if (organizationId == null) {
       return const PageFrame(
-        child: AppText(
-          'Business Suite Pro requires an active company subscription.',
+        child: CardBox(
+          child: AppText(
+            'No company organization is connected to this account yet.',
+          ),
         ),
       );
     }
-    final team = request;
-    final matches = team == null
-        ? const <(String, String, String, String)>[]
-        : _matchesFor(team);
+    if (!AccountStore.instance.companySubscriptionActive ||
+        _subscriptionRequired) {
+      return PageFrame(child: _subscriptionGate());
+    }
     return PageFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CardBox(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Chip(
-                  avatar: Icon(Icons.verified, color: sky),
-                  label: AppText('Business Suite Pro'),
+          _headerCard(),
+          const SizedBox(height: 18),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null)
+            CardBox(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(_error!),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _loadAll,
+                    child: const AppText('Retry'),
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            _pipelineCard(),
+            const SizedBox(height: 18),
+            _recommendationsCard(),
+            const SizedBox(height: 18),
+            _teamRequestsCard(),
+            const SizedBox(height: 18),
+            _contractsCard(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _subscriptionGate() => CardBox(
+    key: const ValueKey('business-subscription-gate'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Chip(
+          avatar: Icon(Icons.verified, color: sky),
+          label: AppText('Business Suite Pro'),
+        ),
+        const AppText(
+          'An active Business Suite Pro subscription is required for the recruitment dashboard, team requests and team contracts.',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        const AppText(
+          'The server checked this company organization and did not find an active term.',
+        ),
+        const SizedBox(height: 14),
+        if (_canManage)
+          FilledButton.icon(
+            key: const ValueKey('business-subscription-checkout'),
+            onPressed: _openSubscriptionCheckout,
+            icon: const Icon(Icons.payments_outlined),
+            label: const AppText('Subscribe to Business Suite Pro'),
+          )
+        else
+          const AppText(
+            'Only company owners and admins can manage the subscription.',
+            style: TextStyle(fontSize: 12),
+          ),
+        const SizedBox(height: 8),
+        TextButton(onPressed: _loadAll, child: const AppText('Check again')),
+      ],
+    ),
+  );
+
+  Widget _headerCard() => CardBox(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Chip(
+          avatar: Icon(Icons.verified, color: sky),
+          label: AppText('Business Suite Pro'),
+        ),
+        AppText(
+          AccountStore.instance.companyName.isEmpty
+              ? 'Company dashboard'
+              : '${AccountStore.instance.companyName} dashboard',
+          style: const TextStyle(
+            fontSize: 27,
+            fontWeight: FontWeight.w800,
+            fontFamily: displayFont,
+          ),
+        ),
+        const SizedBox(height: 8),
+        AppText(
+          _canManage
+              ? 'Manage recruitment, discover candidates and assemble project teams.'
+              : 'Company ${AccountStore.instance.companyRole.isEmpty ? 'member' : AccountStore.instance.companyRole} view: read the pipeline and recommended talent. Only owners and admins can manage it.',
+        ),
+        const SizedBox(height: 15),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: [
+            const OpportunityPostingButton(),
+            if (_canManage)
+              OutlinedButton.icon(
+                key: const ValueKey('team-request-open'),
+                onPressed: _requestTeam,
+                icon: const Icon(Icons.groups_outlined),
+                label: const AppText('Request a full team'),
+              ),
+            OutlinedButton.icon(
+              onPressed: widget.onWorkspace,
+              icon: const Icon(Icons.work_outline),
+              label: const AppText('Hiring workspace'),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _pipelineCard() => CardBox(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppText(
+          'Recruitment pipeline',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 12,
+          runSpacing: 10,
+          children: [
+            for (final stage in _pipelineStages)
+              SizedBox(
+                width: 150,
+                child: CardBox(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppText(_stageLabel(stage)),
+                      AppText(
+                        '${counts[stage] ?? 0}',
+                        key: ValueKey('recruitment-count-$stage'),
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                AppText(
-                  AccountStore.instance.companyName.isEmpty
-                      ? 'Company dashboard'
-                      : '${AccountStore.instance.companyName} dashboard',
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        const AppText(
+          'Withdrawn applications are excluded from the pipeline and its counts.',
+          style: TextStyle(fontSize: 12),
+        ),
+        if (pipeline.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: AppText('No applications yet.'),
+          )
+        else
+          for (final item in pipeline) _pipelineTile(item),
+      ],
+    ),
+  );
+
+  Widget _pipelineTile(Map<String, dynamic> item) {
+    final applicant = _map(item['applicant']) ?? const {};
+    final status = item['status'] as String? ?? '';
+    final stage = item['stage'] as String? ?? 'applications';
+    final withdrawn = status == 'withdrawn';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Avatar(
+        initials: _initials(applicant['name'] as String? ?? 'Freelancer'),
+      ),
+      title: AppText(applicant['name'] as String? ?? 'Applicant'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            '${applicant['headline'] ?? 'Freelancer'} · ${item['jobTitle'] ?? 'Job'}',
+            style: const TextStyle(fontSize: 12),
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Chip(label: AppText(_stageLabel(stage))),
+              if (status.isNotEmpty)
+                Chip(
+                  label: AppText(withdrawn ? 'Withdrawn' : _stageLabel(status)),
+                ),
+            ],
+          ),
+        ],
+      ),
+      trailing: _canManage && !withdrawn
+          ? PopupMenuButton<String>(
+              key: ValueKey('pipeline-advance-${item['id']}'),
+              tooltip: 'Advance stage',
+              onSelected: (value) => _advance(item, value),
+              itemBuilder: (_) => [
+                for (final option in _pipelineStages)
+                  if (option != stage)
+                    PopupMenuItem(
+                      value: option,
+                      child: AppText('Move to ${_stageLabel(option)}'),
+                    ),
+              ],
+              child: const Icon(Icons.arrow_forward),
+            )
+          : null,
+    );
+  }
+
+  Widget _recommendationsCard() => CardBox(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const AppText(
+          'Talent recommendations',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        const AppText(
+          'Ranked verified freelancers from the Business Suite directory.',
+        ),
+        if (recommendations.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: AppText('No recommended freelancers yet.'),
+          )
+        else
+          for (final item in recommendations) _recommendationTile(item),
+      ],
+    ),
+  );
+
+  Widget _recommendationTile(Map<String, dynamic> item) {
+    final person = _map(item['user']) ?? const {};
+    final profile = _map(item['profile']) ?? const {};
+    final name = person['name'] as String? ?? 'Freelancer';
+    final id = person['id'] as String? ?? '';
+    final skills = (profile['skills'] as List<dynamic>? ?? const [])
+        .cast<String>();
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Avatar(initials: _initials(name)),
+      title: AppText(name),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppText(
+            '${profile['headline'] ?? 'Creative'} · ${profile['location'] ?? ''}',
+            style: const TextStyle(fontSize: 12),
+          ),
+          AppText(
+            '${(item['rating'] as num?)?.toStringAsFixed(1) ?? 'New'} · '
+            '${item['ratingCount'] ?? 0} reviews · '
+            '${item['completedProjects'] ?? 0} projects',
+            style: const TextStyle(fontSize: 12),
+          ),
+          if (skills.isNotEmpty)
+            Wrap(
+              spacing: 4,
+              children: [
+                for (final skill in skills.take(4)) Chip(label: AppText(skill)),
+              ],
+            ),
+        ],
+      ),
+      trailing: Wrap(
+        spacing: 4,
+        children: [
+          IconButton(
+            tooltip: 'View profile',
+            onPressed: id.isEmpty ? null : () => widget.onTalent(id),
+            icon: const Icon(Icons.chevron_right),
+          ),
+          if (_canManage)
+            OutlinedButton(
+              onPressed: id.isEmpty
+                  ? null
+                  : () => showOfferDraft(
+                      context,
+                      recipientId: id,
+                      recipientName: name,
+                    ),
+              child: const AppText('Hire'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _teamRequestsCard() => CardBox(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: AppText(
+                'Team requests',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (_canManage)
+              FilledButton.icon(
+                key: const ValueKey('team-request-create'),
+                onPressed: _requestTeam,
+                icon: const Icon(Icons.group_add_outlined),
+                label: const AppText('Create team request'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const AppText(
+          'Upload a project brief, select the roles you need and ask for a recommended team.',
+        ),
+        if (teamRequests.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: AppText('No team requests yet.'),
+          )
+        else
+          for (final request in teamRequests) _teamRequestTile(request),
+      ],
+    ),
+  );
+
+  Widget _teamRequestTile(Map<String, dynamic> request) {
+    final roles = (request['roles'] as List<dynamic>? ?? const [])
+        .cast<String>();
+    final briefKeys = (request['briefKeys'] as List<dynamic>? ?? const [])
+        .cast<String>();
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Avatar(initials: 'TR'),
+      title: AppText(request['title'] as String? ?? 'Team request'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if ((request['description'] as String? ?? '').isNotEmpty)
+            AppText(request['description'] as String),
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final role in roles) Chip(label: AppText(role)),
+              Chip(label: AppText(request['status'] as String? ?? 'open')),
+              if (briefKeys.isNotEmpty)
+                Chip(label: AppText('${briefKeys.length} briefs')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contractsCard() => CardBox(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: AppText(
+                'Team contracts',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (_canManage)
+              FilledButton.icon(
+                key: const ValueKey('team-contract-create'),
+                onPressed: recommendations.isEmpty
+                    ? null
+                    : _prepareTeamContract,
+                icon: const Icon(Icons.description_outlined),
+                label: const AppText('Create contract'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        const AppText(
+          'Contracts are created as drafts, then sent to each participant for acceptance.',
+        ),
+        if (contracts.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: AppText('No team contracts yet.'),
+          )
+        else
+          for (final contract in contracts) _contractTile(contract),
+      ],
+    ),
+  );
+
+  Widget _contractTile(Map<String, dynamic> contract) {
+    final id = contract['id'] as String? ?? '';
+    final status = contract['status'] as String? ?? 'draft';
+    final deadline = DateTime.tryParse(contract['deadline'] as String? ?? '');
+    final participants =
+        (contract['participants'] as List<dynamic>? ?? const [])
+            .cast<Map<String, dynamic>>();
+    final canSend = _canManage && status == 'draft';
+    final canCancel = _canManage && (status == 'draft' || status == 'sent');
+    return CardBox(
+      key: ValueKey('team-contract-$id'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: AppText(
+                  contract['title'] as String? ?? 'Team contract',
                   style: const TextStyle(
-                    fontSize: 27,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: displayFont,
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const AppText(
-                  'Manage recruitment, discover candidates and assemble project teams.',
-                ),
-                const SizedBox(height: 15),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    const OpportunityPostingButton(),
-                    OutlinedButton.icon(
-                      onPressed: _requestTeam,
-                      icon: const Icon(Icons.groups_outlined),
-                      label: const AppText('Request a full team'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: widget.onWorkspace,
-                      icon: const Icon(Icons.work_outline),
-                      label: const AppText('Hiring workspace'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+              ),
+              Chip(label: AppText(_stageLabel(status))),
+            ],
           ),
-          const SizedBox(height: 18),
-          CardBox(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppText(
-                  'Recruitment pipeline',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: [
-                    for (final stage in [
-                      'Applications',
-                      'Shortlisted',
-                      'Interviews',
-                      'Offers',
-                      'Hired',
-                    ])
-                      SizedBox(
-                        width: 150,
-                        child: CardBox(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              AppText(stage),
-                              const AppText(
-                                '—',
-                                style: TextStyle(
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const AppText(
-                  'Live recruitment counts require connected application and candidate records.',
-                  style: TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
+          AppText(
+            '${egp((contract['amountMinor'] as num?)?.toInt() ?? 0)} · '
+            '${contract['currency'] ?? 'EGP'}',
           ),
-          const SizedBox(height: 18),
-          CardBox(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppText(
-                  'Talent recommendations',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                const AppText('Browse the talent catalog served by Workfolio.'),
-                if (_loadingTalent)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (talent.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: AppText('No freelancers available yet.'),
-                  )
-                else
-                  for (final person in talent)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Avatar(initials: person.$4),
-                      title: AppText(person.$2),
-                      subtitle: AppText(person.$3),
-                      trailing: IconButton(
-                        onPressed: () => widget.onTalent(person.$1),
-                        icon: const Icon(Icons.chevron_right),
-                      ),
+          if (deadline != null)
+            AppText(
+              'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+            ),
+          const SizedBox(height: 6),
+          for (final participant in participants)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.person_outline, size: 16),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: AppText(
+                      '${participant['name'] ?? 'Participant'} · '
+                      '${participant['roleTitle'] ?? 'Team member'}',
                     ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          CardBox(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const AppText(
-                  'Project team matching',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                const AppText(
-                  'Upload a project brief, select the roles you need and preview a recommended team.',
-                ),
-                const SizedBox(height: 10),
-                FilledButton.icon(
-                  onPressed: _requestTeam,
-                  icon: const Icon(Icons.group_add_outlined),
-                  label: const AppText('Create team request'),
-                ),
-                if (team != null) ...[
-                  const Divider(height: 25),
+                  ),
                   AppText(
-                    team.title,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
+                    egp((participant['amountMinor'] as num?)?.toInt() ?? 0),
+                  ),
+                  const SizedBox(width: 8),
+                  Chip(
+                    label: AppText(
+                      _stageLabel(participant['status'] ?? 'invited'),
                     ),
                   ),
-                  AppText(team.description),
-                  if (team.files.isNotEmpty)
-                    AppText('Attached briefs: ${team.files.join(', ')}'),
-                  const SizedBox(height: 10),
-                  const AppText(
-                    'Suggested team · talent catalog',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  if (matches.isEmpty)
-                    const AppText(
-                      'No matching roles were found in the talent catalog.',
-                    ),
-                  for (final item in matches)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Avatar(initials: item.$4),
-                      title: AppText(item.$2),
-                      subtitle: AppText(item.$3),
-                      trailing: OutlinedButton(
-                        onPressed: () => showOfferDraft(
-                          context,
-                          recipientId: item.$1,
-                          recipientName: item.$2,
-                        ),
-                        child: const AppText('Hire'),
-                      ),
-                    ),
-                  if (matches.isNotEmpty)
-                    OutlinedButton.icon(
-                      onPressed: _prepareTeamContract,
-                      icon: const Icon(Icons.description_outlined),
-                      label: const AppText('Prepare full team contract'),
-                    ),
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
-          CardBox(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (canSend || canCancel)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                const AppText(
-                  'Team contract drafts',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                if (contracts.isEmpty)
-                  const AppText('No team contracts drafted yet.'),
-                for (final contract in contracts) ...[
-                  const Divider(),
-                  AppText(
-                    contract['title'] as String,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                if (canSend)
+                  FilledButton(
+                    key: ValueKey('team-contract-send-$id'),
+                    onPressed: () => _contractAction(
+                      contract,
+                      ApiClient.instance.sendTeamContract,
+                      'Team contract sent.',
+                    ),
+                    child: const AppText('Send to participants'),
                   ),
-                  AppText((contract['members'] as List<dynamic>).join(', ')),
-                  AppText(egp(contract['amountMinor'] as int)),
-                  AppText(
-                    'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(contract['deadline'] as String))}',
+                if (canCancel)
+                  OutlinedButton(
+                    key: ValueKey('team-contract-cancel-$id'),
+                    onPressed: () => _contractAction(
+                      contract,
+                      ApiClient.instance.cancelTeamContract,
+                      'Team contract cancelled.',
+                    ),
+                    child: const AppText('Cancel contract'),
                   ),
-                  const Chip(label: AppText('Draft · not signed')),
-                ],
               ],
             ),
-          ),
         ],
       ),
     );
   }
 }
 
-class _TeamRequest {
-  const _TeamRequest({
+class _TeamRequestDraft {
+  const _TeamRequestDraft({
     required this.title,
     required this.description,
     required this.roles,
     required this.files,
   });
-  final String title, description;
+
+  final String title;
+  final String description;
   final Set<String> roles;
-  final List<String> files;
+  final List<TeamBriefFile> files;
 }
 
 class _TeamRequestDialog extends StatefulWidget {
-  const _TeamRequestDialog({required this.talent});
-  final List<(String, String, String, String)> talent;
+  const _TeamRequestDialog({required this.roles, required this.briefPicker});
+
+  final List<String> roles;
+  final BriefPicker briefPicker;
+
   @override
   State<_TeamRequestDialog> createState() => _TeamRequestDialogState();
 }
@@ -385,13 +860,25 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
   final form = GlobalKey<FormState>();
   final title = TextEditingController();
   final description = TextEditingController();
+  final customRole = TextEditingController();
   final Set<String> roles = {};
-  List<String> files = [];
+  List<TeamBriefFile> files = const [];
+
   @override
   void dispose() {
     title.dispose();
     description.dispose();
+    customRole.dispose();
     super.dispose();
+  }
+
+  void _addCustomRole() {
+    final value = customRole.text.trim();
+    if (value.isEmpty) return;
+    setState(() {
+      roles.add(value);
+      customRole.clear();
+    });
   }
 
   @override
@@ -407,6 +894,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextFormField(
+                key: const ValueKey('team-request-title'),
                 controller: title,
                 decoration: const InputDecoration(
                   labelText: 'Project title',
@@ -417,6 +905,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
               ),
               const SizedBox(height: 12),
               TextFormField(
+                key: const ValueKey('team-request-description'),
                 controller: description,
                 maxLines: 3,
                 decoration: const InputDecoration(
@@ -435,10 +924,9 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final role
-                      in widget.talent.map((item) => item.$3).toSet())
+                  for (final role in widget.roles.toSet())
                     FilterChip(
-                      label: Text(role),
+                      label: AppText(role),
                       selected: roles.contains(role),
                       onSelected: (value) => setState(() {
                         if (value) {
@@ -450,27 +938,50 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                     ),
                 ],
               ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('team-request-custom-role'),
+                      controller: customRole,
+                      decoration: const InputDecoration(
+                        labelText: 'Add another role',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onSubmitted: (_) => _addCustomRole(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: _addCustomRole,
+                    icon: const Icon(Icons.add),
+                  ),
+                ],
+              ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
+                key: const ValueKey('team-request-attach'),
                 onPressed: () async {
-                  final selection = await FilePicker.platform.pickFiles(
-                    allowMultiple: true,
-                    withData: false,
-                  );
-                  if (mounted && selection != null)
-                    setState(
-                      () => files = selection.files
-                          .map((file) => file.name)
-                          .toList(),
-                    );
+                  final picked = await widget.briefPicker();
+                  if (mounted) setState(() => files = picked);
                 },
                 icon: const Icon(Icons.upload_file),
                 label: const AppText('Attach project brief'),
               ),
-              for (final file in files) Text(file),
+              for (final file in files)
+                Row(
+                  children: [
+                    const Icon(Icons.attach_file, size: 16),
+                    const SizedBox(width: 4),
+                    Expanded(child: AppText(file.name)),
+                  ],
+                ),
               const SizedBox(height: 8),
               const AppText(
-                'Local preview: file names and matching use the existing catalog, not a live recommendation service.',
+                'Brief documents are uploaded to Workfolio before the request is sent.',
+                style: TextStyle(fontSize: 12),
               ),
             ],
           ),
@@ -483,53 +994,79 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
         child: const AppText('Cancel'),
       ),
       FilledButton(
+        key: const ValueKey('team-request-submit'),
         onPressed: roles.isEmpty
             ? null
             : () {
-                if (form.currentState!.validate())
+                if (form.currentState!.validate()) {
                   Navigator.pop(
                     context,
-                    _TeamRequest(
+                    _TeamRequestDraft(
                       title: title.text.trim(),
                       description: description.text.trim(),
                       roles: Set.of(roles),
-                      files: List.of(files),
+                      files: files,
                     ),
                   );
+                }
               },
-        child: const AppText('Recommend team'),
+        child: const AppText('Send request'),
       ),
     ],
   );
 }
 
 class _TeamContractDialog extends StatefulWidget {
-  const _TeamContractDialog({required this.team, required this.matches});
-  final _TeamRequest team;
-  final List<(String, String, String, String)> matches;
+  const _TeamContractDialog({required this.talent});
+
+  final List<Map<String, dynamic>> talent;
+
   @override
   State<_TeamContractDialog> createState() => _TeamContractDialogState();
 }
 
 class _TeamContractDialogState extends State<_TeamContractDialog> {
   final form = GlobalKey<FormState>();
-  final budget = TextEditingController();
+  final title = TextEditingController();
+  final scope = TextEditingController();
   final terms = TextEditingController();
-  late final scope = TextEditingController(text: widget.team.description);
+  final Map<String, TextEditingController> amounts = {};
+  final Set<String> selected = {};
   DateTime? deadline;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final item in widget.talent) {
+      final id = (_map(item['user'])?['id'] as String?) ?? '';
+      if (id.isNotEmpty) amounts[id] = TextEditingController();
+    }
+  }
+
   @override
   void dispose() {
-    budget.dispose();
-    terms.dispose();
+    title.dispose();
     scope.dispose();
+    terms.dispose();
+    for (final controller in amounts.values) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  int get totalMinor {
+    var total = 0;
+    for (final id in selected) {
+      total += parseEgpMinor(amounts[id]?.text ?? '') ?? 0;
+    }
+    return total;
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const AppText('Full team contract'),
     content: SizedBox(
-      width: 530,
+      width: 560,
       child: SingleChildScrollView(
         child: Form(
           key: form,
@@ -537,21 +1074,19 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppText(
-                widget.team.title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 17,
-                ),
-              ),
-              for (final item in widget.matches)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Avatar(initials: item.$4),
-                  title: Text(item.$2),
-                  subtitle: Text(item.$3),
-                ),
               TextFormField(
+                key: const ValueKey('team-contract-title'),
+                controller: title,
+                decoration: const InputDecoration(
+                  labelText: 'Contract title',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) =>
+                    (value ?? '').trim().isEmpty ? 'Required' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const ValueKey('team-contract-scope'),
                 controller: scope,
                 maxLines: 3,
                 decoration: const InputDecoration(
@@ -563,20 +1098,7 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
               ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: budget,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Total team contract budget (EGP)',
-                  border: OutlineInputBorder(),
-                ),
-                validator: (value) => parseEgpMinor(value ?? '') == null
-                    ? 'Enter a valid positive amount'
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
+                key: const ValueKey('team-contract-terms'),
                 controller: terms,
                 maxLines: 3,
                 decoration: const InputDecoration(
@@ -587,7 +1109,16 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                     (value ?? '').trim().isEmpty ? 'Required' : null,
               ),
               const SizedBox(height: 12),
+              const AppText(
+                'Participants and shares',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              for (final item in widget.talent) _participantRow(item),
+              const SizedBox(height: 6),
+              AppText('Total contract value: ${egp(totalMinor)}'),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
+                key: const ValueKey('team-contract-deadline'),
                 onPressed: () async {
                   final now = DateTime.now();
                   final result = await showDatePicker(
@@ -596,8 +1127,9 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                     firstDate: now,
                     lastDate: now.add(const Duration(days: 730)),
                   );
-                  if (result != null && mounted)
+                  if (result != null && mounted) {
                     setState(() => deadline = result);
+                  }
                 },
                 icon: const Icon(Icons.calendar_today),
                 label: AppText(
@@ -610,7 +1142,8 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
               ),
               const SizedBox(height: 8),
               const AppText(
-                'This is a local contract draft. Team members must accept and sign through the connected service before a contract is binding or payable.',
+                'The contract is a draft until you send it. Each participant accepts or declines their share.',
+                style: TextStyle(fontSize: 12),
               ),
             ],
           ),
@@ -623,21 +1156,82 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
         child: const AppText('Cancel'),
       ),
       FilledButton(
-        onPressed: deadline == null
+        key: const ValueKey('team-contract-submit'),
+        onPressed: selected.isEmpty || deadline == null
             ? null
             : () {
-                if (form.currentState!.validate())
-                  Navigator.pop(context, <String, dynamic>{
-                    'title': widget.team.title,
-                    'scope': scope.text.trim(),
-                    'members': widget.matches.map((item) => item.$2).toList(),
-                    'amountMinor': parseEgpMinor(budget.text)!,
-                    'terms': terms.text.trim(),
-                    'deadline': deadline!.toIso8601String(),
+                if (!form.currentState!.validate()) return;
+                final participants = <Map<String, dynamic>>[];
+                for (final id in selected) {
+                  final amount = parseEgpMinor(amounts[id]?.text ?? '');
+                  if (amount == null) return;
+                  final item = widget.talent.firstWhere(
+                    (candidate) => _map(candidate['user'])?['id'] == id,
+                  );
+                  final profile = _map(item['profile']) ?? const {};
+                  participants.add({
+                    'userId': id,
+                    'roleTitle': profile['headline'] as String? ?? '',
+                    'amountMinor': amount,
                   });
+                }
+                Navigator.pop(context, <String, dynamic>{
+                  'title': title.text.trim(),
+                  'scope': scope.text.trim(),
+                  'terms': terms.text.trim(),
+                  'deadline': deadline!.toUtc().toIso8601String(),
+                  'participants': participants,
+                });
               },
-        child: const AppText('Save contract draft'),
+        child: const AppText('Create contract'),
       ),
     ],
   );
+
+  Widget _participantRow(Map<String, dynamic> item) {
+    final person = _map(item['user']) ?? const {};
+    final profile = _map(item['profile']) ?? const {};
+    final id = person['id'] as String? ?? '';
+    if (id.isEmpty) return const SizedBox.shrink();
+    final name = person['name'] as String? ?? 'Freelancer';
+    return Column(
+      key: ValueKey('team-contract-participant-row-$id'),
+      children: [
+        CheckboxListTile(
+          key: ValueKey('team-contract-participant-$id'),
+          contentPadding: EdgeInsets.zero,
+          value: selected.contains(id),
+          onChanged: (value) => setState(() {
+            if (value == true) {
+              selected.add(id);
+            } else {
+              selected.remove(id);
+            }
+          }),
+          title: AppText(name),
+          subtitle: AppText(profile['headline'] as String? ?? 'Creative'),
+        ),
+        if (selected.contains(id))
+          Padding(
+            padding: const EdgeInsets.only(left: 16, bottom: 8),
+            child: TextFormField(
+              key: ValueKey('team-contract-amount-$id'),
+              controller: amounts[id],
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Share (EGP)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+              validator: (value) => parseEgpMinor(value ?? '') == null
+                  ? 'Enter a valid positive amount'
+                  : null,
+            ),
+          ),
+      ],
+    );
+  }
 }

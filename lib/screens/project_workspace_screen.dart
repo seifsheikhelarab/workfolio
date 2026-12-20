@@ -6,6 +6,7 @@ import '../data/payment_data.dart';
 import '../widgets/common.dart';
 import 'dispute_detail_screen.dart';
 import 'payments_screen.dart';
+import 'team_contracts_screen.dart';
 import 'workspace_detail_screen.dart';
 
 class ProjectWorkspacePage extends StatefulWidget {
@@ -108,9 +109,9 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
       await _load();
     } on ApiException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: AppText(error.message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: AppText(error.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -123,9 +124,8 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => WorkspaceDetailPage(
-          workspaceId: workspace['id'] as String,
-        ),
+        builder: (_) =>
+            WorkspaceDetailPage(workspaceId: workspace['id'] as String),
       ),
     );
     if (mounted) await _load();
@@ -174,6 +174,18 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
           const AppText(
             'Official offers, live projects, deliverables, extensions and disputes.',
           ),
+          if (AccountStore.instance.accountRole == AccountRole.freelancer) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('my-team-contracts'),
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const TeamContractsPage()),
+              ),
+              icon: const Icon(Icons.description_outlined),
+              label: const AppText('My team contracts'),
+            ),
+          ],
           const SizedBox(height: 18),
           Wrap(
             spacing: 8,
@@ -281,9 +293,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             ),
           ];
         }
-        return [
-          for (final workspace in _workspaces) _paymentsCard(workspace),
-        ];
+        return [for (final workspace in _workspaces) _paymentsCard(workspace)];
       case 'Disputes':
         return _disputes.isEmpty
             ? [
@@ -313,9 +323,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                               ),
                             ),
                             Chip(
-                              label: AppText(
-                                _statusLabel(dispute['status']),
-                              ),
+                              label: AppText(_statusLabel(dispute['status'])),
                             ),
                           ],
                         ),
@@ -336,9 +344,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
   }
 
   Widget _workspaceCard(Map<String, dynamic> workspace) {
-    final deadline = DateTime.tryParse(
-      workspace['deadline'] as String? ?? '',
-    );
+    final deadline = DateTime.tryParse(workspace['deadline'] as String? ?? '');
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -811,7 +817,8 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
                     final date = await showDatePicker(
                       context: context,
                       initialDate:
-                          _deadline ?? DateTime.now().add(const Duration(days: 7)),
+                          _deadline ??
+                          DateTime.now().add(const Duration(days: 7)),
                       firstDate: DateTime.now(),
                       lastDate: DateTime.now().add(const Duration(days: 730)),
                     );
