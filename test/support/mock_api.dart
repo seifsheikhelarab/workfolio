@@ -8,9 +8,22 @@ import 'package:workfolio/data/api_client.dart';
 ///
 /// Unmatched endpoints answer `{}` with status 200 so local-only flows keep
 /// working without a network. Call it from `setUp`; every install replaces the
-/// previous client. Pass [requests] to record every outgoing request.
+/// previous client. Pass [requests] to record every outgoing request and
+/// [handler] to override any request (for errors such as 429).
 void installMockApi({
   List<Map<String, dynamic>> jobs = const [],
+  List<Map<String, dynamic>> projects = const [],
+  List<Map<String, dynamic>> myJobs = const [],
+  List<Map<String, dynamic>> myProjects = const [],
+  List<Map<String, dynamic>> jobApplications = const [],
+  List<Map<String, dynamic>> projectApplications = const [],
+  List<Map<String, dynamic>> savedJobs = const [],
+  List<Map<String, dynamic>> savedProjects = const [],
+  Map<String, dynamic> opportunityQuota = const {
+    'limit': 5,
+    'used': 0,
+    'remainingWeeklyOffers': 5,
+  },
   List<Map<String, dynamic>> posts = const [],
   List<Map<String, dynamic>> conversations = const [],
   List<Map<String, dynamic>> freelancers = const [],
@@ -23,6 +36,7 @@ void installMockApi({
   List<Map<String, dynamic>> savedPosts = const [],
   String translatedText = 'Translated post',
   List<http.Request>? requests,
+  Future<http.Response>? Function(http.Request request)? handler,
 }) {
   http.Response json(Object body, [int status = 200]) => http.Response(
     jsonEncode(body),
@@ -30,9 +44,35 @@ void installMockApi({
     headers: {'content-type': 'application/json'},
   );
 
+  Map<String, dynamic> bodyOf(http.Request request) {
+    if (request.body.isEmpty) return const {};
+    final decoded = jsonDecode(request.body);
+    return decoded is Map<String, dynamic> ? decoded : const {};
+  }
+
+  Map<String, dynamic>? find(List<Map<String, dynamic>> items, String id) {
+    for (final item in items) {
+      if (item['id'] == id) return item;
+    }
+    return null;
+  }
+
+  final savedJobIds = <String>{
+    for (final job in savedJobs)
+      if (job['id'] is String) job['id'] as String,
+  };
+  final savedProjectIds = <String>{
+    for (final project in savedProjects)
+      if (project['id'] is String) project['id'] as String,
+  };
+  final interestedProjectIds = <String>{};
+
   ApiClient.instance.httpClient = MockClient((request) async {
     requests?.add(request);
+    final override = await handler?.call(request);
+    if (override != null) return override;
     final path = request.url.path;
+    final method = request.method;
 
     final profileAction = RegExp(
       r'^/api/v1/profiles/([^/]+)/(save|block|report|reviews)$',
@@ -40,7 +80,7 @@ void installMockApi({
     if (profileAction != null) {
       return json(switch (profileAction.group(2)) {
         'save' => {'saved': true},
-        'block' => {'blocked': request.method != 'DELETE'},
+        'block' => {'blocked': method != 'DELETE'},
         'report' => {'id': 'report-1', 'status': 'open'},
         _ => {'id': 'review-1', 'rating': 5, 'body': ''},
       });
@@ -62,8 +102,160 @@ void installMockApi({
     ).firstMatch(path);
     if (profileDetail != null) return json(profile);
 
+    // Opportunity publishing.
+    if (method == 'POST' && path == '/api/v1/jobs') {
+      final body = bodyOf(request);
+      return json({
+        ...body,
+        'id': 'job-new',
+        'status': 'open',
+        'viewer': {'saved': false, 'applied': false, 'applicationStatus': null},
+      }, 201);
+    }
+    if (method == 'POST' && path == '/api/v1/projects') {
+      final body = bodyOf(request);
+      return json({
+        ...body,
+        'id': 'project-new',
+        'status': 'open',
+        'ownerName': 'Example Company',
+        'interested': false,
+        'interestCount': 0,
+        'viewer': {'saved': false, 'applied': false, 'applicationStatus': null},
+      }, 201);
+    }
+
+    // Job actions.
+    final jobAction = RegExp(
+      r'^/api/v1/jobs/([^/]+)/(save|apply|applications(?:/([^/]+))?)$',
+    ).firstMatch(path);
+    if (jobAction != null) {
+      final id = jobAction.group(1)!;
+      final action = jobAction.group(2)!;
+      if (action == 'save' && method == 'POST') {
+        final saved = !savedJobIds.contains(id);
+        if (saved) {
+          savedJobIds.add(id);
+        } else {
+          savedJobIds.remove(id);
+        }
+        return json({'saved': saved});
+      }
+      if (action == 'apply' && method == 'POST') {
+        return json({'id': 'application-1', 'status': 'pending'}, 201);
+      }
+      if (action == 'applications' && method == 'GET') {
+        return json(jobApplications);
+      }
+      if (action.startsWith('applications/') && method == 'PATCH') {
+        return json({
+          'id': jobAction.group(3),
+          'jobId': id,
+          'userId': 'user-applicant',
+          'status': bodyOf(request)['status'],
+        });
+      }
+    }
+    final jobWithdraw = RegExp(
+      r'^/api/v1/jobs/([^/]+)/apply/withdraw$',
+    ).firstMatch(path);
+    if (jobWithdraw != null && method == 'POST') {
+      return json({
+        'id': 'application-1',
+        'jobId': jobWithdraw.group(1),
+        'status': 'withdrawn',
+      });
+    }
+
+    // Project actions.
+    final projectAction = RegExp(
+      r'^/api/v1/projects/([^/]+)/(save|interest|apply|applications(?:/([^/]+))?)$',
+    ).firstMatch(path);
+    if (projectAction != null) {
+      final id = projectAction.group(1)!;
+      final action = projectAction.group(2)!;
+      if (action == 'save' && method == 'POST') {
+        final saved = !savedProjectIds.contains(id);
+        if (saved) {
+          savedProjectIds.add(id);
+        } else {
+          savedProjectIds.remove(id);
+        }
+        return json({'saved': saved});
+      }
+      if (action == 'interest' && method == 'POST') {
+        final interested = !interestedProjectIds.contains(id);
+        if (interested) {
+          interestedProjectIds.add(id);
+        } else {
+          interestedProjectIds.remove(id);
+        }
+        return json({'interested': interested});
+      }
+      if (action == 'apply' && method == 'POST') {
+        return json({
+          'id': 'project-application-1',
+          'projectId': id,
+          'status': 'pending',
+        }, 201);
+      }
+      if (action == 'applications' && method == 'GET') {
+        return json(projectApplications);
+      }
+      if (action.startsWith('applications/') && method == 'PATCH') {
+        return json({
+          'id': projectAction.group(3),
+          'projectId': id,
+          'userId': 'user-applicant',
+          'status': bodyOf(request)['status'],
+        });
+      }
+    }
+    final projectWithdraw = RegExp(
+      r'^/api/v1/projects/([^/]+)/apply/withdraw$',
+    ).firstMatch(path);
+    if (projectWithdraw != null && method == 'POST') {
+      return json({
+        'id': 'project-application-1',
+        'projectId': projectWithdraw.group(1),
+        'status': 'withdrawn',
+      });
+    }
+
+    // Individual listings.
+    final jobDetail = RegExp(r'^/api/v1/jobs/([^/]+)$').firstMatch(path);
+    if (jobDetail != null) {
+      final id = jobDetail.group(1)!;
+      final item = find(jobs, id) ?? find(myJobs, id);
+      if (method == 'PATCH') {
+        return json({if (item != null) ...item, ...bodyOf(request), 'id': id});
+      }
+      if (method == 'DELETE') return json({'ok': true});
+      if (item != null) return json(item);
+    }
+    final projectDetail = RegExp(
+      r'^/api/v1/projects/([^/]+)$',
+    ).firstMatch(path);
+    if (projectDetail != null) {
+      final id = projectDetail.group(1)!;
+      final item = find(projects, id) ?? find(myProjects, id);
+      if (method == 'PATCH') {
+        return json({if (item != null) ...item, ...bodyOf(request), 'id': id});
+      }
+      if (method == 'DELETE') return json({'ok': true});
+      if (item != null) return json(item);
+    }
+
     final Object body = switch (path) {
       '/api/v1/jobs' => {'items': jobs, 'nextCursor': null},
+      '/api/v1/projects' => {'items': projects, 'nextCursor': null},
+      '/api/v1/me/jobs' => myJobs,
+      '/api/v1/me/projects' => myProjects,
+      '/api/v1/me/saved-jobs' => savedJobs,
+      '/api/v1/me/saved-projects' => savedProjects,
+      '/api/v1/me/applications' => const <Object>[],
+      '/api/v1/me/project-applications' => const <Object>[],
+      '/api/v1/me/opportunity-quota' => opportunityQuota,
       '/api/v1/posts' => {'items': posts, 'nextCursor': null},
       '/api/v1/messages/conversations' => {'data': conversations},
       '/api/v1/freelancers' => {'items': freelancers, 'nextCursor': null},
@@ -83,19 +275,98 @@ void installMockApi({
 
 Map<String, dynamic> jobFixture({
   required String title,
+  String id = '',
   String companyName = 'Nile Labs',
   String location = 'Cairo',
   String employmentType = 'full_time',
   String salaryText = '15k EGP',
+  String description = 'A design role',
+  bool saved = false,
+  bool applied = false,
+  String? applicationStatus,
 }) => {
-  'id': 'job-$title',
+  'id': id.isEmpty ? 'job-$title' : id,
   'title': title,
   'companyName': companyName,
   'location': location,
   'employmentType': employmentType,
   'salaryText': salaryText,
   'workMode': 'remote',
-  'viewer': {'saved': false, 'applied': false},
+  'category': 'Graphic design',
+  'skills': const ['Figma'],
+  'compensationMinor': 1500000,
+  'salaryPeriod': 'Monthly',
+  'experience': 'Mid',
+  'requirements': 'Portfolio',
+  'description': description,
+  'deadline': '2027-01-01T00:00:00.000Z',
+  'status': 'open',
+  'viewer': {
+    'saved': saved,
+    'applied': applied,
+    'applicationStatus': applicationStatus,
+  },
+};
+
+Map<String, dynamic> projectFixture({
+  required String title,
+  String id = '',
+  String ownerName = 'Nile Labs',
+  String specialty = 'Branding',
+  String description = 'Design a brand identity',
+  bool saved = false,
+  bool applied = false,
+  bool interested = false,
+  int interestCount = 0,
+  String? applicationStatus,
+}) => {
+  'id': id.isEmpty ? 'project-$title' : id,
+  'ownerId': 'user-owner',
+  'ownerName': ownerName,
+  'title': title,
+  'specialty': specialty,
+  'category': specialty,
+  'description': description,
+  'budgetText': '10k EGP',
+  'skills': const ['Branding'],
+  'compensationMinor': 1000000,
+  'deadline': '2027-01-01T00:00:00.000Z',
+  'workMode': 'remote',
+  'location': 'Cairo',
+  'deliverables': 'Design files',
+  'requirements': 'Portfolio',
+  'experience': 'Mid',
+  'status': 'open',
+  'interested': interested,
+  'interestCount': interestCount,
+  'viewer': {
+    'saved': saved,
+    'applied': applied,
+    'applicationStatus': applicationStatus,
+  },
+};
+
+Map<String, dynamic> applicationFixture({
+  required String id,
+  String name = 'Sara Mohamed',
+  String status = 'pending',
+  String note = 'I would love to help',
+}) => {
+  'id': id,
+  'jobId': 'job-1',
+  'projectId': 'project-1',
+  'userId': 'user-sara',
+  'status': status,
+  'note': note,
+  'proposal': note,
+  'createdAt': '2026-01-01T00:00:00.000Z',
+  'updatedAt': '2026-01-01T00:00:00.000Z',
+  'applicant': {
+    'id': 'user-sara',
+    'name': name,
+    'email': 'sara@example.com',
+    'headline': 'Brand designer',
+  },
 };
 
 Map<String, dynamic> postFixture({

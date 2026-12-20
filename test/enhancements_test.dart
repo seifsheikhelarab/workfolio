@@ -16,13 +16,12 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await ActivityStore.instance.initialize();
     installMockApi(
-      jobs: [
-        jobFixture(title: 'Product Designer'),
-        jobFixture(
+      jobs: [jobFixture(title: 'Product Designer')],
+      projects: [
+        projectFixture(
           title: 'Visual Designer',
-          companyName: 'Palm Studio',
-          employmentType: 'freelance',
-          salaryText: 'Project based',
+          ownerName: 'Palm Studio',
+          description: 'Project based design work',
         ),
       ],
       posts: [
@@ -146,7 +145,7 @@ void main() {
     expect(find.text('Product Designer'), findsOneWidget);
     expect(find.text('Visual Designer'), findsNothing);
     await tester.tap(find.text('Freelance projects'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('Visual Designer'), findsOneWidget);
     expect(find.text('Product Designer'), findsNothing);
   });

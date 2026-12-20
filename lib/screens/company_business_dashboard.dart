@@ -5,7 +5,7 @@ import '../data/payment_data.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../data/account_store.dart';
-import '../data/app_data.dart';
+import '../data/api_client.dart';
 import '../widgets/common.dart';
 import 'opportunity_form.dart';
 import 'project_workspace_screen.dart';
@@ -26,13 +26,51 @@ class CompanyBusinessDashboard extends StatefulWidget {
 class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
   _TeamRequest? request;
   List<Map<String, dynamic>> contracts = [];
+  List<(String, String, String, String)> talent = const [];
+  bool _loadingTalent = true;
   String get _contractsKey =>
       'company_team_contract_drafts_${AccountStore.instance.accountEmail.toLowerCase()}';
   @override
   void initState() {
     super.initState();
     _loadContracts();
+    _loadTalent();
   }
+
+  Future<void> _loadTalent() async {
+    try {
+      final items = await ApiClient.instance.freelancers();
+      final people = <(String, String, String, String)>[];
+      for (final item in items) {
+        final person = item['user'] as Map<String, dynamic>? ?? const {};
+        final profile = item['profile'] as Map<String, dynamic>? ?? const {};
+        final name = person['name'] as String? ?? 'Freelancer';
+        final initials = name
+            .trim()
+            .split(RegExp(r'\s+'))
+            .where((part) => part.isNotEmpty)
+            .take(2)
+            .map((part) => part[0].toUpperCase())
+            .join();
+        people.add((
+          person['id'] as String? ?? '',
+          name,
+          profile['headline'] as String? ?? 'Creative',
+          initials.isEmpty ? 'WF' : initials,
+        ));
+      }
+      if (!mounted) return;
+      setState(() {
+        talent = people;
+        _loadingTalent = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingTalent = false);
+    }
+  }
+
+  List<(String, String, String, String)> _matchesFor(_TeamRequest team) =>
+      talent.where((person) => team.roles.contains(person.$3)).toList();
 
   Future<void> _loadContracts() async {
     final prefs = await SharedPreferences.getInstance();
@@ -46,7 +84,7 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     if (!AccountStore.instance.companySubscriptionActive) return;
     final result = await showDialog<_TeamRequest>(
       context: context,
-      builder: (_) => const _TeamRequestDialog(),
+      builder: (_) => _TeamRequestDialog(talent: talent),
     );
     if (result != null && mounted) setState(() => request = result);
   }
@@ -55,11 +93,12 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
     final team = request;
     if (team == null ||
         !AccountStore.instance.companySubscriptionActive ||
-        team.matches.isEmpty)
+        _matchesFor(team).isEmpty)
       return;
     final draft = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (_) => _TeamContractDialog(team: team),
+      builder: (_) =>
+          _TeamContractDialog(team: team, matches: _matchesFor(team)),
     );
     if (draft == null ||
         !mounted ||
@@ -89,6 +128,9 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
       );
     }
     final team = request;
+    final matches = team == null
+        ? const <(String, String, String, String)>[]
+        : _matchesFor(team);
     return PageFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,20 +237,29 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                const AppText(
-                  'Browse the existing talent catalog. Live personalized recommendations require candidate availability and backend data.',
-                ),
-                for (final person in profilesData.entries)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Avatar(initials: person.value.$4),
-                    title: AppText(person.key),
-                    subtitle: AppText(person.value.$1),
-                    trailing: IconButton(
-                      onPressed: () => widget.onTalent(person.key),
-                      icon: const Icon(Icons.chevron_right),
+                const AppText('Browse the talent catalog served by Workfolio.'),
+                if (_loadingTalent)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (talent.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: AppText('No freelancers available yet.'),
+                  )
+                else
+                  for (final person in talent)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Avatar(initials: person.$4),
+                      title: AppText(person.$2),
+                      subtitle: AppText(person.$3),
+                      trailing: IconButton(
+                        onPressed: () => widget.onTalent(person.$1),
+                        icon: const Icon(Icons.chevron_right),
+                      ),
                     ),
-                  ),
               ],
             ),
           ),
@@ -245,25 +296,25 @@ class _CompanyBusinessDashboardState extends State<CompanyBusinessDashboard> {
                     AppText('Attached briefs: ${team.files.join(', ')}'),
                   const SizedBox(height: 10),
                   const AppText(
-                    'Suggested team · local catalog preview',
+                    'Suggested team · talent catalog',
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  if (team.matches.isEmpty)
+                  if (matches.isEmpty)
                     const AppText(
-                      'No matching roles were found in the local catalog.',
+                      'No matching roles were found in the talent catalog.',
                     ),
-                  for (final item in team.matches)
+                  for (final item in matches)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Avatar(initials: item.value.$4),
-                      title: AppText(item.key),
-                      subtitle: AppText(item.value.$1),
+                      leading: Avatar(initials: item.$4),
+                      title: AppText(item.$2),
+                      subtitle: AppText(item.$3),
                       trailing: OutlinedButton(
-                        onPressed: () => showOfferDraft(context, item.key),
+                        onPressed: () => showOfferDraft(context, item.$2),
                         child: const AppText('Hire'),
                       ),
                     ),
-                  if (team.matches.isNotEmpty)
+                  if (matches.isNotEmpty)
                     OutlinedButton.icon(
                       onPressed: _prepareTeamContract,
                       icon: const Icon(Icons.description_outlined),
@@ -317,14 +368,11 @@ class _TeamRequest {
   final String title, description;
   final Set<String> roles;
   final List<String> files;
-  List<MapEntry<String, (String, String, String, String, String)>>
-  get matches => profilesData.entries
-      .where((item) => roles.contains(item.value.$1))
-      .toList();
 }
 
 class _TeamRequestDialog extends StatefulWidget {
-  const _TeamRequestDialog();
+  const _TeamRequestDialog({required this.talent});
+  final List<(String, String, String, String)> talent;
   @override
   State<_TeamRequestDialog> createState() => _TeamRequestDialogState();
 }
@@ -384,7 +432,7 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
                 runSpacing: 8,
                 children: [
                   for (final role
-                      in profilesData.values.map((item) => item.$1).toSet())
+                      in widget.talent.map((item) => item.$3).toSet())
                     FilterChip(
                       label: Text(role),
                       selected: roles.contains(role),
@@ -452,8 +500,9 @@ class _TeamRequestDialogState extends State<_TeamRequestDialog> {
 }
 
 class _TeamContractDialog extends StatefulWidget {
-  const _TeamContractDialog({required this.team});
+  const _TeamContractDialog({required this.team, required this.matches});
   final _TeamRequest team;
+  final List<(String, String, String, String)> matches;
   @override
   State<_TeamContractDialog> createState() => _TeamContractDialogState();
 }
@@ -491,12 +540,12 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                   fontSize: 17,
                 ),
               ),
-              for (final item in widget.team.matches)
+              for (final item in widget.matches)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Avatar(initials: item.value.$4),
-                  title: Text(item.key),
-                  subtitle: Text(item.value.$1),
+                  leading: Avatar(initials: item.$4),
+                  title: Text(item.$2),
+                  subtitle: Text(item.$3),
                 ),
               TextFormField(
                 controller: scope,
@@ -577,9 +626,7 @@ class _TeamContractDialogState extends State<_TeamContractDialog> {
                   Navigator.pop(context, <String, dynamic>{
                     'title': widget.team.title,
                     'scope': scope.text.trim(),
-                    'members': widget.team.matches
-                        .map((item) => item.key)
-                        .toList(),
+                    'members': widget.matches.map((item) => item.$2).toList(),
                     'amountMinor': parseEgpMinor(budget.text)!,
                     'terms': terms.text.trim(),
                     'deadline': deadline!.toIso8601String(),

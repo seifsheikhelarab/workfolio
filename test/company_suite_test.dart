@@ -3,11 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
 import 'package:workfolio/data/business_suite.dart';
-import 'package:workfolio/data/opportunity_store.dart';
 import 'package:workfolio/main.dart';
 import 'package:workfolio/screens/company_terms_screen.dart';
 import 'package:workfolio/screens/company_business_dashboard.dart';
 import 'package:workfolio/screens/complete_profile_screen.dart';
+import 'package:workfolio/screens/jobs_screen.dart';
 import 'package:workfolio/screens/payments_screen.dart';
 import 'package:workfolio/widgets/navigation.dart';
 
@@ -21,7 +21,6 @@ Future<void> registerCompany({
 }) async {
   SharedPreferences.setMockInitialValues({});
   await AccountStore.instance.initialize();
-  await OpportunityStore.instance.initialize();
   await AccountStore.instance.register(
     type: 'Company',
     fullName: 'Example Company',
@@ -46,21 +45,19 @@ void confirmCompany() =>
       expiresAt: DateTime.now().add(const Duration(days: 365)),
     );
 
-Future<OpportunityListing?> publishOffer(int index) =>
-    OpportunityStore.instance.publish(
-      title: 'Design offer $index',
-      description: 'Build a complete website',
-      category: 'Graphic design',
-      skills: 'UI design',
-      deadline: DateTime.now().add(const Duration(days: 10)),
-      isProject: true,
-      price: '1000',
-      deliverables: 'Figma files',
-    );
-
 void main() {
   setUp(() {
     installMockApi(
+      freelancers: [
+        {
+          'user': {'id': 'user-mariam', 'name': 'Mariam Hassan'},
+          'profile': {'headline': 'UI/UX Designer'},
+        },
+        {
+          'user': {'id': 'user-omar', 'name': 'Omar Samir'},
+          'profile': {'headline': 'Brand Designer'},
+        },
+      ],
       me: {
         'user': {
           'name': 'Example Company',
@@ -115,9 +112,9 @@ void main() {
     },
   );
 
-  test(
-    'free recruiters are limited to five offers in seven days, active companies are unlimited',
-    () async {
+  testWidgets(
+    'the composer shows the weekly quota from the server and blocks at zero',
+    (tester) async {
       SharedPreferences.setMockInitialValues({
         'account_type': 'Hirer',
         'account_verified': true,
@@ -125,22 +122,41 @@ void main() {
         'profile_name': 'Free recruiter',
       });
       await AccountStore.instance.initialize();
-      await OpportunityStore.instance.initialize();
-      for (var i = 0; i < freeRecruiterWeeklyOfferLimit; i++) {
-        expect(await publishOffer(i), isNotNull);
-      }
-      expect(OpportunityStore.instance.remainingWeeklyOffers, 0);
-      expect(await publishOffer(5), isNull);
-      await OpportunityStore.instance.initialize();
-      expect(OpportunityStore.instance.remainingWeeklyOffers, 0);
-      await registerCompany();
-      await approveCompany();
-      confirmCompany();
-      for (var i = 0; i < 7; i++) {
-        expect(await publishOffer(i), isNotNull);
-      }
-      expect(OpportunityStore.instance.remainingWeeklyOffers, isNull);
-      expect(OpportunityStore.instance.listings.length, 7);
+      installMockApi(
+        opportunityQuota: {
+          'limit': freeRecruiterWeeklyOfferLimit,
+          'used': freeRecruiterWeeklyOfferLimit,
+          'remainingWeeklyOffers': 0,
+        },
+      );
+      tester.view.physicalSize = const Size(1200, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: JobsPage())),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('post-opportunity')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Your weekly offer limit has been reached.'),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('opportunity-price')),
+        '500',
+      );
+      await tester.pump();
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('publish-opportunity')),
+            )
+            .onPressed,
+        isNull,
+      );
     },
   );
 
@@ -323,7 +339,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Request a full team'));
       await tester.pumpAndSettle();
       final fields = find.byType(TextFormField);

@@ -5,6 +5,7 @@ import '../data/api_client.dart';
 import '../data/account_store.dart';
 import 'payments_screen.dart';
 import 'opportunity_form.dart';
+import 'opportunity_manage_screen.dart';
 
 class HiringPage extends StatefulWidget {
   const HiringPage({super.key, required this.onChoose, this.onWorkspace});
@@ -136,6 +137,21 @@ class _HiringPageState extends State<HiringPage> {
                 label: const AppText('Hiring & projects'),
               ),
             ),
+          if (AccountStore.instance.accountRole != AccountRole.freelancer)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: OutlinedButton.icon(
+                key: const ValueKey('manage-opportunities'),
+                onPressed: () => Navigator.push<void>(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OpportunityManagePage(),
+                  ),
+                ),
+                icon: const Icon(Icons.folder_open_outlined),
+                label: const AppText('My opportunities'),
+              ),
+            ),
 
           AppText(
             'Find the right creative',
@@ -213,7 +229,9 @@ class _HiringPageState extends State<HiringPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       textContent,
-                      if ((AccountStore.instance.canOpenOpportunityComposer)) ...[
+                      if ((AccountStore
+                          .instance
+                          .canOpenOpportunityComposer)) ...[
                         const SizedBox(height: 19),
                         button,
                       ],

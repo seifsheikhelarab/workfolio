@@ -8,7 +8,6 @@ import 'data/api_client.dart';
 import 'data/post_comment_store.dart';
 import 'data/account_store.dart';
 import 'data/profile_content_store.dart';
-import 'data/opportunity_store.dart';
 import 'widgets/common.dart';
 import 'widgets/navigation.dart';
 import 'screens/feed_screen.dart';
@@ -35,7 +34,6 @@ Future<void> main() async {
   await AccountStore.instance.initialize();
   await ProfileContentStore.instance.initialize();
   await ApiClient.instance.restoreSession();
-  await OpportunityStore.instance.initialize();
 
   runApp(
     WorkfolioApp(
@@ -202,8 +200,9 @@ class _WorkfolioAppState extends State<WorkfolioApp> {
         ),
       ),
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(_textScale)),
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(_textScale)),
         child: child ?? const SizedBox.shrink(),
       ),
       home: WorkfolioHome(
@@ -254,11 +253,14 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
       if (mounted) setState(() => authenticated = false);
     };
     if (authenticated) {
-      AccountStore.instance.refreshFromServer().then((_) {
-        if (mounted) setState(() {});
-      }).catchError((Object error) {
-        debugPrint('Session refresh failed: $error');
-      });
+      AccountStore.instance
+          .refreshFromServer()
+          .then((_) {
+            if (mounted) setState(() {});
+          })
+          .catchError((Object error) {
+            debugPrint('Session refresh failed: $error');
+          });
     }
   }
 
@@ -294,8 +296,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, refreshDialog) {
           final foreground = Theme.of(context).colorScheme.onSurface;
-          final isPerson =
-              account.accountRole != AccountRole.company;
+          final isPerson = account.accountRole != AccountRole.company;
           Future<void> capture({required bool selfie}) async {
             try {
               final photo = await ImagePicker().pickImage(

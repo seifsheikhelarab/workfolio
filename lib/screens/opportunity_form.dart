@@ -1,19 +1,22 @@
 import 'package:flutter/material.dart';
 
 import '../data/account_store.dart';
-import '../data/business_suite.dart';
-import '../data/opportunity_store.dart';
+import '../data/api_client.dart';
 import '../data/payment_data.dart';
 import '../widgets/common.dart';
 
-Future<OpportunityListing?> showOpportunityForm(
+/// Opens the server-backed opportunity composer. Returns the created or
+/// updated listing JSON, or null when the account cannot publish.
+Future<Map<String, dynamic>?> showOpportunityForm(
   BuildContext context, {
   bool initialProject = false,
+  Map<String, dynamic>? existing,
 }) async {
-  if (!OpportunityStore.instance.canPublish) return null;
-  return showDialog<OpportunityListing>(
+  if (!AccountStore.instance.canPublishOpportunities) return null;
+  return showDialog<Map<String, dynamic>>(
     context: context,
-    builder: (_) => _OpportunityDialog(initialProject: initialProject),
+    builder: (_) =>
+        _OpportunityDialog(initialProject: initialProject, existing: existing),
   );
 }
 
@@ -25,19 +28,14 @@ class OpportunityPostingButton extends StatelessWidget {
     this.hero = false,
   });
   final bool initialProject, hero;
-  final ValueChanged<OpportunityListing>? onPublished;
+  final ValueChanged<Map<String, dynamic>>? onPublished;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([
-      AccountStore.instance,
-      OpportunityStore.instance,
-    ]),
+    listenable: AccountStore.instance,
     builder: (context, _) {
       final account = AccountStore.instance;
-      if (!account.canOpenOpportunityComposer)
-        return const SizedBox.shrink();
-      final remaining = OpportunityStore.instance.remainingWeeklyOffers;
-      final allowed = OpportunityStore.instance.canPublish;
+      if (!account.canOpenOpportunityComposer) return const SizedBox.shrink();
+      final allowed = account.canPublishOpportunities;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -55,9 +53,7 @@ class OpportunityPostingButton extends StatelessWidget {
                     onPublished?.call(listing);
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: AppText(
-                          'Opportunity posted locally. It is visible in Jobs on this device.',
-                        ),
+                        content: AppText('Opportunity published.'),
                       ),
                     );
                   },
@@ -71,25 +67,8 @@ class OpportunityPostingButton extends StatelessWidget {
                   )
                 : null,
             icon: Icon(allowed ? Icons.add : Icons.lock_outline),
-            label: AppText(
-              allowed
-                  ? 'Post an opportunity'
-                  : account.canPublishOpportunities
-                  ? 'Weekly limit reached'
-                  : 'Verify to post',
-            ),
+            label: AppText(allowed ? 'Post an opportunity' : 'Verify to post'),
           ),
-          if (remaining != null && account.isVerified)
-            Padding(
-              padding: const EdgeInsets.only(top: 5),
-              child: AppText(
-                '$remaining of $freeRecruiterWeeklyOfferLimit offers remaining this week',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: hero ? Colors.white : null,
-                ),
-              ),
-            ),
           if (account.companySubscriptionActive)
             Padding(
               padding: const EdgeInsets.only(top: 5),
@@ -108,8 +87,9 @@ class OpportunityPostingButton extends StatelessWidget {
 }
 
 class _OpportunityDialog extends StatefulWidget {
-  const _OpportunityDialog({required this.initialProject});
+  const _OpportunityDialog({required this.initialProject, this.existing});
   final bool initialProject;
+  final Map<String, dynamic>? existing;
   @override
   State<_OpportunityDialog> createState() => _OpportunityDialogState();
 }
@@ -125,19 +105,98 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
       'deliverables',
       'requirements',
       'experience',
-      'employment',
       'location',
     ])
       label: TextEditingController(),
   };
+  static const _categories = [
+    'Graphic design',
+    'UI / UX design',
+    'Illustration',
+    'Motion design',
+    'Photography',
+    'Writing',
+    'Marketing',
+    'Development',
+    'Other',
+  ];
+  static const _employmentTypes = {
+    'full_time': 'Full time',
+    'part_time': 'Part time',
+    'freelance': 'Freelance',
+    'contract': 'Contract',
+  };
   late bool isProject = widget.initialProject;
   String category = 'Graphic design';
   String salaryPeriod = 'Monthly';
+  String workMode = 'onsite';
+  String employmentType = 'full_time';
   DateTime? deadline;
   bool saving = false;
   String? formError;
+  int? quotaLimit;
+  int? quotaUsed;
+  int? remainingOffers;
+  bool quotaLoaded = false;
+
+  bool get editing => widget.existing != null;
   int? get amount => parseEgpMinor(_fields['price']!.text);
   String text(String key) => _fields[key]!.text.trim();
+  List<String> get skills => text('skills')
+      .split(RegExp(r'[,\n]'))
+      .map((skill) => skill.trim())
+      .where((skill) => skill.isNotEmpty)
+      .toList();
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    if (existing != null) {
+      isProject =
+          existing.containsKey('deliverables') &&
+          !existing.containsKey('employmentType');
+      _fields['title']!.text = existing['title'] as String? ?? '';
+      _fields['description']!.text = existing['description'] as String? ?? '';
+      _fields['skills']!.text =
+          (existing['skills'] as List<dynamic>? ?? const []).join(', ');
+      final minor = existing['compensationMinor'] as int? ?? 0;
+      _fields['price']!.text = minor == 0
+          ? ''
+          : (minor / 100)
+                .toStringAsFixed(2)
+                .replaceFirst(RegExp(r'\.?0+$'), '');
+      _fields['deliverables']!.text = existing['deliverables'] as String? ?? '';
+      _fields['requirements']!.text = existing['requirements'] as String? ?? '';
+      _fields['experience']!.text = existing['experience'] as String? ?? '';
+      _fields['location']!.text = existing['location'] as String? ?? '';
+      category =
+          existing['category'] as String? ??
+          existing['specialty'] as String? ??
+          category;
+      if (!_categories.contains(category)) category = 'Other';
+      salaryPeriod = existing['salaryPeriod'] as String? ?? salaryPeriod;
+      workMode = existing['workMode'] as String? ?? workMode;
+      employmentType = existing['employmentType'] as String? ?? employmentType;
+      deadline = DateTime.tryParse(existing['deadline'] as String? ?? '');
+    }
+    _loadQuota();
+  }
+
+  Future<void> _loadQuota() async {
+    try {
+      final data = await ApiClient.instance.opportunityQuota();
+      if (!mounted) return;
+      setState(() {
+        quotaLimit = data['limit'] as int?;
+        quotaUsed = data['used'] as int?;
+        remainingOffers = data['remainingWeeklyOffers'] as int?;
+        quotaLoaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => quotaLoaded = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -147,10 +206,45 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
     super.dispose();
   }
 
+  Map<String, dynamic> _body() {
+    final account = AccountStore.instance;
+    final organizationId = account.accountRole == AccountRole.company
+        ? account.activeOrganizationId
+        : null;
+    final common = {
+      'title': text('title'),
+      'category': category,
+      'description': text('description'),
+      'skills': skills,
+      'compensationMinor': amount,
+      'deadline': deadline!.toIso8601String(),
+      'experience': text('experience'),
+      'requirements': text('requirements'),
+      'workMode': workMode,
+      'location': text('location'),
+      if (organizationId != null) 'organizationId': organizationId,
+    };
+    if (isProject) {
+      return {...common, 'deliverables': text('deliverables')};
+    }
+    return {
+      ...common,
+      'companyName': account.companyName.isNotEmpty
+          ? account.companyName
+          : account.accountName,
+      'employmentType': employmentType,
+      'salaryText': '',
+      'salaryPeriod': salaryPeriod,
+    };
+  }
+
   Future<void> _submit() async {
-    if (saving || !OpportunityStore.instance.canPublish || amount == null)
-      return;
+    if (saving || !AccountStore.instance.canPublishOpportunities) return;
     if (!_form.currentState!.validate()) return;
+    if (amount == null) {
+      setState(() => formError = 'Enter a valid price.');
+      return;
+    }
     if (deadline == null) {
       setState(() => formError = 'Select a deadline before publishing.');
       return;
@@ -160,34 +254,34 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
       formError = null;
     });
     try {
-      final listing = await OpportunityStore.instance.publish(
-        title: text('title'),
-        description: text('description'),
-        category: category,
-        skills: text('skills'),
-        deadline: deadline!,
-        isProject: isProject,
-        price: text('price'),
-        deliverables: isProject ? text('deliverables') : '',
-        requirements: text('requirements'),
-        experience: isProject ? '' : text('experience'),
-        employmentType: isProject ? '' : text('employment'),
-        location: text('location'),
-        salaryPeriod: salaryPeriod,
-      );
+      final existing = widget.existing;
+      final listing = existing == null
+          ? (isProject
+                ? await ApiClient.instance.createProject(_body())
+                : await ApiClient.instance.createJob(_body()))
+          : (isProject
+                ? await ApiClient.instance.updateProject(
+                    existing['id'] as String,
+                    _body(),
+                  )
+                : await ApiClient.instance.updateJob(
+                    existing['id'] as String,
+                    _body(),
+                  ));
       if (!mounted) return;
-      if (listing != null) {
-        Navigator.pop(context, listing);
-      } else {
-        setState(
-          () => formError = 'Could not publish. Check verification, pricing and required fields.',
-        );
-      }
+      Navigator.pop(context, listing);
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        formError = error.message;
+        if (error.statusCode == 429) remainingOffers = 0;
+      });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => formError = 'Could not save the opportunity. Try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -211,11 +305,41 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
         border: const OutlineInputBorder(),
       ),
       validator: (value) {
-        if (required && (value ?? '').trim().isEmpty) return 'Required';
-        if (key == 'description' && (value ?? '').trim().length < 10)
+        final trimmed = (value ?? '').trim();
+        if (required && trimmed.isEmpty) return 'Required';
+        if (key == 'description' && trimmed.length < 10) {
           return 'Add a little more detail';
+        }
+        if (key == 'skills' && skills.isEmpty) return 'Add at least one skill';
         return null;
       },
+    ),
+  );
+
+  Widget _dropdown<T>({
+    required String label,
+    required T value,
+    required Map<T, String> options,
+    required ValueChanged<T> onChanged,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: DropdownButtonFormField<T>(
+      initialValue: value,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+      items: options.entries
+          .map(
+            (entry) =>
+                DropdownMenuItem(value: entry.key, child: AppText(entry.value)),
+          )
+          .toList(),
+      onChanged: saving
+          ? null
+          : (selected) {
+              if (selected != null) onChanged(selected);
+            },
     ),
   );
 
@@ -234,10 +358,10 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
             children: [
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: AppText(
-                      'Publish an opportunity',
-                      style: TextStyle(
+                      editing ? 'Edit opportunity' : 'Publish an opportunity',
+                      style: const TextStyle(
                         fontSize: 23,
                         fontWeight: FontWeight.w800,
                         fontFamily: displayFont,
@@ -251,24 +375,26 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: AppText('Job vacancy')),
-                  ButtonSegment(
-                    value: true,
-                    label: AppText('Freelance project'),
-                  ),
-                ],
-                selected: {isProject},
-                onSelectionChanged: saving
-                    ? null
-                    : (values) => setState(() {
-                        isProject = values.first;
-                        _fields['price']!.clear();
-                        formError = null;
-                      }),
-              ),
+              if (!editing) ...[
+                const SizedBox(height: 8),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: AppText('Job vacancy')),
+                    ButtonSegment(
+                      value: true,
+                      label: AppText('Freelance project'),
+                    ),
+                  ],
+                  selected: {isProject},
+                  onSelectionChanged: saving
+                      ? null
+                      : (values) => setState(() {
+                          isProject = values.first;
+                          _fields['price']!.clear();
+                          formError = null;
+                        }),
+                ),
+              ],
               const SizedBox(height: 14),
               Flexible(
                 child: SingleChildScrollView(
@@ -281,42 +407,25 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                           'title',
                           isProject ? 'Project title' : 'Job title',
                         ),
-                        DropdownButtonFormField<String>(
-                          initialValue: category,
-                          decoration: const InputDecoration(
-                            labelText: 'Specialty',
-                            border: OutlineInputBorder(),
-                          ),
-                          items:
-                              [
-                                    'Graphic design',
-                                    'UI / UX design',
-                                    'Illustration',
-                                    'Motion design',
-                                    'Photography',
-                                    'Writing',
-                                    'Marketing',
-                                    'Development',
-                                    'Other',
-                                  ]
-                                  .map(
-                                    (value) => DropdownMenuItem(
-                                      value: value,
-                                      child: AppText(value),
-                                    ),
-                                  )
-                                  .toList(),
-                          onChanged: (value) {
-                            if (value != null) setState(() => category = value);
+                        _dropdown<String>(
+                          label: 'Specialty',
+                          value: category,
+                          options: {
+                            for (final value in _categories) value: value,
                           },
+                          onChanged: (value) =>
+                              setState(() => category = value),
                         ),
-                        const SizedBox(height: 14),
                         _field(
                           'description',
                           isProject ? 'Project description' : 'Job description',
                           lines: 3,
                         ),
-                        _field('skills', 'Required skills'),
+                        _field(
+                          'skills',
+                          'Required skills',
+                          hint: 'Figma, UI design',
+                        ),
                         TextFormField(
                           key: const ValueKey('opportunity-price'),
                           controller: _fields['price'],
@@ -340,40 +449,39 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                               ? 'Enter a valid positive price'
                               : null,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 14),
                         if (!isProject) ...[
-                          DropdownButtonFormField<String>(
-                            initialValue: salaryPeriod,
-                            decoration: const InputDecoration(
-                              labelText: 'Salary period',
-                              border: OutlineInputBorder(),
-                            ),
-                            items: ['Monthly', 'Hourly', 'Weekly', 'Yearly']
-                                .map(
-                                  (value) => DropdownMenuItem(
-                                    value: value,
-                                    child: AppText(value),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              if (value != null)
-                                setState(() => salaryPeriod = value);
+                          _dropdown<String>(
+                            label: 'Salary period',
+                            value: salaryPeriod,
+                            options: const {
+                              'Monthly': 'Monthly',
+                              'Hourly': 'Hourly',
+                              'Weekly': 'Weekly',
+                              'Yearly': 'Yearly',
                             },
+                            onChanged: (value) =>
+                                setState(() => salaryPeriod = value),
                           ),
-                          const SizedBox(height: 14),
+                          _dropdown<String>(
+                            label: 'Employment type',
+                            value: employmentType,
+                            options: _employmentTypes,
+                            onChanged: (value) =>
+                                setState(() => employmentType = value),
+                          ),
                         ],
-                        if (isProject && amount != null) ...[
-                          AppText('Total project fee: ${egp(amount!)}'),
-                          AppText(
-                            'Workfolio commission (6%): ${egp(projectCommissionMinor(amount!))}',
-                          ),
-                          AppText(
-                            'Freelancer net earnings (94%): ${egp(projectNetMinor(amount!))}',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 14),
-                        ],
+                        _dropdown<String>(
+                          label: 'Work mode',
+                          value: workMode,
+                          options: const {
+                            'remote': 'Remote',
+                            'onsite': 'On-site',
+                            'hybrid': 'Hybrid',
+                          },
+                          onChanged: (value) =>
+                              setState(() => workMode = value),
+                        ),
                         if (isProject) ...[
                           _field(
                             'deliverables',
@@ -386,32 +494,46 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                             lines: 2,
                             required: false,
                           ),
+                          _field(
+                            'experience',
+                            'Experience level',
+                            required: false,
+                          ),
                           _field('location', 'Work location', required: false),
                         ] else ...[
                           _field('experience', 'Experience level'),
-                          _field('employment', 'Employment type'),
-                          _field('location', 'Work location'),
+                          _field('location', 'Work location', required: false),
                           _field(
                             'requirements',
                             'Application requirements',
                             lines: 2,
+                            required: false,
                           ),
-                          const AppText(
-                            'Sponsored placement is optional and purchased separately after publishing.',
+                        ],
+                        if (isProject && amount != null) ...[
+                          AppText('Total project fee: ${egp(amount!)}'),
+                          AppText(
+                            'Workfolio commission (6%): ${egp(projectCommissionMinor(amount!))}',
                           ),
+                          AppText(
+                            'Freelancer net earnings (94%): ${egp(projectNetMinor(amount!))}',
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 14),
                         ],
                         const SizedBox(height: 8),
                         OutlinedButton.icon(
                           onPressed: () async {
-                            final now = DateUtilsLocal.today();
+                            final now = _today();
                             final picked = await showDatePicker(
                               context: context,
                               initialDate: deadline ?? now,
                               firstDate: now,
                               lastDate: now.add(const Duration(days: 730)),
                             );
-                            if (picked != null && mounted)
+                            if (picked != null && mounted) {
                               setState(() => deadline = picked);
+                            }
                           },
                           icon: const Icon(Icons.calendar_month),
                           label: AppText(
@@ -419,14 +541,10 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                                 ? (isProject
                                       ? 'Project deadline'
                                       : 'Application deadline')
-                                : MaterialLocalizations.of(context)
-                                      .formatMediumDate(deadline!),
+                                : MaterialLocalizations.of(
+                                    context,
+                                  ).formatMediumDate(deadline!),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        const AppText(
-                          'Local preview: listings are stored on this device until a backend is connected.',
-                          style: TextStyle(fontSize: 12),
                         ),
                       ],
                     ),
@@ -439,15 +557,16 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                   'Only verified individual Hirers and active Business Suite Pro companies can post opportunities.',
                   style: TextStyle(color: orange),
                 )
-              else if (!OpportunityStore.instance.canPublish)
-                const AppText(
-                  'Your weekly offer limit has been reached.',
-                  style: TextStyle(color: orange),
-                )
-              else if (amount == null)
-                const AppText(
-                  'Enter a valid price to enable publishing.',
-                  style: TextStyle(color: orange),
+              else if (quotaLoaded && remainingOffers != null)
+                AppText(
+                  remainingOffers == 0
+                      ? 'Your weekly offer limit has been reached.'
+                      : '$remainingOffers of ${quotaLimit ?? 5} offers remaining this week'
+                            '${quotaUsed == null ? '' : ' ($quotaUsed used)'}',
+                  style: TextStyle(
+                    color: remainingOffers == 0 ? orange : null,
+                    fontSize: 12,
+                  ),
                 ),
               if (formError != null)
                 AppText(formError!, style: const TextStyle(color: orange)),
@@ -457,10 +576,17 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                 onPressed:
                     saving ||
                         amount == null ||
-                        !OpportunityStore.instance.canPublish
+                        !AccountStore.instance.canPublishOpportunities ||
+                        remainingOffers == 0
                     ? null
                     : _submit,
-                child: AppText(saving ? 'Publishing…' : 'Publish opportunity'),
+                child: AppText(
+                  saving
+                      ? 'Publishing…'
+                      : editing
+                      ? 'Save changes'
+                      : 'Publish opportunity',
+                ),
               ),
             ],
           ),
@@ -468,4 +594,9 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
       ),
     ),
   );
+}
+
+DateTime _today() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
 }

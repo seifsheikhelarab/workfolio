@@ -1,0 +1,526 @@
+import 'package:flutter/material.dart';
+
+import '../data/api_client.dart';
+import '../data/payment_data.dart';
+import '../widgets/common.dart';
+import 'opportunity_form.dart';
+
+/// Hirer/company management surface for the opportunities they published.
+class OpportunityManagePage extends StatelessWidget {
+  const OpportunityManagePage({super.key, this.initialProjects = false});
+
+  final bool initialProjects;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    body: SafeArea(
+      bottom: false,
+      child: PageFrame(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextButton.icon(
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(Icons.arrow_back),
+              label: const AppText('Back'),
+            ),
+            const SizedBox(height: 4),
+            const AppText(
+              'Hiring & projects',
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            OpportunityManageView(initialProjects: initialProjects),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class OpportunityManageView extends StatefulWidget {
+  const OpportunityManageView({super.key, this.initialProjects = false});
+
+  final bool initialProjects;
+
+  @override
+  State<OpportunityManageView> createState() => _OpportunityManageViewState();
+}
+
+class _OpportunityManageViewState extends State<OpportunityManageView> {
+  late bool _projectsOnly = widget.initialProjects;
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final items = _projectsOnly
+          ? await ApiClient.instance.myProjects()
+          : await ApiClient.instance.myJobs();
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load your opportunities.';
+        _loading = false;
+      });
+    }
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: AppText(message)));
+  }
+
+  Future<void> _edit(Map<String, dynamic> item) async {
+    final updated = await showOpportunityForm(
+      context,
+      initialProject: _projectsOnly,
+      existing: item,
+    );
+    if (updated != null && mounted) _load();
+  }
+
+  Future<void> _toggleStatus(Map<String, dynamic> item) async {
+    final id = item['id'] as String;
+    final closing = item['status'] == 'open';
+    try {
+      final updated = _projectsOnly
+          ? await ApiClient.instance.updateProject(id, {
+              'status': closing ? 'closed' : 'open',
+            })
+          : await ApiClient.instance.updateJob(id, {
+              'status': closing ? 'closed' : 'open',
+            });
+      if (!mounted) return;
+      setState(() {
+        final index = _items.indexWhere((entry) => entry['id'] == id);
+        if (index >= 0) _items[index] = updated;
+      });
+      _snack(closing ? 'Opportunity closed' : 'Opportunity reopened');
+    } on ApiException catch (error) {
+      if (mounted) _snack(error.message);
+    } catch (_) {
+      if (mounted) _snack('Could not reach the server.');
+    }
+  }
+
+  Future<void> _delete(Map<String, dynamic> item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const AppText('Delete this opportunity?'),
+        content: AppText(item['title'] as String? ?? ''),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const AppText('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const AppText('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      if (_projectsOnly) {
+        await ApiClient.instance.deleteProject(item['id'] as String);
+      } else {
+        await ApiClient.instance.deleteJob(item['id'] as String);
+      }
+      if (!mounted) return;
+      setState(
+        () => _items = [
+          for (final entry in _items)
+            if (entry['id'] != item['id']) entry,
+        ],
+      );
+      _snack('Opportunity deleted');
+    } on ApiException catch (error) {
+      if (mounted) _snack(error.message);
+    } catch (_) {
+      if (mounted) _snack('Could not reach the server.');
+    }
+  }
+
+  Future<void> _applications(Map<String, dynamic> item) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _ApplicationsSheet(
+        project: _projectsOnly,
+        listingId: item['id'] as String,
+        title: item['title'] as String? ?? 'Applications',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: AppText('My jobs')),
+            ButtonSegment(value: true, label: AppText('My projects')),
+          ],
+          selected: {_projectsOnly},
+          onSelectionChanged: (values) {
+            setState(() => _projectsOnly = values.first);
+            _load();
+          },
+        ),
+        const SizedBox(height: 16),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          Column(
+            children: [
+              AppText(_error!),
+              TextButton(onPressed: _load, child: const AppText('Retry')),
+            ],
+          )
+        else if (_items.isEmpty)
+          CardBox(
+            child: AppText(
+              _projectsOnly
+                  ? 'You have not published any projects yet.'
+                  : 'You have not published any jobs yet.',
+            ),
+          )
+        else
+          for (final item in _items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: CardBox(
+                key: ValueKey('manage-${item['id']}'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppText(
+                            item['title'] as String? ?? '',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: dark ? canvas : navy,
+                            ),
+                          ),
+                        ),
+                        Chip(
+                          label: AppText(item['status'] as String? ?? 'open'),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    AppText(
+                      [
+                        item['category'] as String? ??
+                            item['specialty'] as String? ??
+                            '',
+                        egp(item['compensationMinor'] as int? ?? 0),
+                        if (item['deadline'] != null)
+                          'Deadline ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(item['deadline'] as String))}',
+                      ].where((value) => value.isNotEmpty).join(' · '),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: dark ? orange : Colors.black54,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => _edit(item),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          label: const AppText('Edit'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _applications(item),
+                          icon: const Icon(Icons.people_outline, size: 18),
+                          label: const AppText('Applications'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => _toggleStatus(item),
+                          icon: Icon(
+                            item['status'] == 'open'
+                                ? Icons.pause_circle_outline
+                                : Icons.play_circle_outline,
+                            size: 18,
+                          ),
+                          label: AppText(
+                            item['status'] == 'open' ? 'Close' : 'Reopen',
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => _delete(item),
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const AppText('Delete'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+class _ApplicationsSheet extends StatefulWidget {
+  const _ApplicationsSheet({
+    required this.project,
+    required this.listingId,
+    required this.title,
+  });
+
+  final bool project;
+  final String listingId;
+  final String title;
+
+  @override
+  State<_ApplicationsSheet> createState() => _ApplicationsSheetState();
+}
+
+class _ApplicationsSheetState extends State<_ApplicationsSheet> {
+  List<Map<String, dynamic>> _items = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final items = widget.project
+          ? await ApiClient.instance.projectApplications(widget.listingId)
+          : await ApiClient.instance.jobApplications(widget.listingId);
+      if (!mounted) return;
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not load applications.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _setStatus(
+    Map<String, dynamic> application,
+    String status,
+  ) async {
+    try {
+      final updated = widget.project
+          ? await ApiClient.instance.updateProjectApplication(
+              widget.listingId,
+              application['id'] as String,
+              status,
+            )
+          : await ApiClient.instance.updateJobApplication(
+              widget.listingId,
+              application['id'] as String,
+              status,
+            );
+      if (!mounted) return;
+      setState(() {
+        final index = _items.indexWhere(
+          (entry) => entry['id'] == application['id'],
+        );
+        if (index >= 0) _items[index] = {..._items[index], ...updated};
+      });
+    } on ApiException catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: AppText(error.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('Could not reach the server.')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return GlassSurface(
+      radius: 24,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          24,
+          24,
+          MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * .8,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AppText(
+                      'Applications · ${widget.title}',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: dark ? canvas : navy,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error != null)
+                AppText(_error!)
+              else if (_items.isEmpty)
+                const AppText('No applications yet.')
+              else
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        for (final application in _items)
+                          _ApplicationTile(
+                            application: application,
+                            project: widget.project,
+                            onStatus: (status) =>
+                                _setStatus(application, status),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ApplicationTile extends StatelessWidget {
+  const _ApplicationTile({
+    required this.application,
+    required this.project,
+    required this.onStatus,
+  });
+
+  final Map<String, dynamic> application;
+  final bool project;
+  final ValueChanged<String> onStatus;
+
+  @override
+  Widget build(BuildContext context) {
+    final applicant =
+        application['applicant'] as Map<String, dynamic>? ?? const {};
+    final status = application['status'] as String? ?? 'pending';
+    final message = application[project ? 'proposal' : 'note'] as String? ?? '';
+    return CardBox(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: AppText(
+                  applicant['name'] as String? ?? 'Applicant',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              Chip(
+                label: AppText(status),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+          AppText(
+            [
+              applicant['headline'] as String? ?? '',
+              applicant['email'] as String? ?? '',
+            ].where((value) => value.isNotEmpty).join(' · '),
+            style: const TextStyle(fontSize: 12),
+          ),
+          if (message.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            AppText(message, style: const TextStyle(height: 1.4)),
+          ],
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final option in const ['reviewing', 'accepted', 'rejected'])
+                TextButton(
+                  onPressed: status == option ? null : () => onStatus(option),
+                  child: AppText(switch (option) {
+                    'reviewing' => 'Review',
+                    'accepted' => 'Accept',
+                    _ => 'Reject',
+                  }),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

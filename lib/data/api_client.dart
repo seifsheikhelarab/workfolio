@@ -33,7 +33,8 @@ String contentTypeForImage(List<int> bytes) {
   return 'image/jpeg';
 }
 
-class ApiException implements Exception {  ApiException(this.statusCode, this.code, this.message);
+class ApiException implements Exception {
+  ApiException(this.statusCode, this.code, this.message);
 
   final int statusCode;
   final String code;
@@ -101,8 +102,7 @@ class ApiClient {
   }) async {
     final headers = <String, String>{
       if (body != null) 'content-type': 'application/json',
-      if (authenticated && _token != null)
-        'authorization': 'Bearer $_token',
+      if (authenticated && _token != null) 'authorization': 'Bearer $_token',
     };
     final encoded = body == null ? null : jsonEncode(body);
     final uri = _uri(path);
@@ -119,7 +119,9 @@ class ApiClient {
     _lastAuthToken = response.headers['set-auth-token'];
     final decoded = text.isEmpty ? <String, dynamic>{} : jsonDecode(text);
     if (response.statusCode >= 400) {
-      final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      final map = decoded is Map<String, dynamic>
+          ? decoded
+          : <String, dynamic>{};
       final error = map['error'];
       final code = error is Map
           ? error['code'] as String?
@@ -210,10 +212,7 @@ class ApiClient {
   }) => _request(
     'POST',
     '/api/auth/request-password-reset',
-    body: {
-      'email': email,
-      if (redirectTo != null) 'redirectTo': redirectTo,
-    },
+    body: {'email': email, if (redirectTo != null) 'redirectTo': redirectTo},
     authenticated: false,
   );
 
@@ -247,10 +246,7 @@ class ApiClient {
   }) => _request(
     'POST',
     '/api/auth/send-verification-email',
-    body: {
-      'email': email,
-      if (callbackURL != null) 'callbackURL': callbackURL,
-    },
+    body: {'email': email, if (callbackURL != null) 'callbackURL': callbackURL},
     authenticated: false,
   );
 
@@ -263,10 +259,7 @@ class ApiClient {
       if (callbackURL != null) 'callbackURL': callbackURL,
     };
     final suffix = query.entries
-        .map(
-          (entry) =>
-              '${entry.key}=${Uri.encodeQueryComponent(entry.value)}',
-        )
+        .map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}')
         .join('&');
     return _request(
       'GET',
@@ -284,10 +277,11 @@ class ApiClient {
     List<Map<String, String>> consents,
   ) => _request('POST', '/api/v1/me/consents', body: {'consents': consents});
 
-  Future<Map<String, dynamic>> deleteAccount({String? password}) =>
-      _request('POST', '/api/v1/me/delete-account', body: {
-        if (password != null) 'password': password,
-      });
+  Future<Map<String, dynamic>> deleteAccount({String? password}) => _request(
+    'POST',
+    '/api/v1/me/delete-account',
+    body: {if (password != null) 'password': password},
+  );
 
   Future<Map<String, dynamic>> feed({
     String? cursor,
@@ -318,7 +312,11 @@ class ApiClient {
       _request('POST', '/api/v1/posts/$postId/interest');
 
   Future<Map<String, dynamic>> reportPost(String postId, String reason) =>
-      _request('POST', '/api/v1/posts/$postId/report', body: {'reason': reason});
+      _request(
+        'POST',
+        '/api/v1/posts/$postId/report',
+        body: {'reason': reason},
+      );
 
   Future<Map<String, dynamic>> translatePost(
     String postId,
@@ -342,12 +340,12 @@ class ApiClient {
   Future<Map<String, dynamic>> addComment(String postId, String body) =>
       _request('POST', '/api/v1/posts/$postId/comments', body: {'body': body});
 
-  Future<Map<String, dynamic>> reactToComment(
-    String commentId,
-    String type,
-  ) => _request('POST', '/api/v1/comments/$commentId/reaction', body: {
-    'type': type,
-  });
+  Future<Map<String, dynamic>> reactToComment(String commentId, String type) =>
+      _request(
+        'POST',
+        '/api/v1/comments/$commentId/reaction',
+        body: {'type': type},
+      );
 
   Future<Map<String, dynamic>> conversations() =>
       _request('GET', '/api/v1/messages/conversations');
@@ -355,10 +353,11 @@ class ApiClient {
   Future<Map<String, dynamic>> conversationMessages(String id) =>
       _request('GET', '/api/v1/messages/conversations/$id/messages');
 
-  Future<Map<String, dynamic>> sendMessage(String id, String body) =>
-      _request('POST', '/api/v1/messages/conversations/$id/messages', body: {
-        'body': body,
-      });
+  Future<Map<String, dynamic>> sendMessage(String id, String body) => _request(
+    'POST',
+    '/api/v1/messages/conversations/$id/messages',
+    body: {'body': body},
+  );
 
   Future<void> readConversation(String id) async {
     await _request('POST', '/api/v1/messages/conversations/$id/read');
@@ -371,21 +370,21 @@ class ApiClient {
     required String category,
     required String subject,
     required String question,
-  }) => _request('POST', '/api/v1/consultations', body: {
-    'category': category,
-    'subject': subject,
-    'question': question,
-  });
+  }) => _request(
+    'POST',
+    '/api/v1/consultations',
+    body: {'category': category, 'subject': subject, 'question': question},
+  );
 
   Future<Map<String, dynamic>> adminConsultations() =>
       _request('GET', '/api/v1/admin/consultations');
 
-  Future<Map<String, dynamic>> answerConsultation(
-    String id,
-    String response,
-  ) => _request('PATCH', '/api/v1/admin/consultations/$id', body: {
-    'response': response,
-  });
+  Future<Map<String, dynamic>> answerConsultation(String id, String response) =>
+      _request(
+        'PATCH',
+        '/api/v1/admin/consultations/$id',
+        body: {'response': response},
+      );
   Future<List<Map<String, dynamic>>> freelancers({
     String? specialty,
     String? q,
@@ -425,17 +424,12 @@ class ApiClient {
         .cast<Map<String, dynamic>>();
   }
 
-  Future<Map<String, dynamic>> createProject({
-    required String title,
-    required String specialty,
-    required String description,
-    String budgetText = '',
-  }) => _request('POST', '/api/v1/projects', body: {
-    'title': title,
-    'specialty': specialty,
-    'description': description,
-    'budgetText': budgetText,
-  });
+  static List<Map<String, dynamic>> _itemsOf(Map<String, dynamic> data) =>
+      (data['data'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+
+  String _query(Map<String, String> query) => query.isEmpty
+      ? ''
+      : '?${query.entries.map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}').join('&')}';
 
   Future<Map<String, dynamic>> jobs({
     String? q,
@@ -449,10 +443,23 @@ class ApiClient {
       if (employmentType != null) 'employmentType': employmentType,
       if (cursor != null) 'cursor': cursor,
     };
-    final suffix = query.isEmpty
-        ? ''
-        : '?${query.entries.map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}').join('&')}';
+    final suffix = _query(query);
     return _request('GET', '/api/v1/jobs$suffix');
+  }
+
+  Future<Map<String, dynamic>> job(String id) =>
+      _request('GET', '/api/v1/jobs/$id');
+
+  Future<Map<String, dynamic>> createJob(Map<String, dynamic> body) =>
+      _request('POST', '/api/v1/jobs', body: body);
+
+  Future<Map<String, dynamic>> updateJob(
+    String id,
+    Map<String, dynamic> body,
+  ) => _request('PATCH', '/api/v1/jobs/$id', body: body);
+
+  Future<void> deleteJob(String id) async {
+    await _request('DELETE', '/api/v1/jobs/$id');
   }
 
   Future<Map<String, dynamic>> toggleJobSave(String jobId) =>
@@ -460,6 +467,103 @@ class ApiClient {
 
   Future<Map<String, dynamic>> applyToJob(String jobId, {String note = ''}) =>
       _request('POST', '/api/v1/jobs/$jobId/apply', body: {'note': note});
+
+  Future<Map<String, dynamic>> withdrawJobApplication(String jobId) =>
+      _request('POST', '/api/v1/jobs/$jobId/apply/withdraw');
+
+  Future<List<Map<String, dynamic>>> jobApplications(String jobId) async =>
+      _itemsOf(await _request('GET', '/api/v1/jobs/$jobId/applications'));
+
+  Future<Map<String, dynamic>> updateJobApplication(
+    String jobId,
+    String applicationId,
+    String status,
+  ) => _request(
+    'PATCH',
+    '/api/v1/jobs/$jobId/applications/$applicationId',
+    body: {'status': status},
+  );
+
+  Future<Map<String, dynamic>> opportunityQuota() =>
+      _request('GET', '/api/v1/me/opportunity-quota');
+
+  Future<List<Map<String, dynamic>>> myJobs() async =>
+      _itemsOf(await _request('GET', '/api/v1/me/jobs'));
+
+  Future<List<Map<String, dynamic>>> myJobApplications() async =>
+      _itemsOf(await _request('GET', '/api/v1/me/applications'));
+
+  Future<List<Map<String, dynamic>>> savedJobs() async =>
+      _itemsOf(await _request('GET', '/api/v1/me/saved-jobs'));
+
+  Future<Map<String, dynamic>> projects({
+    String? q,
+    String? specialty,
+    String? workMode,
+    String? status,
+    String? cursor,
+  }) => _request(
+    'GET',
+    '/api/v1/projects${_query({if (q != null && q.isNotEmpty) 'q': q, if (specialty != null && specialty.isNotEmpty) 'specialty': specialty, if (workMode != null) 'workMode': workMode, if (status != null) 'status': status, if (cursor != null) 'cursor': cursor})}',
+  );
+
+  Future<Map<String, dynamic>> createProject(Map<String, dynamic> body) =>
+      _request('POST', '/api/v1/projects', body: body);
+
+  Future<Map<String, dynamic>> project(String id) =>
+      _request('GET', '/api/v1/projects/$id');
+
+  Future<Map<String, dynamic>> updateProject(
+    String id,
+    Map<String, dynamic> body,
+  ) => _request('PATCH', '/api/v1/projects/$id', body: body);
+
+  Future<void> deleteProject(String id) async {
+    await _request('DELETE', '/api/v1/projects/$id');
+  }
+
+  Future<Map<String, dynamic>> toggleProjectInterest(String id) =>
+      _request('POST', '/api/v1/projects/$id/interest');
+
+  Future<Map<String, dynamic>> toggleProjectSave(String id) =>
+      _request('POST', '/api/v1/projects/$id/save');
+
+  Future<Map<String, dynamic>> applyToProject(
+    String id, {
+    required String proposal,
+  }) => _request(
+    'POST',
+    '/api/v1/projects/$id/apply',
+    body: {'proposal': proposal},
+  );
+
+  Future<Map<String, dynamic>> withdrawProjectApplication(String id) =>
+      _request('POST', '/api/v1/projects/$id/apply/withdraw');
+
+  Future<List<Map<String, dynamic>>> projectApplications(
+    String projectId,
+  ) async => _itemsOf(
+    await _request('GET', '/api/v1/projects/$projectId/applications'),
+  );
+
+  Future<Map<String, dynamic>> updateProjectApplication(
+    String projectId,
+    String applicationId,
+    String status,
+  ) => _request(
+    'PATCH',
+    '/api/v1/projects/$projectId/applications/$applicationId',
+    body: {'status': status},
+  );
+
+  Future<List<Map<String, dynamic>>> myProjects() async =>
+      _itemsOf(await _request('GET', '/api/v1/me/projects'));
+
+  Future<List<Map<String, dynamic>>> savedProjects() async =>
+      _itemsOf(await _request('GET', '/api/v1/me/saved-projects'));
+
+  Future<List<Map<String, dynamic>>> myProjectApplications() async =>
+      _itemsOf(await _request('GET', '/api/v1/me/project-applications'));
 
   Future<Map<String, dynamic>> notifications() =>
       _request('GET', '/api/v1/notifications');
@@ -483,14 +587,12 @@ class ApiClient {
   Future<Map<String, dynamic>> unblockProfile(String userId) =>
       _request('DELETE', '/api/v1/profiles/$userId/block');
 
-  Future<Map<String, dynamic>> reportProfile(
-    String userId,
-    String reason,
-  ) => _request(
-    'POST',
-    '/api/v1/profiles/$userId/report',
-    body: {'reason': reason},
-  );
+  Future<Map<String, dynamic>> reportProfile(String userId, String reason) =>
+      _request(
+        'POST',
+        '/api/v1/profiles/$userId/report',
+        body: {'reason': reason},
+      );
 
   Future<Map<String, dynamic>> reviewProfile(
     String userId, {
@@ -518,11 +620,11 @@ class ApiClient {
     required String body,
     String kind = 'text',
     List<String> tags = const [],
-  }) => _request('POST', '/api/v1/posts', body: {
-    'body': body,
-    'kind': kind,
-    'tags': tags,
-  });
+  }) => _request(
+    'POST',
+    '/api/v1/posts',
+    body: {'body': body, 'kind': kind, 'tags': tags},
+  );
 
   Future<Map<String, dynamic>> myPortfolio() =>
       _request('GET', '/api/v1/me/portfolio');
@@ -531,26 +633,30 @@ class ApiClient {
     required String title,
     required String description,
     String? imageKey,
-  }) => _request('POST', '/api/v1/me/portfolio', body: {
-    'title': title,
-    'description': description,
-    if (imageKey != null) 'imageKey': imageKey,
-  });
+  }) => _request(
+    'POST',
+    '/api/v1/me/portfolio',
+    body: {
+      'title': title,
+      'description': description,
+      if (imageKey != null) 'imageKey': imageKey,
+    },
+  );
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> body) =>
       _request('PATCH', '/api/v1/me/profile', body: body);
 
-  Future<Map<String, dynamic>> updateUser({String? name}) =>
-      _request('POST', '/api/auth/update-user', body: {
-        if (name != null) 'name': name,
-      });
+  Future<Map<String, dynamic>> updateUser({String? name}) => _request(
+    'POST',
+    '/api/auth/update-user',
+    body: {if (name != null) 'name': name},
+  );
 
   Future<Map<String, dynamic>> updateSettings(Map<String, dynamic> body) =>
       _request('PATCH', '/api/v1/me/settings', body: body);
 
-  Future<Map<String, dynamic>> submitVerification(
-    Map<String, dynamic> body,
-  ) => _request('POST', '/api/v1/me/verification', body: body);
+  Future<Map<String, dynamic>> submitVerification(Map<String, dynamic> body) =>
+      _request('POST', '/api/v1/me/verification', body: body);
 
   Future<List<Map<String, dynamic>>> myVerification() async {
     final data = await _request('GET', '/api/v1/me/verification');
@@ -571,11 +677,11 @@ class ApiClient {
     required String type,
     required String subject,
     required String body,
-  }) => _request('POST', '/api/v1/feedback', body: {
-    'type': type,
-    'subject': subject,
-    'body': body,
-  });
+  }) => _request(
+    'POST',
+    '/api/v1/feedback',
+    body: {'type': type, 'subject': subject, 'body': body},
+  );
 
   Future<String> uploadBytes({
     required String area,
