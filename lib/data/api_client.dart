@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,8 +53,12 @@ class ApiClient {
   );
   static const String _tokenKey = 'auth_token';
 
-  final http.Client _client = http.Client();
+  http.Client _client = http.Client();
   String? _token;
+
+  /// Replaces the HTTP client, e.g. with a `MockClient` in widget tests.
+  @visibleForTesting
+  set httpClient(http.Client client) => _client = client;
 
   void Function()? onUnauthorized;
 

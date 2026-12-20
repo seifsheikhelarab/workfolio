@@ -72,6 +72,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     'repost' => Icons.repeat_rounded,
     'follow' => Icons.person_add_alt_1_rounded,
     'comment' => Icons.mode_comment_rounded,
+    'comment_reply' => Icons.reply_rounded,
     'comment_reaction' => Icons.add_reaction_rounded,
     _ => Icons.notifications_rounded,
   };

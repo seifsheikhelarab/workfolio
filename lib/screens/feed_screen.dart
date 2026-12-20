@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../data/account_store.dart';
+import '../data/activity_store.dart';
 import '../data/api_client.dart';
 import '../data/feed_store.dart';
+import '../data/profile_content_store.dart';
 import '../widgets/feed_cards.dart';
 import '../widgets/common.dart';
 
@@ -26,6 +28,8 @@ class FeedPage extends StatefulWidget {
 }
 
 class _FeedPageState extends State<FeedPage> {
+  bool followingOnly = false;
+
   @override
   void initState() {
     super.initState();
@@ -42,9 +46,12 @@ class _FeedPageState extends State<FeedPage> {
     );
   }
 
+  bool get _canPost =>
+      widget.canPost && AccountStore.instance.canPublishSocialPosts;
+
   Future<void> createPost() async {
-    if (!widget.canPost) {
-      showMessage('Verification is pending. Posting unlocks after approval.');
+    if (!_canPost) {
+      showMessage(AccountStore.instance.postRestrictionMessage);
       return;
     }
     final result = await showDialog<String>(
@@ -68,17 +75,27 @@ class _FeedPageState extends State<FeedPage> {
   }
 
   void showImageMessage() {
-    showMessage('Image upload is not connected yet.');
+    showMessage(
+      _canPost
+          ? 'Image upload is not connected yet.'
+          : AccountStore.instance.postRestrictionMessage,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return PageFrame(
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final narrow =
-              box.maxWidth < 900 &&
-              !(widget.foldableOpen && box.maxWidth >= 600);
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        ActivityStore.instance.followedProfiles,
+        AccountStore.instance,
+        ProfileContentStore.instance,
+      ]),
+      builder: (context, _) => PageFrame(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final narrow =
+                box.maxWidth < 900 &&
+                !(widget.foldableOpen && box.maxWidth >= 600);
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,6 +123,16 @@ class _FeedPageState extends State<FeedPage> {
                 ),
               ),
               const SizedBox(height: 22),
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: AppText('Explore')),
+                  ButtonSegment(value: true, label: AppText('Following')),
+                ],
+                selected: {followingOnly},
+                onSelectionChanged: (values) =>
+                    setState(() => followingOnly = values.first),
+              ),
+              const SizedBox(height: 16),
               Flex(
                 direction: narrow ? Axis.vertical : Axis.horizontal,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,13 +144,22 @@ class _FeedPageState extends State<FeedPage> {
                         Composer(
                           onCreatePost: createPost,
                           onImageTap: showImageMessage,
+                          canPost: _canPost,
                         ),
                         const SizedBox(height: 16),
                         AnimatedBuilder(
                           animation: FeedStore.instance,
                           builder: (context, _) {
                             final store = FeedStore.instance;
-                            if (store.loading && store.posts.isEmpty) {
+                            final posts = followingOnly
+                                ? store.posts
+                                      .where(
+                                        (post) => ActivityStore.instance
+                                            .isFollowing(post.authorName),
+                                      )
+                                      .toList()
+                                : store.posts;
+                            if (store.loading && posts.isEmpty) {
                               return const Padding(
                                 padding: EdgeInsets.symmetric(vertical: 30),
                                 child: Center(
@@ -143,7 +179,16 @@ class _FeedPageState extends State<FeedPage> {
                             }
                             return Column(
                               children: [
-                                for (final post in store.posts)
+                                if (followingOnly && posts.isEmpty)
+                                  const CardBox(
+                                    child: Padding(
+                                      padding: EdgeInsets.all(20),
+                                      child: AppText(
+                                        'No posts from followed accounts yet. Explore and follow people to see their updates here.',
+                                      ),
+                                    ),
+                                  ),
+                                for (final post in posts)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 16),
                                     child: post.kind == 'project'
@@ -169,24 +214,26 @@ class _FeedPageState extends State<FeedPage> {
                       ],
                     ),
                   ),
-                  if (!narrow) const SizedBox(width: 20),
-                  SizedBox(
-                    width: narrow ? double.infinity : 295,
-                    child: Column(
-                      children: [
-                        WelcomeCard(onJobs: widget.onJobs),
-                        const SizedBox(height: 16),
-                        TalentCard(onHire: widget.onHire),
-                        const SizedBox(height: 16),
-                        TrendingCard(onSkillTap: widget.onSkillTap),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
+                    if (!narrow) const SizedBox(width: 20),
+                    if (!followingOnly)
+                      SizedBox(
+                        width: narrow ? double.infinity : 295,
+                        child: Column(
+                          children: [
+                            WelcomeCard(onJobs: widget.onJobs),
+                            const SizedBox(height: 16),
+                            TalentCard(onHire: widget.onHire),
+                            const SizedBox(height: 16),
+                            TrendingCard(onSkillTap: widget.onSkillTap),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -219,80 +266,83 @@ class _CreatePostDialogState extends State<_CreatePostDialog> {
         child: Padding(
           padding: const EdgeInsets.all(22),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppText(
-              'Create a post',
-              style: TextStyle(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? canvas
-                    : navy,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              height: 180,
-              child: TextField(
-                controller: _controller,
-                autofocus: true,
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
-                textAlignVertical: TextAlignVertical.top,
-                expands: true,
-                maxLines: null,
-                minLines: null,
-                maxLength: 500,
-                decoration: InputDecoration(
-                  hintText: appString(context, 'What would you like to share?'),
-                  alignLabelWithHint: true,
-                  filled: true,
-                  fillColor: Theme.of(context).brightness == Brightness.dark
-                      ? const Color(0xff182536).withValues(alpha: .52)
-                      : Colors.white.withValues(alpha: .78),
-                  contentPadding: const EdgeInsets.all(15),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white24
-                          : const Color(0xffcbd9e5),
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white24
-                          : const Color(0xffcbd9e5),
-                    ),
-                  ),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppText(
+                'Create a post',
+                style: TextStyle(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? canvas
+                      : navy,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-            ),
-            const SizedBox(height: 15),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const AppText('Cancel'),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 180,
+                child: TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  textAlignVertical: TextAlignVertical.top,
+                  expands: true,
+                  maxLines: null,
+                  minLines: null,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    hintText: appString(
+                      context,
+                      'What would you like to share?',
+                    ),
+                    alignLabelWithHint: true,
+                    filled: true,
+                    fillColor: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xff182536).withValues(alpha: .52)
+                        : Colors.white.withValues(alpha: .78),
+                    contentPadding: const EdgeInsets.all(15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white24
+                            : const Color(0xffcbd9e5),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? Colors.white24
+                            : const Color(0xffcbd9e5),
+                      ),
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: navy),
-                  onPressed: () {
-                    final text = _controller.text.trim();
-                    if (text.isNotEmpty) Navigator.pop(context, text);
-                  },
-                  child: const AppText('Post'),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              const SizedBox(height: 15),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const AppText('Cancel'),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: navy),
+                    onPressed: () {
+                      final text = _controller.text.trim();
+                      if (text.isNotEmpty) Navigator.pop(context, text);
+                    },
+                    child: const AppText('Post'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -306,10 +356,12 @@ class Composer extends StatelessWidget {
     super.key,
     required this.onCreatePost,
     required this.onImageTap,
+    this.canPost = true,
   });
 
   final VoidCallback onCreatePost;
   final VoidCallback onImageTap;
+  final bool canPost;
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +385,11 @@ class Composer extends StatelessWidget {
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: AppText(
-                  'Share an update or a project...',
+                  canPost
+                      ? 'Share an update or a project...'
+                      : 'Verify your identity to post',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? orange
@@ -347,7 +403,10 @@ class Composer extends StatelessWidget {
           IconButton(
             tooltip: appString(context, 'Add image'),
             onPressed: onImageTap,
-            icon: const Icon(Icons.image_outlined, color: sky),
+            icon: Icon(
+              canPost ? Icons.image_outlined : Icons.lock_outline,
+              color: sky,
+            ),
           ),
         ],
       ),

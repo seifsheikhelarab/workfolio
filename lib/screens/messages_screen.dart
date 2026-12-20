@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../data/api_client.dart';
+import '../data/chat_safety.dart';
 import '../widgets/common.dart';
+import 'project_workspace_screen.dart';
 
 class _Conversation {
   _Conversation({
@@ -31,7 +33,9 @@ class _ChatMessage {
 }
 
 class MessagesPage extends StatefulWidget {
-  const MessagesPage({super.key});
+  const MessagesPage({super.key, this.onWorkspace});
+
+  final VoidCallback? onWorkspace;
 
   @override
   State<MessagesPage> createState() => _MessagesPageState();
@@ -46,6 +50,44 @@ class _MessagesPageState extends State<MessagesPage> {
   bool _showThreadOnSmallScreen = false;
   bool _loading = true;
   String? _error;
+  final _alerts = <int, Set<ChatSafetyReason>>{};
+
+  void _flag(ChatSafetyReason reason) {
+    setState(() => (_alerts[_selectedIndex] ??= {}).add(reason));
+  }
+
+  Future<void> _reportConversation() async {
+    final selected = _selectedIndex;
+    final report = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const AppText('Report conversation'),
+        content: const AppText(
+          'Report a suspected violation, harassment, payment issue, or project dispute.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const AppText('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const AppText('Report'),
+          ),
+        ],
+      ),
+    );
+    if (report == true && mounted) {
+      setState(
+        () => (_alerts[selected] ??= {}).add(ChatSafetyReason.userReport),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: AppText('Report alert created locally.'),
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -154,6 +196,18 @@ class _MessagesPageState extends State<MessagesPage> {
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty || _conversations.isEmpty) return;
+    final reason = checkChatMessage(text);
+    if (reason != null) {
+      _flag(reason);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: AppText(
+            'Message blocked. Remove external contact or bank/payment details and use Workfolio approved forms.',
+          ),
+        ),
+      );
+      return;
+    }
     final conversation = _conversations[_selectedIndex];
     try {
       await ApiClient.instance.sendMessage(conversation.id, text);
@@ -208,6 +262,29 @@ class _MessagesPageState extends State<MessagesPage> {
         AppText('Pick up where your next great collaboration starts.',
             style: TextStyle(color: dark ? orange : Colors.black54)),
         const SizedBox(height: 18),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _conversations.isEmpty
+                  ? null
+                  : () => showOfferDraft(
+                      context,
+                      _conversations[_selectedIndex].name,
+                    ),
+              icon: const Icon(Icons.description_outlined),
+              label: const AppText('Official offer draft'),
+            ),
+            if (widget.onWorkspace != null)
+              OutlinedButton.icon(
+                onPressed: widget.onWorkspace,
+                icon: const Icon(Icons.work_outline),
+                label: const AppText('Project workspace'),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
         SizedBox(
           height: 490,
           child: LayoutBuilder(builder: (context, constraints) {
@@ -290,6 +367,9 @@ class _MessagesPageState extends State<MessagesPage> {
                       onBack: () =>
                           setState(() => _showThreadOnSmallScreen = false),
                       onSend: _sendMessage,
+                      onReport: _reportConversation,
+                      hasAlert:
+                          _alerts[_selectedIndex]?.isNotEmpty ?? false,
                     ),
                   ),
               ]),
@@ -354,6 +434,8 @@ class _ChatThread extends StatelessWidget {
     required this.showBack,
     required this.onBack,
     required this.onSend,
+    required this.onReport,
+    required this.hasAlert,
   });
 
   final _Conversation conversation;
@@ -365,6 +447,8 @@ class _ChatThread extends StatelessWidget {
   final bool showBack;
   final VoidCallback onBack;
   final VoidCallback onSend;
+  final VoidCallback onReport;
+  final bool hasAlert;
 
   @override
   Widget build(BuildContext context) => Column(children: [
@@ -383,8 +467,34 @@ class _ChatThread extends StatelessWidget {
                   color: dark ? canvas : navy)),
           subtitle: AppText('Typically replies within a few hours',
               style: TextStyle(color: dark ? orange : null)),
+          trailing: IconButton(
+            onPressed: onReport,
+            tooltip: 'Report conversation',
+            icon: const Icon(Icons.flag_outlined),
+          ),
         ),
         Divider(height: 1, color: dark ? Colors.white24 : null),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: Row(children: [
+            Icon(
+              hasAlert ? Icons.warning_amber_rounded : Icons.lock_outline,
+              color: hasAlert ? orange : (dark ? sky : navy),
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AppText(
+                hasAlert
+                    ? 'Safety alert recorded in this preview.'
+                    : 'Keep chats private: do not share contact, phone or bank details.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: hasAlert ? orange : null),
+              ),
+            ),
+          ]),
+        ),
         Expanded(
           child: ListView.builder(
             controller: scrollController,

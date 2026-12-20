@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import '../data/api_client.dart';
 import '../widgets/common.dart';
 import '../widgets/follow_button.dart';
+import 'project_workspace_screen.dart';
 
 class TalentProfile extends StatefulWidget {
   const TalentProfile({
     super.key,
-    required this.userId,
+    this.userId = '',
+    this.name,
     required this.onMessage,
     required this.onBack,
   });
 
   final String userId;
+  final String? name;
   final VoidCallback onMessage;
   final VoidCallback onBack;
 
@@ -30,7 +33,12 @@ class _TalentProfileState extends State<TalentProfile> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.userId.isEmpty) {
+      _person = {'id': '', 'name': widget.name ?? 'Profile'};
+      _loading = false;
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -64,7 +72,7 @@ class _TalentProfileState extends State<TalentProfile> {
 
   @override
   Widget build(BuildContext context) {
-    final name = _person?['name'] as String? ?? 'Profile';
+    final name = (_person?['name'] as String?) ?? widget.name ?? 'Profile';
     final headline = _profile?['headline'] as String? ?? '';
     final location = _profile?['location'] as String? ?? '';
     final availability = _profile?['availability'] as String? ?? '';
@@ -147,7 +155,7 @@ class _TalentProfileState extends State<TalentProfile> {
                             AppText(
                               [location, availability]
                                   .where((value) => value.isNotEmpty)
-                                  .join('  ·  '),
+                                  .join('  ┬╖  '),
                               style: TextStyle(
                                 color:
                                     (Theme.of(context).brightness ==
@@ -233,11 +241,17 @@ class _TalentProfileState extends State<TalentProfile> {
                         icon: const Icon(Icons.chat_bubble_outline),
                         label: const AppText('Message'),
                       ),
-                      if ((_person?['id'] as String? ?? '').isNotEmpty)
+                      if ((_person?['id'] as String? ?? '').isNotEmpty ||
+                          widget.name != null)
                         FollowButton(
                           userId: _person?['id'] as String? ?? '',
                           initiallyFollowing: _isFollowing,
                         ),
+                      FilledButton.tonalIcon(
+                        onPressed: () => showOfferDraft(context, name),
+                        icon: const Icon(Icons.work_outline_rounded),
+                        label: const AppText('Hire'),
+                      ),
                       OutlinedButton.icon(
                         onPressed: null,
                         icon: const Icon(Icons.bookmark_border),

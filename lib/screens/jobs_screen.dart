@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+
 import '../widgets/common.dart';
 import '../data/api_client.dart';
+import '../data/account_store.dart';
+import '../data/opportunity_store.dart';
+import 'opportunity_form.dart';
 
 class JobsPage extends StatefulWidget {
-  const JobsPage({super.key, this.search = ''});
+  const JobsPage({super.key, this.search = '', this.initialProjects = false});
 
   final String search;
+  final bool initialProjects;
 
   @override
   State<JobsPage> createState() => _JobsPageState();
@@ -26,12 +31,15 @@ class _JobsPageState extends State<JobsPage> {
   String? _jobsError;
 
   String selectedMode = 'All';
+  bool projectsOnly = false;
 
   @override
   void initState() {
     super.initState();
     searchController = TextEditingController(text: widget.search);
     _loadJobs();
+    projectsOnly = widget.initialProjects;
+    OpportunityStore.instance.initialize();
   }
 
   Future<void> _loadJobs() async {
@@ -145,48 +153,56 @@ class _JobsPageState extends State<JobsPage> {
       final matchesMode =
           selectedMode == 'All' || mode == selectedMode.toLowerCase();
 
-      return matchesSearch && matchesMode;
+      final isProject = job.$4 == 'Freelance' || job.$5 == 'Project based';
+      return matchesSearch && matchesMode && isProject == projectsOnly;
     }).toList();
   }
 
   Future<void> toggleBookmark(
-    (String, String, String, String, String, String) job,
-  ) async {
-    final id = jobId(job);
-    final server = _serverJobs[id];
-    if (server == null) return;
-    try {
-      final data = await ApiClient.instance.toggleJobSave(
-        server['id'] as String,
-      );
-      final saved = data['saved'] as bool? ?? !savedJobs.contains(id);
-      setState(() {
-        if (saved) {
-          savedJobs.add(id);
-        } else {
-          savedJobs.remove(id);
-        }
-      });
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: AppText(
-            saved ? 'Job added to saved jobs' : 'Job removed from saved jobs',
-          ),
-          duration: const Duration(seconds: 1),
-        ),
-      );
-    } on ApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: AppText(error.message)),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: AppText('Could not reach the server.')),
-      );
+    (String, String, String, String, String, String) job, {
+    String? listingId,
+  }) async {
+    final id = listingId ?? jobId(job);
+    final server = listingId == null ? _serverJobs[id] : null;
+    bool saved;
+    if (server != null) {
+      try {
+        final data = await ApiClient.instance.toggleJobSave(
+          server['id'] as String,
+        );
+        saved = data['saved'] as bool? ?? !savedJobs.contains(id);
+      } on ApiException catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: AppText(error.message)),
+        );
+        return;
+      } catch (_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: AppText('Could not reach the server.')),
+        );
+        return;
+      }
+    } else {
+      saved = !savedJobs.contains(id);
     }
+    if (!mounted) return;
+    setState(() {
+      if (saved) {
+        savedJobs.add(id);
+      } else {
+        savedJobs.remove(id);
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: AppText(
+          saved ? 'Job added to saved jobs' : 'Job removed from saved jobs',
+        ),
+        duration: const Duration(seconds: 1),
+      ),
+    );
   }
 
   Future<void> showFilters() async {
@@ -319,7 +335,10 @@ class _JobsPageState extends State<JobsPage> {
     }
   }
 
-  void showJobDetails((String, String, String, String, String, String) job) {
+  void showJobDetails(
+    (String, String, String, String, String, String) job, {
+    OpportunityListing? listing,
+  }) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -331,7 +350,7 @@ class _JobsPageState extends State<JobsPage> {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setSheetState) {
-            final saved = savedJobs.contains(jobId(job));
+            final saved = savedJobs.contains(listing?.id ?? jobId(job));
 
             return GlassSurface(
               radius: 24,
@@ -410,7 +429,7 @@ class _JobsPageState extends State<JobsPage> {
                           ),
                           IconButton(
                             onPressed: () async {
-                              await toggleBookmark(job);
+                              await toggleBookmark(job, listingId: listing?.id);
                               setSheetState(() {});
                             },
                             icon: Icon(
@@ -454,8 +473,7 @@ class _JobsPageState extends State<JobsPage> {
                       ),
                       const SizedBox(height: 8),
                       AppText(
-                        'Explore this opportunity and find out if it matches '
-                        'your skills and career goals.',
+                        listing?.description ?? 'Explore this opportunity and find out if it matches your skills and career goals.',
                         style: TextStyle(
                           color:
                               (Theme.of(context).brightness == Brightness.dark
@@ -464,30 +482,95 @@ class _JobsPageState extends State<JobsPage> {
                           height: 1.6,
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: navy,
-                            foregroundColor:
-                                (Theme.of(context).brightness == Brightness.dark
-                                ? canvas
-                                : Colors.white),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.pop(sheetContext);
-                            showApplyMessage(job);
-                          },
-                          child: const AppText(
-                            'Apply Now',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                      if (listing != null) ...[
+                        const SizedBox(height: 14),
+                        _detailRow(
+                          Icons.checklist,
+                          'Required skills: ${listing.skills}',
                         ),
+                        const SizedBox(height: 8),
+                        _detailRow(
+                          Icons.calendar_month,
+                          'Deadline: ${MaterialLocalizations.of(context).formatMediumDate(listing.deadline)}',
+                        ),
+                        if (listing.deliverables.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          _detailRow(
+                            Icons.assignment_outlined,
+                            'Deliverables: ${listing.deliverables}',
+                          ),
+                        ],
+                        if (listing.experience.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          _detailRow(
+                            Icons.workspace_premium_outlined,
+                            'Experience: ${listing.experience}',
+                          ),
+                        ],
+                        if (listing.requirements.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          _detailRow(Icons.info_outline, listing.requirements),
+                        ],
+                      ],
+                      const SizedBox(height: 24),
+                      ListenableBuilder(
+                        listenable: AccountStore.instance,
+                        builder: (context, _) {
+                          final account = AccountStore.instance;
+                          final canApply = account.canApplyForOpportunities;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (!canApply) ...[
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.lock_outline,
+                                      size: 20,
+                                      color: orange,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: AppText(
+                                        account.applicationRestrictionMessage,
+                                        style: const TextStyle(color: orange),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              SizedBox(
+                                height: 50,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: navy,
+                                    foregroundColor:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? canvas
+                                        : Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  onPressed: !canApply
+                                      ? null
+                                      : () {
+                                          Navigator.pop(sheetContext);
+                                          showApplyMessage(job);
+                                        },
+                                  child: const AppText(
+                                    'Apply Now',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -530,6 +613,14 @@ class _JobsPageState extends State<JobsPage> {
       );
       return;
     }
+    if (!AccountStore.instance.canApplyForOpportunities) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: AppText(AccountStore.instance.applicationRestrictionMessage),
+        ),
+      );
+      return;
+    }
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -550,8 +641,15 @@ class _JobsPageState extends State<JobsPage> {
             onPressed: () async {
               Navigator.pop(context);
               final server = _serverJobs[jobId(job)];
-              if (server == null) return;
               final messenger = ScaffoldMessenger.of(this.context);
+              if (server == null) {
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: AppText('Application flow is not connected yet.'),
+                  ),
+                );
+                return;
+              }
               try {
                 await ApiClient.instance.applyToJob(server['id'] as String);
                 _appliedJobs.add(server['id'] as String);
@@ -631,7 +729,25 @@ class _JobsPageState extends State<JobsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      OpportunityStore.instance,
+      AccountStore.instance,
+    ]),
+    builder: (context, _) => _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
+    final query = searchController.text.trim().toLowerCase();
+    final posted = OpportunityStore.instance.listings
+        .where(
+          (entry) =>
+              entry.isProject == projectsOnly &&
+              (query.isEmpty || entry.searchText.contains(query)) &&
+              (selectedMode == 'All' ||
+                  entry.searchText.contains(selectedMode.toLowerCase())),
+        )
+        .toList();
     final recommended = getFilteredJobs(_jobs.take(3).toList());
     final recent = getFilteredJobs(_jobs.skip(3).toList());
 
@@ -660,8 +776,33 @@ class _JobsPageState extends State<JobsPage> {
                   : Colors.black54),
             ),
           ),
+          if ((AccountStore.instance.accountType == 'Hirer' ||
+              AccountStore.instance.companySubscriptionActive)) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OpportunityPostingButton(
+                initialProject: projectsOnly,
+                onPublished: (listing) => setState(() {
+                  projectsOnly = listing.isProject;
+                  selectedMode = 'All';
+                  searchController.clear();
+                }),
+              ),
+            ),
+          ],
           const SizedBox(height: 20),
 
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: AppText('Job vacancies')),
+              ButtonSegment(value: true, label: AppText('Freelance projects')),
+            ],
+            selected: {projectsOnly},
+            onSelectionChanged: (values) =>
+                setState(() => projectsOnly = values.first),
+          ),
+          const SizedBox(height: 16),
           // Search and Filters
           Row(
             children: [
@@ -771,6 +912,26 @@ class _JobsPageState extends State<JobsPage> {
                       ),
               ),
             ),
+          if (posted.isNotEmpty) ...[
+            const AppText(
+              'Recently posted opportunities',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            for (final listing in posted)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: JobCard(
+                  key: ValueKey(listing.id),
+                  job: listing.card,
+                  isSaved: savedJobs.contains(listing.id),
+                  onTap: () => showJobDetails(listing.card, listing: listing),
+                  onBookmark: () =>
+                      toggleBookmark(listing.card, listingId: listing.id),
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
 
           // Recommended
           AppText(
