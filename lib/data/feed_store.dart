@@ -120,16 +120,24 @@ class FeedStore extends ChangeNotifier {
   bool loading = false;
   String? error;
   String? nextCursor;
+  int _generation = 0;
 
-  Future<void> load({bool refresh = false}) async {
-    if (loading) return;
+  Future<void> load({
+    bool refresh = false,
+    String? filter,
+    String? q,
+  }) async {
+    final generation = ++_generation;
     loading = true;
     error = null;
     notifyListeners();
     try {
       final data = await ApiClient.instance.feed(
         cursor: refresh ? null : nextCursor,
+        filter: filter,
+        q: q,
       );
+      if (generation != _generation) return;
       final items = (data['items'] as List<dynamic>? ?? const [])
           .cast<Map<String, dynamic>>()
           .map(FeedPost.fromJson)
@@ -137,12 +145,14 @@ class FeedStore extends ChangeNotifier {
       posts = refresh || nextCursor == null ? items : [...posts, ...items];
       nextCursor = data['nextCursor'] as String?;
     } on ApiException catch (exception) {
-      error = exception.message;
+      if (generation == _generation) error = exception.message;
     } catch (_) {
-      error = 'Could not load the feed.';
+      if (generation == _generation) error = 'Could not load the feed.';
     } finally {
-      loading = false;
-      notifyListeners();
+      if (generation == _generation) {
+        loading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -206,6 +216,7 @@ class FeedStore extends ChangeNotifier {
   }
 
   void clear() {
+    _generation++;
     posts = const [];
     nextCursor = null;
     error = null;

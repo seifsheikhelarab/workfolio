@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -7,7 +8,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
 import 'package:workfolio/data/api_client.dart';
 import 'package:workfolio/data/business_suite.dart';
+import 'package:workfolio/data/feed_store.dart';
+import 'package:workfolio/screens/feed_screen.dart';
+import 'package:workfolio/screens/saved_lists_screen.dart';
+import 'package:workfolio/screens/search_screen.dart';
+import 'package:workfolio/screens/settings_screen.dart';
+import 'package:workfolio/screens/talent_profile_screen.dart';
 import 'package:workfolio/widgets/common.dart';
+import 'package:workfolio/widgets/post_translation.dart';
 
 import 'support/mock_api.dart';
 
@@ -119,6 +127,7 @@ Map<String, dynamic> meFixture({
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    FeedStore.instance.clear();
     await AccountStore.instance.clearLocalData();
     await ApiClient.instance.restoreSession();
   });
@@ -410,5 +419,408 @@ void main() {
     final items = await ApiClient.instance.freelancers();
 
     expect(items.single['user']['name'], 'Sara Mohamed');
+  });
+  test(
+    'search sends the keyword and category and returns each collection',
+    () async {
+      final requests = <http.Request>[];
+      installMockApi(
+        requests: requests,
+        search: searchFixture(
+          professionals: [professionalFixture()],
+          companies: [companyFixture()],
+          jobs: [jobFixture(title: 'Brand lead')],
+          projects: [
+            {
+              'id': 'project-1',
+              'title': 'Identity refresh',
+              'description': 'Design a logo',
+              'ownerName': 'Nile Labs',
+              'budgetText': '10k EGP',
+              'location': 'Cairo',
+              'specialty': 'Branding',
+              'skills': ['Branding'],
+            },
+          ],
+          posts: [postFixture(author: 'Mona')],
+        ),
+      );
+
+      final data = await ApiClient.instance.search(
+        q: 'brand',
+        category: 'professionals',
+      );
+
+      expect(requests.single.url.queryParameters, {
+        'q': 'brand',
+        'category': 'professionals',
+      });
+      expect(data['professionals'], hasLength(1));
+      expect(data['companies'], hasLength(1));
+      expect(data['jobs'], hasLength(1));
+      expect(data['projects'], hasLength(1));
+      expect(data['posts'], hasLength(1));
+    },
+  );
+
+  test('trending skills come from the trending endpoint', () async {
+    installMockApi(
+      trending: [
+        {'skill': 'Branding', 'count': 4},
+        {'skill': 'UI design', 'count': 2},
+      ],
+    );
+
+    final items = await ApiClient.instance.trendingSkills();
+
+    expect(items.map((item) => item['skill']), ['Branding', 'UI design']);
+  });
+
+  test('feed sends the keyword and the following filter', () async {
+    final requests = <http.Request>[];
+    installMockApi(
+      posts: [postFixture(author: 'Mona')],
+      requests: requests,
+    );
+
+    final data = await ApiClient.instance.feed(
+      filter: 'following',
+      q: 'design',
+    );
+
+    expect(requests.single.url.queryParameters, {
+      'filter': 'following',
+      'q': 'design',
+    });
+    expect((data['items'] as List).single['author']['name'], 'Mona');
+  });
+
+  test('profile privacy actions hit their routes', () async {
+    final requests = <http.Request>[];
+    installMockApi(requests: requests);
+
+    expect(
+      (await ApiClient.instance.toggleProfileSave('user-1'))['saved'],
+      isTrue,
+    );
+    expect(
+      (await ApiClient.instance.blockProfile('user-1'))['blocked'],
+      isTrue,
+    );
+    expect(
+      (await ApiClient.instance.unblockProfile('user-1'))['blocked'],
+      isFalse,
+    );
+    await ApiClient.instance.reportProfile('user-1', 'Spam');
+    await ApiClient.instance.reviewProfile('user-1', rating: 4, body: 'Great');
+
+    expect(requests.map((r) => '${r.method} ${r.url.path}'), [
+      'POST /api/v1/profiles/user-1/save',
+      'POST /api/v1/profiles/user-1/block',
+      'DELETE /api/v1/profiles/user-1/block',
+      'POST /api/v1/profiles/user-1/report',
+      'POST /api/v1/profiles/user-1/reviews',
+    ]);
+    expect(jsonDecode(requests.last.body), {'rating': 4, 'body': 'Great'});
+  });
+
+  test('saved lists read array and paginated responses', () async {
+    installMockApi(
+      blockedUsers: [blockedUserFixture()],
+      savedProfiles: [profileDetailFixture()],
+      savedPosts: [postFixture(author: 'Mona')],
+    );
+
+    expect(
+      (await ApiClient.instance.blockedUsers()).single['name'],
+      'Blocked Person',
+    );
+    expect(
+      (await ApiClient.instance.savedProfiles()).single['user']['name'],
+      'Sara Mohamed',
+    );
+    expect(
+      ((await ApiClient.instance.savedPosts())['items'] as List)
+          .single['author']['name'],
+      'Mona',
+    );
+  });
+
+  test('post translation posts the target language', () async {
+    final requests = <http.Request>[];
+    installMockApi(translatedText: 'مرحبا', requests: requests);
+
+    final data = await ApiClient.instance.translatePost('post-1', 'ar');
+
+    expect(data['translatedText'], 'مرحبا');
+    expect(jsonDecode(requests.single.body), {'targetLanguage': 'ar'});
+  });
+
+  testWidgets('search page renders server results and switches categories', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      search: searchFixture(
+        professionals: [professionalFixture()],
+        companies: [companyFixture()],
+        jobs: [jobFixture(title: 'Brand lead')],
+        projects: [
+          {
+            'id': 'project-1',
+            'title': 'Identity refresh',
+            'description': 'Design a logo',
+            'ownerName': 'Nile Labs',
+            'budgetText': '10k EGP',
+            'location': 'Cairo',
+            'specialty': 'Branding',
+            'skills': ['Branding'],
+          },
+        ],
+        posts: [postFixture(author: 'Mona', body: 'Server post')],
+      ),
+    );
+    String? openedProfile;
+    (String, bool)? openedJobs;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SearchPage(
+            query: '',
+            onProfile: (id) => openedProfile = id,
+            onJobs: (query, projects) => openedJobs = (query, projects),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sara Mohamed'), findsOneWidget);
+    expect(find.text('Nile Labs'), findsOneWidget);
+    expect(find.text('Brand lead'), findsOneWidget);
+    expect(find.text('Identity refresh'), findsOneWidget);
+    expect(find.text('Server post'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Sara Mohamed'));
+    await tester.tap(find.text('Sara Mohamed'));
+    expect(openedProfile, 'user-sara');
+
+    await tester.ensureVisible(find.text('Nile Labs'));
+    await tester.tap(find.text('Nile Labs'));
+    expect(openedJobs, ('Nile Labs', false));
+
+    await tester.ensureVisible(find.text('Brand lead'));
+    await tester.tap(find.text('Brand lead'));
+    await tester.pumpAndSettle();
+    expect(find.text('Type: full_time'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Companies'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Companies'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['category'], 'companies');
+
+    await tester.ensureVisible(find.byType(TextField).first);
+    await tester.enterText(find.byType(TextField).first, 'brand');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['q'], 'brand');
+  });
+
+  testWidgets('trending card uses the trending skills endpoint', (
+    tester,
+  ) async {
+    installMockApi(
+      trending: [
+        {'skill': 'Branding', 'count': 3},
+        {'skill': 'UI design', 'count': 2},
+      ],
+    );
+    final tapped = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: TrendingCard(onSkillTap: tapped.add)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Branding'), findsOneWidget);
+    expect(find.text('UI design'), findsOneWidget);
+    await tester.tap(find.text('Branding'));
+    expect(tapped, ['Branding']);
+  });
+
+  testWidgets('following tab asks the server for followed posts', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      posts: [postFixture(author: 'Mona')],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: FeedPage(onHire: (_) {}, onJobs: () {}, onSkillTap: (_) {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(requests.last.url.queryParameters.containsKey('filter'), isFalse);
+    await tester.tap(find.text('Following'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['filter'], 'following');
+  });
+
+  testWidgets('talent profile saves and blocks', (tester) async {
+    final requests = <http.Request>[];
+    installMockApi(requests: requests, profile: profileDetailFixture());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TalentProfile(
+            userId: 'user-sara',
+            onMessage: () {},
+            onBack: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('4.5 · 2 reviews'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('talent-save')));
+    await tester.tap(find.byKey(const ValueKey('talent-save')));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.path, '/api/v1/profiles/user-sara/save');
+    expect(find.text('Saved'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('talent-block')));
+    await tester.tap(find.byKey(const ValueKey('talent-block')));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.path, '/api/v1/profiles/user-sara/block');
+    expect(find.text('Unblock'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('talent-block')));
+    await tester.pumpAndSettle();
+    expect(requests.last.method, 'DELETE');
+  });
+
+  testWidgets('talent profile reports and reviews', (tester) async {
+    final requests = <http.Request>[];
+    installMockApi(requests: requests, profile: profileDetailFixture());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TalentProfile(
+            userId: 'user-sara',
+            onMessage: () {},
+            onBack: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const ValueKey('talent-report')));
+    await tester.tap(find.byKey(const ValueKey('talent-report')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Spam profile');
+    await tester.tap(find.widgetWithText(FilledButton, 'Report'));
+    await tester.pumpAndSettle();
+    expect(requests.last.url.path, '/api/v1/profiles/user-sara/report');
+    expect(jsonDecode(requests.last.body)['reason'], 'Spam profile');
+
+    await tester.ensureVisible(find.byKey(const ValueKey('talent-review')));
+    await tester.tap(find.byKey(const ValueKey('talent-review')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Lovely work');
+    await tester.tap(find.widgetWithText(FilledButton, 'Submit review'));
+    await tester.pumpAndSettle();
+    final review = requests.lastWhere(
+      (request) => request.url.path.endsWith('/reviews'),
+    );
+    expect(jsonDecode(review.body), {'rating': 5, 'body': 'Lovely work'});
+  });
+
+  testWidgets('blocked users can be unblocked', (tester) async {
+    final requests = <http.Request>[];
+    installMockApi(requests: requests, blockedUsers: [blockedUserFixture()]);
+    await tester.pumpWidget(const MaterialApp(home: BlockedUsersScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blocked Person'), findsOneWidget);
+    await tester.tap(find.text('Unblock'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('You have not blocked anyone.'), findsOneWidget);
+    expect(requests.last.method, 'DELETE');
+  });
+
+  testWidgets('saved talent and saved posts lists render server items', (
+    tester,
+  ) async {
+    installMockApi(
+      savedProfiles: [profileDetailFixture()],
+      savedPosts: [postFixture(author: 'Mona', body: 'Saved post body')],
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: SavedTalentScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Sara Mohamed'), findsOneWidget);
+
+    await tester.pumpWidget(const MaterialApp(home: SavedPostsScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('Mona'), findsOneWidget);
+    expect(find.text('Saved post body'), findsOneWidget);
+  });
+
+  testWidgets('post translation calls the server and can be hidden', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    installMockApi(requests: requests, translatedText: 'مرحبا');
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: PostTranslation(postId: 'post-1', text: 'Hello'),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Show translation'));
+    await tester.pumpAndSettle();
+    expect(find.text('مرحبا'), findsOneWidget);
+    expect(jsonDecode(requests.single.body), {'targetLanguage': 'ar'});
+
+    await tester.tap(find.text('Hide translation'));
+    await tester.pumpAndSettle();
+    expect(find.text('مرحبا'), findsNothing);
+  });
+
+  testWidgets('settings links to the privacy lists', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsPage(
+            textScale: 1,
+            onTextScaleChanged: (_) {},
+            language: 'English',
+            onLanguageChanged: (_) {},
+            darkMode: false,
+            onDarkModeChanged: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blocked users'), findsOneWidget);
+    expect(find.text('Saved talent'), findsOneWidget);
+    expect(find.text('Saved posts'), findsOneWidget);
   });
 }

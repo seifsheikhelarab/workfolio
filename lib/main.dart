@@ -467,7 +467,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
 
   void searchForSkill(String skill) {
     setState(() {
-      current = Section.jobs;
+      current = Section.search;
       selectedTalentId = null;
       searchController.text = skill;
     });

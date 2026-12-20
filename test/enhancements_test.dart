@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
 import 'package:workfolio/data/activity_store.dart';
@@ -112,8 +113,14 @@ void main() {
     );
   });
 
-  testWidgets('Following feed shows only followed accounts', (tester) async {
-    await ActivityStore.instance.setFollowing('Sara Mohamed', true);
+  testWidgets('Following feed asks the server for followed accounts', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    installMockApi(
+      requests: requests,
+      posts: [postFixture(author: 'Sara Mohamed')],
+    );
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -123,11 +130,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Explore'), findsOneWidget);
-    expect(find.text('Ahmed Mostafa'), findsOneWidget);
-    await tester.tap(find.text('Following').first);
-    await tester.pump();
     expect(find.text('Sara Mohamed'), findsOneWidget);
-    expect(find.text('Ahmed Mostafa'), findsNothing);
+    await tester.tap(find.text('Following').first);
+    await tester.pumpAndSettle();
+    expect(requests.last.url.queryParameters['filter'], 'following');
   });
 
   testWidgets('Jobs and freelance projects have separate results', (

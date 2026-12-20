@@ -118,6 +118,7 @@ class ServerPostCard extends StatelessWidget {
           ],
           const SizedBox(height: 15),
           PostTranslation(
+            postId: post.id,
             text: post.displayBody,
             style: TextStyle(
               height: 1.5,
@@ -261,6 +262,7 @@ class ServerProjectPost extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           PostTranslation(
+            postId: post.id,
             text: post.displayBody,
             style: const TextStyle(height: 1.5),
           ),

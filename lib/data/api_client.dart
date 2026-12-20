@@ -289,10 +289,15 @@ class ApiClient {
         if (password != null) 'password': password,
       });
 
-  Future<Map<String, dynamic>> feed({String? cursor, String? filter}) {
+  Future<Map<String, dynamic>> feed({
+    String? cursor,
+    String? filter,
+    String? q,
+  }) {
     final query = <String, String>{
       if (cursor != null) 'cursor': cursor,
       if (filter != null) 'filter': filter,
+      if (q != null && q.isNotEmpty) 'q': q,
     };
     final suffix = query.isEmpty
         ? ''
@@ -314,6 +319,22 @@ class ApiClient {
 
   Future<Map<String, dynamic>> reportPost(String postId, String reason) =>
       _request('POST', '/api/v1/posts/$postId/report', body: {'reason': reason});
+
+  Future<Map<String, dynamic>> translatePost(
+    String postId,
+    String targetLanguage,
+  ) => _request(
+    'POST',
+    '/api/v1/posts/$postId/translate',
+    body: {'targetLanguage': targetLanguage},
+  );
+
+  Future<Map<String, dynamic>> savedPosts({String? cursor}) {
+    final suffix = cursor == null
+        ? ''
+        : '?cursor=${Uri.encodeQueryComponent(cursor)}';
+    return _request('GET', '/api/v1/me/saved-posts$suffix');
+  }
 
   Future<Map<String, dynamic>> postComments(String postId) =>
       _request('GET', '/api/v1/posts/$postId/comments');
@@ -381,6 +402,29 @@ class ApiClient {
         .cast<Map<String, dynamic>>();
   }
 
+  Future<Map<String, dynamic>> search({
+    String q = '',
+    String category = 'all',
+    int? limit,
+  }) {
+    final query = <String, String>{
+      if (q.isNotEmpty) 'q': q,
+      if (category != 'all') 'category': category,
+      if (limit != null) 'limit': '$limit',
+    };
+    final suffix = query.isEmpty
+        ? ''
+        : '?${query.entries.map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}').join('&')}';
+    return _request('GET', '/api/v1/search$suffix');
+  }
+
+  Future<List<Map<String, dynamic>>> trendingSkills({int? limit}) async {
+    final suffix = limit == null ? '' : '?limit=$limit';
+    final data = await _request('GET', '/api/v1/trending/skills$suffix');
+    return (data['items'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+  }
+
   Future<Map<String, dynamic>> createProject({
     required String title,
     required String specialty,
@@ -429,6 +473,46 @@ class ApiClient {
 
   Future<Map<String, dynamic>> publicProfile(String id) =>
       _request('GET', '/api/v1/profiles/$id');
+
+  Future<Map<String, dynamic>> toggleProfileSave(String userId) =>
+      _request('POST', '/api/v1/profiles/$userId/save');
+
+  Future<Map<String, dynamic>> blockProfile(String userId) =>
+      _request('POST', '/api/v1/profiles/$userId/block');
+
+  Future<Map<String, dynamic>> unblockProfile(String userId) =>
+      _request('DELETE', '/api/v1/profiles/$userId/block');
+
+  Future<Map<String, dynamic>> reportProfile(
+    String userId,
+    String reason,
+  ) => _request(
+    'POST',
+    '/api/v1/profiles/$userId/report',
+    body: {'reason': reason},
+  );
+
+  Future<Map<String, dynamic>> reviewProfile(
+    String userId, {
+    required int rating,
+    String body = '',
+  }) => _request(
+    'POST',
+    '/api/v1/profiles/$userId/reviews',
+    body: {'rating': rating, 'body': body},
+  );
+
+  Future<List<Map<String, dynamic>>> blockedUsers() async {
+    final data = await _request('GET', '/api/v1/me/blocked-users');
+    return (data['data'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> savedProfiles() async {
+    final data = await _request('GET', '/api/v1/me/saved-profiles');
+    return (data['data'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+  }
 
   Future<Map<String, dynamic>> createPost({
     required String body,
