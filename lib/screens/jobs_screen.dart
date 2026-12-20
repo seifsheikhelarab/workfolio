@@ -776,8 +776,7 @@ class _JobsPageState extends State<JobsPage> {
                   : Colors.black54),
             ),
           ),
-          if ((AccountStore.instance.accountType == 'Hirer' ||
-              AccountStore.instance.companySubscriptionActive)) ...[
+          if ((AccountStore.instance.canOpenOpportunityComposer)) ...[
             const SizedBox(height: 12),
             Align(
               alignment: AlignmentDirectional.centerStart,

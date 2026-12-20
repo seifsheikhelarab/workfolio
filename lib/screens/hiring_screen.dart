@@ -41,9 +41,7 @@ class _HiringPageState extends State<HiringPage> {
 
   Future<void> _loadFreelancers() async {
     try {
-      final data = await ApiClient.instance.freelancers();
-      final items = (data['data'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
+      final items = await ApiClient.instance.freelancers();
       final people = <(String, String, String, String, String)>[];
       for (final item in items) {
         final person = item['user'] as Map<String, dynamic>? ?? const {};
@@ -120,7 +118,7 @@ class _HiringPageState extends State<HiringPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (AccountStore.instance.accountType != 'Freelancer')
+          if (AccountStore.instance.canPublishOpportunities)
             Align(
               alignment: AlignmentDirectional.centerEnd,
               child: OutlinedButton.icon(
@@ -193,8 +191,7 @@ class _HiringPageState extends State<HiringPage> {
                     ),
                     const SizedBox(height: 8),
                     AppText(
-                      (AccountStore.instance.accountType == 'Hirer' ||
-                              AccountStore.instance.companySubscriptionActive)
+                      (AccountStore.instance.canOpenOpportunityComposer)
                           ? 'Post your project, explore creative specialists and find the perfect match.'
                           : 'Explore creative specialists and find the perfect match.',
                       style: const TextStyle(
@@ -216,8 +213,7 @@ class _HiringPageState extends State<HiringPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       textContent,
-                      if ((AccountStore.instance.accountType == 'Hirer' ||
-                          AccountStore.instance.companySubscriptionActive)) ...[
+                      if ((AccountStore.instance.canOpenOpportunityComposer)) ...[
                         const SizedBox(height: 19),
                         button,
                       ],
@@ -228,8 +224,7 @@ class _HiringPageState extends State<HiringPage> {
                 return Row(
                   children: [
                     Expanded(child: textContent),
-                    if ((AccountStore.instance.accountType == 'Hirer' ||
-                        AccountStore.instance.companySubscriptionActive)) ...[
+                    if ((AccountStore.instance.canOpenOpportunityComposer)) ...[
                       const SizedBox(width: 15),
                       button,
                     ],

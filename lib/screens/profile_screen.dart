@@ -1049,19 +1049,50 @@ Shared from Workfolio.
                       ),
                     if (account.accountType == 'Company') ...[
                       const SizedBox(height: 9),
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final files = await pickVerificationDocuments();
-                          if (files.isNotEmpty) {
-                            await account.saveVerificationFiles(files);
-                          }
-                        },
-                        icon: const Icon(Icons.upload_file),
-                        label: const AppText('Select legal documents'),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final files =
+                                  await pickVerificationDocumentFiles();
+                              if (files.isEmpty) return;
+                              final file = files.first;
+                              await account.saveCompanyDocument(
+                                category: 'commercial_registration',
+                                name: file.name,
+                                bytes: file.bytes,
+                              );
+                            },
+                            icon: const Icon(Icons.upload_file),
+                            label: const AppText('Commercial registration'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final files =
+                                  await pickVerificationDocumentFiles();
+                              if (files.isEmpty) return;
+                              final file = files.first;
+                              await account.saveCompanyDocument(
+                                category: 'tax_supporting',
+                                name: file.name,
+                                bytes: file.bytes,
+                              );
+                            },
+                            icon: const Icon(Icons.upload_file),
+                            label: const AppText('Tax / supporting documents'),
+                          ),
+                        ],
                       ),
                       const AppText(
-                        'Select sample files only. Secure document upload and administrative review are not connected.',
+                        'Both categories are required. Documents are uploaded securely when you submit.',
                       ),
+                      if (account.verificationRejected)
+                        AppText(
+                          'Rejected${(account.verificationReviewNote ?? '').isEmpty ? '' : ': ${account.verificationReviewNote}'}',
+                          style: const TextStyle(color: orange),
+                        ),
 
                       AppText(
                         '${account.verificationFiles.length} legal files selected.',
@@ -1069,6 +1100,21 @@ Shared from Workfolio.
                           color: Theme.of(context).brightness == Brightness.dark
                               ? orange
                               : Colors.black54,
+                        ),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FilledButton.icon(
+                          onPressed:
+                              account.verificationFiles.length >= 2 &&
+                                  account.companyTermsAccepted &&
+                                  !account.verificationSubmitted
+                              ? _submitVerification
+                              : null,
+                          icon: const Icon(Icons.send_outlined),
+                          label: const AppText(
+                            'Submit company verification',
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),

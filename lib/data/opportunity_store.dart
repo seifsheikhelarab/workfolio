@@ -152,7 +152,7 @@ class OpportunityStore extends ChangeNotifier {
   }
 
   int? get remainingWeeklyOffers {
-    if (AccountStore.instance.accountType != 'Hirer') return null;
+    if (AccountStore.instance.accountRole != AccountRole.hirer) return null;
     return (freeRecruiterWeeklyOfferLimit - _used(listings)).clamp(
       0,
       freeRecruiterWeeklyOfferLimit,
@@ -202,7 +202,7 @@ class OpportunityStore extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     if (!AccountStore.instance.canPublishOpportunities) return null;
     final existing = _read(prefs);
-    if (AccountStore.instance.accountType == 'Hirer' &&
+    if (AccountStore.instance.accountRole == AccountRole.hirer &&
         _used(existing) >= freeRecruiterWeeklyOfferLimit)
       return null;
     final savedName = prefs.getString('profile_name')?.trim();

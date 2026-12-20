@@ -34,7 +34,7 @@ class OpportunityPostingButton extends StatelessWidget {
     ]),
     builder: (context, _) {
       final account = AccountStore.instance;
-      if (account.accountType != 'Hirer' && !account.companySubscriptionActive)
+      if (!account.canOpenOpportunityComposer)
         return const SizedBox.shrink();
       final remaining = OpportunityStore.instance.remainingWeeklyOffers;
       final allowed = OpportunityStore.instance.canPublish;

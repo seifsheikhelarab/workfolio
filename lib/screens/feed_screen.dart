@@ -490,9 +490,7 @@ class _TalentCardState extends State<TalentCard> {
 
   Future<void> _load() async {
     try {
-      final data = await ApiClient.instance.freelancers();
-      final items = (data['data'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
+      final items = await ApiClient.instance.freelancers();
       final people = <(String, String, String, String)>[];
       for (final item in items.take(3)) {
         final person = item['user'] as Map<String, dynamic>? ?? const {};
@@ -635,9 +633,7 @@ class _TrendingCardState extends State<TrendingCard> {
 
   Future<void> _load() async {
     try {
-      final data = await ApiClient.instance.freelancers();
-      final items = (data['data'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>();
+      final items = await ApiClient.instance.freelancers();
       final counts = <String, int>{};
       for (final item in items) {
         final profile = item['profile'] as Map<String, dynamic>? ?? const {};

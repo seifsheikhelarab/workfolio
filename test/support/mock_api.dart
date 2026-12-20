@@ -13,6 +13,7 @@ void installMockApi({
   List<Map<String, dynamic>> jobs = const [],
   List<Map<String, dynamic>> posts = const [],
   List<Map<String, dynamic>> conversations = const [],
+  List<Map<String, dynamic>> freelancers = const [],
   Map<String, dynamic> me = const {},
 }) {
   ApiClient.instance.httpClient = MockClient((request) async {
@@ -21,6 +22,7 @@ void installMockApi({
       '/api/v1/jobs' => {'items': jobs, 'nextCursor': null},
       '/api/v1/posts' => {'items': posts, 'nextCursor': null},
       '/api/v1/messages/conversations' => {'data': conversations},
+      '/api/v1/freelancers' => {'items': freelancers, 'nextCursor': null},
       '/api/auth/sign-in/email' => {'token': 'test-token'},
       '/api/v1/me' => me,
       _ when path.endsWith('/messages') => {'items': const []},

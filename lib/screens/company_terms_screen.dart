@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../data/account_store.dart';
+import '../data/api_client.dart';
 import '../data/business_suite.dart';
 import '../widgets/common.dart';
 
@@ -42,6 +44,11 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
                       'Company Terms & Conditions · EGP 25,000 / year',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
+                    const SizedBox(height: 4),
+                    AppText(
+                      'Version ${AccountStore.instance.requiredConsentVersion('company_terms')}',
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     const SizedBox(height: 15),
                     for (final (index, term) in businessSuiteTerms.indexed) ...[
                       AppText(
@@ -73,7 +80,23 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
                       child: FilledButton(
                         key: const ValueKey('submit-company-terms'),
                         onPressed: accepted
-                            ? () => Navigator.pop(context, true)
+                            ? () async {
+                                if (ApiClient.instance.isAuthenticated) {
+                                  try {
+                                    await AccountStore.instance.acceptConsents(
+                                      AccountStore.instance
+                                          .consentsForDocumentTypes([
+                                            'company_terms',
+                                          ]),
+                                    );
+                                  } catch (_) {
+                                    // Keep the local acceptance when offline.
+                                  }
+                                }
+                                if (context.mounted) {
+                                  Navigator.pop(context, true);
+                                }
+                              }
                             : null,
                         child: const AppText('Accept and submit for review'),
                       ),

@@ -42,7 +42,12 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
 
   Future<void> _refresh() async {
     setState(() => _checking = true);
-    await AccountStore.instance.initialize();
+    try {
+      await AccountStore.instance.refreshFromServer();
+      await AccountStore.instance.readVerification();
+    } catch (_) {
+      await AccountStore.instance.initialize();
+    }
     if (mounted) setState(() => _checking = false);
   }
 
@@ -53,8 +58,10 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
       listenable: account,
       builder: (context, _) {
         final stage = account.companyAccessStage;
+        final rejected = account.verificationRejected;
         final approved = stage == CompanyAccessStage.paymentRequired;
-        final incomplete = stage == CompanyAccessStage.applicationRequired;
+        final incomplete =
+            stage == CompanyAccessStage.applicationRequired && !rejected;
         if (approved && widget.autoOpenCheckout && !_checkoutOpened) {
           _checkoutOpened = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -88,7 +95,9 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                             const Center(child: BrandMark(size: 48)),
                             const SizedBox(height: 16),
                             Icon(
-                              incomplete
+                              rejected
+                                  ? Icons.error_outline
+                                  : incomplete
                                   ? Icons.assignment_outlined
                                   : approved
                                   ? Icons.verified_rounded
@@ -98,7 +107,9 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                             ),
                             const SizedBox(height: 14),
                             AppText(
-                              incomplete
+                              rejected
+                                  ? 'Verification needs attention'
+                                  : incomplete
                                   ? 'Complete your company application'
                                   : approved
                                   ? 'Review is done'
@@ -112,7 +123,9 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                             ),
                             const SizedBox(height: 10),
                             AppText(
-                              incomplete
+                              rejected
+                                  ? 'Your verification was rejected. Review the note, update the legal documents and submit again.'
+                                  : incomplete
                                   ? 'Complete company details, legal documents and the Company Terms & Conditions.'
                                   : approved
                                   ? 'Your company application has been approved. Activate Business Suite Pro to access your account.'
@@ -120,11 +133,25 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                               textAlign: TextAlign.center,
                               style: const TextStyle(height: 1.5),
                             ),
+                            if (rejected &&
+                                (account.verificationReviewNote ?? '')
+                                    .isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              CardBox(
+                                child: AppText(
+                                  'Review note: ${account.verificationReviewNote}',
+                                  style: const TextStyle(color: orange),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 20),
                             const Divider(),
                             _step('Company application and terms', !incomplete),
                             _step('Company verification review', approved),
-                            _step('Business Suite Pro payment', false),
+                            _step(
+                              'Business Suite Pro payment',
+                              stage == CompanyAccessStage.active,
+                            ),
                             const Divider(),
                             const SizedBox(height: 14),
                             if (approved) ...[
@@ -156,11 +183,13 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                                 'Your account opens only after payment confirmation. No payment provider is connected in this preview.',
                                 style: TextStyle(color: orange),
                               ),
-                            ] else if (incomplete)
+                            ] else if (incomplete || rejected)
                               FilledButton(
                                 onPressed: _completeApplication,
-                                child: const AppText(
-                                  'Complete company application',
+                                child: AppText(
+                                  rejected
+                                      ? 'Update company application'
+                                      : 'Complete company application',
                                 ),
                               )
                             else ...[

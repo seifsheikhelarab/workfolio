@@ -275,10 +275,10 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   void _onAuthenticated() {
     setState(() {
       authenticated = true;
-      if (AccountStore.instance.accountType == 'Company')
+      if (AccountStore.instance.accountRole == AccountRole.company)
         current = Section.business;
     });
-    if (AccountStore.instance.accountType == 'Company') return;
+    if (AccountStore.instance.accountRole == AccountRole.company) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !AccountStore.instance.isVerified) {
         _showVerificationPending();
@@ -295,8 +295,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
         builder: (context, refreshDialog) {
           final foreground = Theme.of(context).colorScheme.onSurface;
           final isPerson =
-              account.accountType == 'Hirer' ||
-              account.accountType == 'Freelancer';
+              account.accountRole != AccountRole.company;
           Future<void> capture({required bool selfie}) async {
             try {
               final photo = await ImagePicker().pickImage(

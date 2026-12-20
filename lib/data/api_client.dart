@@ -43,6 +43,17 @@ class ApiException implements Exception {  ApiException(this.statusCode, this.co
   String toString() => message;
 }
 
+/// Content type for a legal or identity document upload.
+String contentTypeForDocument(String name, List<int> bytes) {
+  final lower = name.toLowerCase();
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  return contentTypeForImage(bytes);
+}
+
 class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
@@ -55,6 +66,7 @@ class ApiClient {
 
   http.Client _client = http.Client();
   String? _token;
+  String? _lastAuthToken;
 
   /// Replaces the HTTP client, e.g. with a `MockClient` in widget tests.
   @visibleForTesting
@@ -104,6 +116,7 @@ class ApiClient {
     };
 
     final text = utf8.decode(response.bodyBytes);
+    _lastAuthToken = response.headers['set-auth-token'];
     final decoded = text.isEmpty ? <String, dynamic>{} : jsonDecode(text);
     if (response.statusCode >= 400) {
       final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
@@ -138,7 +151,10 @@ class ApiClient {
       body: {'email': email, 'password': password},
       authenticated: false,
     );
-    await _storeToken(data['token'] as String?, persist: remember);
+    await _storeToken(
+      _lastAuthToken ?? data['token'] as String?,
+      persist: remember,
+    );
     return data;
   }
 
@@ -155,7 +171,7 @@ class ApiClient {
       },
       authenticated: false,
     );
-    await _storeToken(data['token'] as String?);
+    await _storeToken(_lastAuthToken ?? data['token'] as String?);
     return data;
   }
 
@@ -176,7 +192,7 @@ class ApiClient {
       },
       authenticated: false,
     );
-    await _storeToken(data['token'] as String?);
+    await _storeToken(_lastAuthToken ?? data['token'] as String?);
     return data;
   }
 
@@ -188,10 +204,90 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> requestPasswordReset({
+    required String email,
+    String? redirectTo,
+  }) => _request(
+    'POST',
+    '/api/auth/request-password-reset',
+    body: {
+      'email': email,
+      if (redirectTo != null) 'redirectTo': redirectTo,
+    },
+    authenticated: false,
+  );
+
+  Future<Map<String, dynamic>> resetPassword({
+    required String token,
+    required String newPassword,
+  }) => _request(
+    'POST',
+    '/api/auth/reset-password',
+    body: {'token': token, 'newPassword': newPassword},
+    authenticated: false,
+  );
+
+  Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    bool revokeOtherSessions = true,
+  }) => _request(
+    'POST',
+    '/api/auth/change-password',
+    body: {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+      'revokeOtherSessions': revokeOtherSessions,
+    },
+  );
+
+  Future<Map<String, dynamic>> sendVerificationEmail({
+    required String email,
+    String? callbackURL,
+  }) => _request(
+    'POST',
+    '/api/auth/send-verification-email',
+    body: {
+      'email': email,
+      if (callbackURL != null) 'callbackURL': callbackURL,
+    },
+    authenticated: false,
+  );
+
+  Future<Map<String, dynamic>> verifyEmail({
+    required String token,
+    String? callbackURL,
+  }) {
+    final query = <String, String>{
+      'token': token,
+      if (callbackURL != null) 'callbackURL': callbackURL,
+    };
+    final suffix = query.entries
+        .map(
+          (entry) =>
+              '${entry.key}=${Uri.encodeQueryComponent(entry.value)}',
+        )
+        .join('&');
+    return _request(
+      'GET',
+      '/api/auth/verify-email?$suffix',
+      authenticated: false,
+    );
+  }
+
   Future<Map<String, dynamic>> me() => _request('GET', '/api/v1/me');
 
   Future<Map<String, dynamic>> onboarding(Map<String, dynamic> body) =>
       _request('POST', '/api/v1/me/onboarding', body: body);
+
+  Future<Map<String, dynamic>> acceptConsents(
+    List<Map<String, String>> consents,
+  ) => _request('POST', '/api/v1/me/consents', body: {'consents': consents});
+
+  Future<Map<String, dynamic>> deleteAccount({String? password}) =>
+      _request('POST', '/api/v1/me/delete-account', body: {
+        if (password != null) 'password': password,
+      });
 
   Future<Map<String, dynamic>> feed({String? cursor, String? filter}) {
     final query = <String, String>{
@@ -269,7 +365,10 @@ class ApiClient {
   ) => _request('PATCH', '/api/v1/admin/consultations/$id', body: {
     'response': response,
   });
-  Future<Map<String, dynamic>> freelancers({String? specialty, String? q}) {
+  Future<List<Map<String, dynamic>>> freelancers({
+    String? specialty,
+    String? q,
+  }) async {
     final query = <String, String>{
       if (specialty != null) 'specialty': specialty,
       if (q != null && q.isNotEmpty) 'q': q,
@@ -277,7 +376,9 @@ class ApiClient {
     final suffix = query.isEmpty
         ? ''
         : '?${query.entries.map((entry) => '${entry.key}=${Uri.encodeQueryComponent(entry.value)}').join('&')}';
-    return _request('GET', '/api/v1/freelancers$suffix');
+    final data = await _request('GET', '/api/v1/freelancers$suffix');
+    return (data['items'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
   }
 
   Future<Map<String, dynamic>> createProject({
@@ -367,6 +468,31 @@ class ApiClient {
     Map<String, dynamic> body,
   ) => _request('POST', '/api/v1/me/verification', body: body);
 
+  Future<List<Map<String, dynamic>>> myVerification() async {
+    final data = await _request('GET', '/api/v1/me/verification');
+    return (data['data'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> updateCompanyProfile(
+    String organizationId,
+    Map<String, dynamic> body,
+  ) => _request(
+    'PATCH',
+    '/api/v1/organizations/$organizationId/company',
+    body: body,
+  );
+
+  Future<Map<String, dynamic>> sendFeedback({
+    required String type,
+    required String subject,
+    required String body,
+  }) => _request('POST', '/api/v1/feedback', body: {
+    'type': type,
+    'subject': subject,
+    'body': body,
+  });
+
   Future<String> uploadBytes({
     required String area,
     required String contentType,
@@ -375,7 +501,7 @@ class ApiClient {
     final presigned = await _request(
       'POST',
       '/api/v1/uploads/presign',
-      body: {'area': area, 'contentType': contentType},
+      body: {'area': area, 'contentType': contentType, 'size': bytes.length},
     );
     final uploadUrl = presigned['uploadUrl'] as String;
     final key = presigned['key'] as String;

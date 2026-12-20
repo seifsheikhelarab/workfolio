@@ -207,7 +207,8 @@ class TopBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final item in [
-              if (AccountStore.instance.companySubscriptionActive)
+              if (AccountStore.instance.rolePolicy.allowedSections
+                  .contains(Section.business))
                 (
                   Section.business,
                   'Business Suite',
