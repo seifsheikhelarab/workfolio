@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../data/feed_store.dart';
@@ -183,7 +185,7 @@ class _FeedPageState extends State<FeedPage> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       AppText(
-        _todayLabel(),
+        _todayLabel(context),
         style: TextStyle(
           color: (Theme.of(context).brightness == Brightness.dark
               ? orange
@@ -193,7 +195,7 @@ class _FeedPageState extends State<FeedPage> {
       ),
       const SizedBox(height: 7),
       AppText(
-        _greeting(),
+        _greeting(context),
         style: TextStyle(
           fontSize: 29,
           fontWeight: FontWeight.w800,
@@ -742,44 +744,23 @@ class _TrendingCardState extends State<TrendingCard> {
   }
 }
 
-String _todayLabel() {
-  const weekdays = [
-    'Monday',
-    'Tuesday',
-    'Wednesday',
-    'Thursday',
-    'Friday',
-    'Saturday',
-    'Sunday',
-  ];
-  const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  final now = DateTime.now();
-  return '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}, ${now.year}';
+String _todayLabel(BuildContext context) {
+  return DateFormat.yMMMMEEEEd(
+    Localizations.localeOf(context).toString(),
+  ).format(DateTime.now());
 }
 
-String _greeting() {
+String _greeting(BuildContext context) {
   final hour = DateTime.now().hour;
-  final prefix = hour < 12
-      ? 'Good morning'
+  final l10n = context.l10n;
+  final greeting = hour < 12
+      ? l10n.greetingMorning
       : hour < 17
-      ? 'Good afternoon'
-      : 'Good evening';
+      ? l10n.greetingAfternoon
+      : l10n.greetingEvening;
   final parts = AccountStore.instance.name.trim().split(RegExp(r'\s+'));
   final first = parts.isEmpty ? '' : parts.first;
-  return '$prefix, ${first.isEmpty ? 'there' : first} 👋';
+  return first.isEmpty ? greeting : l10n.greetingWithName(greeting, first);
 }
 
 String _initialsFor(String name) {

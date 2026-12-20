@@ -102,8 +102,10 @@ class _AdminConsultationsQueueState extends State<AdminConsultationsQueue> {
                   ),
                   const SizedBox(height: 5),
                   AppText(
-                    '${_adminTitle(item['category'] as String? ?? '')} · '
-                    '${_adminDate(item['createdAt'])}',
+                    context.l10n.metaPair(
+                      _adminTitle(context, item['category'] as String? ?? ''),
+                      _adminDate(context, item['createdAt']),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 4),
@@ -114,7 +116,7 @@ class _AdminConsultationsQueueState extends State<AdminConsultationsQueue> {
                   ),
                   if ((item['response'] as String? ?? '').isNotEmpty)
                     AppText(
-                      'Answer: ${item['response']}',
+                      context.l10n.adminAnswerValue(item['response'] as String),
                       style: const TextStyle(fontSize: 12),
                     ),
                   const SizedBox(height: 8),
@@ -190,7 +192,9 @@ class _ConsultationAnswerDialogState extends State<_ConsultationAnswerDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: AppText(widget.item['subject'] as String? ?? 'Consultation'),
+    title: AppText(
+      widget.item['subject'] as String? ?? context.l10n.enumConsultation,
+    ),
     content: SizedBox(
       width: 560,
       child: SingleChildScrollView(
@@ -201,7 +205,11 @@ class _ConsultationAnswerDialogState extends State<_ConsultationAnswerDialog> {
             AppText(widget.item['question'] as String? ?? ''),
             const Divider(height: 22),
             if ((widget.item['response'] as String? ?? '').isNotEmpty)
-              AppText('Existing answer: ${widget.item['response']}')
+              AppText(
+                context.l10n.adminExistingAnswer(
+                  widget.item['response'] as String,
+                ),
+              )
             else
               TextField(
                 key: const ValueKey('consultation-response'),

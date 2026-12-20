@@ -36,12 +36,22 @@ class _PayoutMethodsCard extends StatelessWidget {
               ),
               title: AppText(
                 (method['label'] as String? ?? '').isEmpty
-                    ? '${method['type']} account'
+                    ? context.l10n.paymentsPayoutMethodTitle(
+                        localizedEnumLabel(context, method['type']),
+                      )
                     : method['label'] as String,
               ),
               subtitle: AppText(
-                '•••• ${method['accountLast4'] ?? ''}'
-                '${method['isDefault'] == true ? ' · Default' : ''}',
+                method['isDefault'] == true
+                    ? context.l10n.metaPair(
+                        context.l10n.paymentsPayoutMethodMasked(
+                          '${method['accountLast4'] ?? ''}',
+                        ),
+                        context.l10n.paymentsPayoutMethodDefault,
+                      )
+                    : context.l10n.paymentsPayoutMethodMasked(
+                        '${method['accountLast4'] ?? ''}',
+                      ),
               ),
               trailing: IconButton(
                 key: ValueKey('delete-method-${method['id']}'),
@@ -95,8 +105,15 @@ class _PayoutRequestsCard extends StatelessWidget {
                 egp((payout['amountMinor'] as num?)?.toInt() ?? 0),
               ),
               subtitle: AppText(
-                '${payout['status'] ?? 'pending'}'
-                '${(payout['note'] as String? ?? '').isEmpty ? '' : ' · ${payout['note']}'}',
+                (payout['note'] as String? ?? '').isEmpty
+                    ? localizedEnumLabel(context, payout['status'] ?? 'pending')
+                    : context.l10n.metaPair(
+                        localizedEnumLabel(
+                          context,
+                          payout['status'] ?? 'pending',
+                        ),
+                        payout['note'] as String,
+                      ),
               ),
             ),
         const SizedBox(height: 8),

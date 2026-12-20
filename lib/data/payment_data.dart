@@ -1,4 +1,7 @@
+import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
+
+import '../widgets/localized_text.dart';
 
 enum PaymentPurpose { project, subscription, sponsored }
 
@@ -12,26 +15,30 @@ int? parseEgpMinor(String input) {
   return minor > 0 ? minor : null;
 }
 
-final _egpFormat = NumberFormat('#,##0.00', 'en');
-
-String egp(int minor) => 'EGP ${_egpFormat.format(minor / 100)}';
+String egp(int minor) =>
+    'EGP '
+    '${NumberFormat('#,##0.00', Intl.getCurrentLocale()).format(minor / 100)}';
 
 int projectCommissionMinor(int agreedMinor) => (agreedMinor * 6 + 50) ~/ 100;
 int projectNetMinor(int agreedMinor) =>
     agreedMinor - projectCommissionMinor(agreedMinor);
 
 /// Sponsored status and expiry from a job's own server fields.
-String? sponsoredLabel(Map<String, dynamic> job) {
+String? sponsoredLabel(BuildContext context, Map<String, dynamic> job) {
   final until = DateTime.tryParse(job['sponsoredUntil'] as String? ?? '');
+  final date = until == null
+      ? null
+      : DateFormat.yMMMd(
+          Localizations.localeOf(context).toString(),
+        ).format(until.toLocal());
   if (job['sponsored'] == true) {
-    return until == null ? 'Sponsored' : 'Sponsored until ${_shortDate(until)}';
+    return date == null
+        ? context.l10n.jobsSponsored
+        : context.l10n.jobsSponsoredUntil(date);
   }
-  if (until != null) return 'Sponsorship expired ${_shortDate(until)}';
+  if (date != null) return context.l10n.jobsSponsorshipExpired(date);
   return null;
 }
-
-String _shortDate(DateTime value) =>
-    DateFormat('yyyy-MM-dd').format(value.toLocal());
 
 /// What a checkout is for. The server prices every checkout; the client only
 /// names the target (workspace, organization or job) and displays the result.

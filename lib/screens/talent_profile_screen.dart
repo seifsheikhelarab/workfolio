@@ -339,8 +339,11 @@ class _TalentProfileState extends State<TalentProfile> {
                                 const SizedBox(width: 4),
                                 AppText(
                                   _ratingCount == 0
-                                      ? 'No reviews yet'
-                                      : '${_rating.toStringAsFixed(1)} · $_ratingCount reviews',
+                                      ? context.l10n.talentNoReviewsYet
+                                      : context.l10n.talentReviewSummary(
+                                          _rating.toStringAsFixed(1),
+                                          _ratingCount,
+                                        ),
                                 ),
                               ],
                             ),
@@ -439,7 +442,9 @@ class _TalentProfileState extends State<TalentProfile> {
                         icon: Icon(
                           _isSaved ? Icons.bookmark : Icons.bookmark_border,
                         ),
-                        label: AppText(_isSaved ? 'Saved' : 'Save'),
+                        label: AppText(
+                          _isSaved ? context.l10n.saved : context.l10n.save,
+                        ),
                       ),
                       TextButton.icon(
                         key: const ValueKey('talent-block'),
@@ -447,7 +452,11 @@ class _TalentProfileState extends State<TalentProfile> {
                         icon: Icon(
                           _blocked ? Icons.person_add_alt_1 : Icons.block,
                         ),
-                        label: AppText(_blocked ? 'Unblock' : 'Block'),
+                        label: AppText(
+                          _blocked
+                              ? context.l10n.commonUnblock
+                              : context.l10n.commonBlock,
+                        ),
                       ),
                       TextButton.icon(
                         key: const ValueKey('talent-report'),

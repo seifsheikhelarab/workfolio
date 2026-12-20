@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../data/api_client.dart';
 import '../data/artifact_picker.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 
 class DisputeDetailPage extends StatefulWidget {
@@ -177,14 +178,18 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                             Expanded(
                               child: AppText(
                                 dispute['workspaceTitle'] as String? ??
-                                    'Workspace dispute',
+                                    context.l10n.workspaceDisputeTitle,
                                 style: const TextStyle(
                                   fontSize: 23,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
-                            Chip(label: AppText(_statusLabel(status))),
+                            Chip(
+                              label: AppText(
+                                localizedEnumLabel(context, status),
+                              ),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -195,12 +200,22 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                         AppText(dispute['description'] as String? ?? ''),
                         const SizedBox(height: 8),
                         AppText(
-                          'Viewer role: ${viewerRole.isEmpty ? 'participant' : viewerRole}',
+                          context.l10n.disputeViewerRole(
+                            viewerRole.isEmpty
+                                ? context.l10n.enumParticipant
+                                : localizedEnumLabel(context, viewerRole),
+                          ),
                         ),
                         if (dispute['workspace'] is Map)
                           AppText(
-                            'Workspace: ${dispute['workspace']['title'] ?? ''} · '
-                            '${egp((dispute['workspace']['amountMinor'] as num?)?.toInt() ?? 0)}',
+                            context.l10n.disputeWorkspaceMeta(
+                              dispute['workspace']['title'] as String? ?? '',
+                              egp(
+                                (dispute['workspace']['amountMinor'] as num?)
+                                        ?.toInt() ??
+                                    0,
+                              ),
+                            ),
                           ),
                         if (status == 'open')
                           AppText(
@@ -243,13 +258,17 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
                           const Divider(height: 26),
                           AppText(
                             evidence['submittedByName'] as String? ??
-                                'Participant',
+                                context.l10n.enumParticipant,
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           if ((evidence['note'] as String? ?? '').isNotEmpty)
                             AppText(evidence['note'] as String),
                           AppText(
-                            'File: ${(evidence['fileKey'] as String? ?? '').split('/').last}',
+                            context.l10n.disputeEvidenceFile(
+                              (evidence['fileKey'] as String? ?? '')
+                                  .split('/')
+                                  .last,
+                            ),
                           ),
                           if ((evidence['downloadUrl'] as String? ?? '')
                               .isNotEmpty)
@@ -273,17 +292,4 @@ class _DisputeDetailPageState extends State<DisputeDetailPage> {
       ),
     );
   }
-}
-
-String _statusLabel(Object? status) {
-  final value = status?.toString() ?? '';
-  if (value.isEmpty) return 'Unknown';
-  return value
-      .split('_')
-      .map(
-        (part) => part.isEmpty
-            ? part
-            : '${part[0].toUpperCase()}${part.substring(1)}',
-      )
-      .join(' ');
 }

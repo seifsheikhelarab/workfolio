@@ -372,7 +372,8 @@ class _SponsorJobDialogState extends State<_SponsorJobDialog> {
                       contentPadding: EdgeInsets.zero,
                       title: AppText(job['title'] as String? ?? 'Job'),
                       subtitle: AppText(
-                        sponsoredLabel(job) ?? 'Not sponsored',
+                        sponsoredLabel(context, job) ??
+                            context.l10n.jobsNotSponsored,
                         style: const TextStyle(fontSize: 12),
                       ),
                       trailing: job['status'] == 'open'

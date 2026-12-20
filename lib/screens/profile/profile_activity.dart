@@ -36,7 +36,7 @@ class ProfileActivityCard extends StatelessWidget {
             Expanded(
               child: AppText(
                 entry.kind == 'repost'
-                    ? 'Reposted ${entry.author}’s post'
+                    ? context.l10n.profileRepostedPost(entry.author)
                     : entry.kind == 'portfolio'
                     ? entry.title
                     : context.l10n.profileYourPost,
@@ -52,7 +52,11 @@ class ProfileActivityCard extends StatelessWidget {
               itemBuilder: (_) => [
                 PopupMenuItem(
                   value: 'pin',
-                  child: AppText(entry.pinned ? 'Unpin' : 'Pin to profile'),
+                  child: AppText(
+                    entry.pinned
+                        ? context.l10n.profileUnpin
+                        : context.l10n.profilePinToProfile,
+                  ),
                 ),
               ],
             ),

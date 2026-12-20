@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/account_store.dart';
 import '../../data/business_suite.dart';
 import '../../data/payment_data.dart';
+import '../../l10n/enum_labels.dart';
 import '../../widgets/common.dart';
 import '../payments_screen.dart';
 
@@ -43,18 +44,33 @@ class CompanySubscriptionCard extends StatelessWidget {
               account.companySubscriptionActive
                   ? context.l10n.companyActiveBusinessSuitePro
                   : account.isVerified
-                  ? 'Awaiting payment · ${account.companySubscription.status}'
+                  ? context.l10n.profileAwaitingPaymentStatus(
+                      localizedEnumLabel(
+                        context,
+                        account.companySubscription.status,
+                      ),
+                    )
                   : context.l10n.companyLockedLegalApproval,
             ),
             AppText(context.l10n.profileexclusiveHiringDashboardUnlimitedPosts),
             const SizedBox(height: 10),
             AppText(
-              'Subscription start: ${account.companySubscription.startsAt == null ? '—' : MaterialLocalizations.of(context).formatMediumDate(account.companySubscription.startsAt!)}',
+              context.l10n.profileSubscriptionStart(
+                account.companySubscription.startsAt == null
+                    ? '—'
+                    : MaterialLocalizations.of(
+                        context,
+                      ).formatMediumDate(account.companySubscription.startsAt!),
+              ),
             ),
             AppText(
               account.companySubscriptionExpiresAt == null
                   ? context.l10n.companyExpirationRenewal
-                  : 'Expiration / renewal: ${MaterialLocalizations.of(context).formatMediumDate(account.companySubscriptionExpiresAt!)}',
+                  : context.l10n.profileSubscriptionRenewal(
+                      MaterialLocalizations.of(
+                        context,
+                      ).formatMediumDate(account.companySubscriptionExpiresAt!),
+                    ),
             ),
             const SizedBox(height: 10),
             if (account.canManageCompany)

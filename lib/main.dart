@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
@@ -107,6 +108,7 @@ class _WorkfolioAppState extends State<WorkfolioApp> {
 
   @override
   Widget build(BuildContext context) {
+    Intl.defaultLocale = _language == 'العربية' ? 'ar' : 'en';
     return MaterialApp(
       title: 'Workfolio',
       debugShowCheckedModeBanner: false,
@@ -467,13 +469,17 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
                                 TextButton(
                                   onPressed: () =>
                                       Navigator.pop(dialogContext, false),
-                                  child: const AppText('Skip for now'),
+                                  child: AppText(
+                                    dialogContext.l10n.onboardingSkipForNow,
+                                  ),
                                 ),
                               if (!isPerson)
                                 TextButton(
                                   onPressed: () =>
                                       Navigator.pop(dialogContext, true),
-                                  child: const AppText('View profile'),
+                                  child: AppText(
+                                    dialogContext.l10n.hiringviewProfile,
+                                  ),
                                 ),
                               FilledButton(
                                 onPressed:

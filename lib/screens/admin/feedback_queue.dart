@@ -101,9 +101,11 @@ class _AdminFeedbackQueueState extends State<AdminFeedbackQueue> {
                   ),
                   const SizedBox(height: 5),
                   AppText(
-                    '${_adminTitle(item['type'] as String? ?? '')} · '
-                    '${item['userName'] ?? item['userEmail'] ?? 'Guest'} · '
-                    '${_adminDate(item['createdAt'])}',
+                    context.l10n.metaTriple(
+                      _adminTitle(context, item['type'] as String? ?? ''),
+                      '${item['userName'] ?? item['userEmail'] ?? context.l10n.commonGuest}',
+                      _adminDate(context, item['createdAt']),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 4),
@@ -114,7 +116,9 @@ class _AdminFeedbackQueueState extends State<AdminFeedbackQueue> {
                   ),
                   if ((item['reviewNote'] as String? ?? '').isNotEmpty)
                     AppText(
-                      'Review note: ${item['reviewNote']}',
+                      context.l10n.adminReviewNoteValue(
+                        item['reviewNote'] as String,
+                      ),
                       style: const TextStyle(fontSize: 12),
                     ),
                   const SizedBox(height: 8),
@@ -182,7 +186,7 @@ class _FeedbackTriageDialogState extends State<_FeedbackTriageDialog> {
   Widget build(BuildContext context) {
     final item = widget.item;
     return AlertDialog(
-      title: AppText(item['subject'] as String? ?? 'Feedback'),
+      title: AppText(item['subject'] as String? ?? context.l10n.commonFeedback),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(
@@ -190,9 +194,15 @@ class _FeedbackTriageDialogState extends State<_FeedbackTriageDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _DetailRow('From', item['userName'] as String? ?? 'Guest'),
+              _DetailRow(
+                'From',
+                item['userName'] as String? ?? context.l10n.commonGuest,
+              ),
               _DetailRow('Email', item['userEmail'] as String? ?? '—'),
-              _DetailRow('Type', _adminTitle(item['type'] as String? ?? '')),
+              _DetailRow(
+                'Type',
+                _adminTitle(context, item['type'] as String? ?? ''),
+              ),
               const SizedBox(height: 6),
               AppText(item['body'] as String? ?? ''),
               const Divider(height: 22),

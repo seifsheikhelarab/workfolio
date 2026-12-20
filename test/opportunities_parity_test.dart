@@ -68,14 +68,14 @@ void main() {
       (request) => request.url.path == '/api/v1/jobs/job-1/apply',
     );
     expect(jsonDecode(apply.body), {'note': 'Excited to help'});
-    expect(find.text('Application status: pending'), findsOneWidget);
+    expect(find.text('Application status: Pending'), findsOneWidget);
 
     await tapVisible(
       tester,
       find.byKey(const ValueKey('withdraw-application')),
     );
     expect(requests.last.url.path, '/api/v1/jobs/job-1/apply/withdraw');
-    expect(find.text('Application status: withdrawn'), findsOneWidget);
+    expect(find.text('Application status: Withdrawn'), findsOneWidget);
   });
 
   testWidgets('saved and applied state comes from the server viewer', (
@@ -97,7 +97,7 @@ void main() {
 
     expect(find.byIcon(Icons.bookmark), findsOneWidget);
     await tapVisible(tester, find.text('Saved role'));
-    expect(find.text('Application status: reviewing'), findsOneWidget);
+    expect(find.text('Application status: Reviewing'), findsOneWidget);
     expect(find.byKey(const ValueKey('apply-now')), findsNothing);
   });
 
@@ -140,7 +140,7 @@ void main() {
     final update = requests.lastWhere((request) => request.method == 'PATCH');
     expect(update.url.path, '/api/v1/jobs/job-close');
     expect(jsonDecode(update.body), {'status': 'closed'});
-    expect(find.text('closed'), findsOneWidget);
+    expect(find.text('Closed'), findsOneWidget);
   });
 
   testWidgets('project interest, save and proposal use the server', (
@@ -271,7 +271,7 @@ void main() {
 
     await tapVisible(tester, find.widgetWithText(TextButton, 'Withdraw').first);
     expect(requests.last.url.path, '/api/v1/jobs/job-1/apply/withdraw');
-    expect(find.textContaining('withdrawn'), findsOneWidget);
+    expect(find.textContaining('Withdrawn'), findsOneWidget);
 
     await tapVisible(tester, find.widgetWithText(TextButton, 'Withdraw').first);
     expect(requests.last.url.path, '/api/v1/projects/project-1/apply/withdraw');

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../data/api_client.dart';
 import '../data/feed_store.dart';
@@ -13,7 +14,9 @@ String _timeAgo(BuildContext context, DateTime time) {
   if (elapsed.inHours < 1) return context.l10n.minutesAgo(elapsed.inMinutes);
   if (elapsed.inDays < 1) return context.l10n.hoursAgo(elapsed.inHours);
   if (elapsed.inDays < 7) return context.l10n.daysAgo(elapsed.inDays);
-  return '${time.day}/${time.month}/${time.year}';
+  return DateFormat.yMMMd(
+    Localizations.localeOf(context).toString(),
+  ).format(time.toLocal());
 }
 
 class ServerPostCard extends StatelessWidget {
@@ -26,27 +29,28 @@ class ServerPostCard extends StatelessWidget {
   final FeedPost post;
   final ValueChanged<String> onMessage;
 
-  Future<void> _menu(String value) async {
+  Future<void> _menu(BuildContext context, String value) async {
+    final l10n = context.l10n;
     try {
       switch (value) {
         case 'save':
           await FeedStore.instance.toggleSave(post);
-          onMessage(post.saved ? 'Post removed from saved' : 'Post saved');
+          onMessage(post.saved ? l10n.feedPostUnsaved : l10n.feedPostSaved);
         case 'share':
           await Clipboard.setData(
             ClipboardData(
-              text: '${post.authorName} on Workfolio: ${post.displayBody}',
+              text: l10n.feedSharePostText(post.authorName, post.displayBody),
             ),
           );
-          onMessage('Post copied');
+          onMessage(l10n.feedPostCopied);
         case 'report':
           await FeedStore.instance.report(post, 'Reported from feed');
-          onMessage('Report submitted for review');
+          onMessage(l10n.feedReportSubmitted);
       }
     } on ApiException catch (error) {
       onMessage(error.message);
     } catch (_) {
-      onMessage('Could not reach the server.');
+      onMessage(l10n.serverUnreachable);
     }
   }
 
@@ -76,10 +80,12 @@ class ServerPostCard extends StatelessWidget {
                       ),
                     ),
                     AppText(
-                      [
-                        if (post.authorHeadline.isNotEmpty) post.authorHeadline,
-                        _timeAgo(context, post.createdAt),
-                      ].join(' · '),
+                      post.authorHeadline.isEmpty
+                          ? _timeAgo(context, post.createdAt)
+                          : context.l10n.metaPair(
+                              post.authorHeadline,
+                              _timeAgo(context, post.createdAt),
+                            ),
                       style: TextStyle(
                         color: dark ? orange : Colors.black45,
                         fontSize: 12,
@@ -89,11 +95,15 @@ class ServerPostCard extends StatelessWidget {
                 ),
               ),
               PopupMenuButton<String>(
-                onSelected: _menu,
+                onSelected: (value) => _menu(context, value),
                 itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 'save',
-                    child: AppText(post.saved ? 'Unsave post' : 'Save post'),
+                    child: AppText(
+                      post.saved
+                          ? context.l10n.unsavePost
+                          : context.l10n.savePost,
+                    ),
                   ),
                   PopupMenuItem(
                     value: 'share',
@@ -110,7 +120,7 @@ class ServerPostCard extends StatelessWidget {
           if (post.repostAuthor != null) ...[
             const SizedBox(height: 8),
             AppText(
-              'Reposted ${post.repostAuthor}',
+              context.l10n.feedRepostedBy('${post.repostAuthor}'),
               style: TextStyle(
                 fontSize: 12,
                 color: dark ? orange : Colors.black45,
@@ -242,7 +252,12 @@ class ServerProjectPost extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${post.authorHeadline.isEmpty ? context.l10n.feedprojectOpportunity : post.authorHeadline} · ${_timeAgo(context, post.createdAt)}',
+                      context.l10n.metaPair(
+                        post.authorHeadline.isEmpty
+                            ? context.l10n.feedprojectOpportunity
+                            : post.authorHeadline,
+                        _timeAgo(context, post.createdAt),
+                      ),
                       style: TextStyle(
                         color: dark ? orange : Colors.black45,
                         fontSize: 12,
@@ -281,7 +296,9 @@ class ServerProjectPost extends StatelessWidget {
                   post.liked ? Icons.favorite_rounded : Icons.favorite_border,
                   color: post.liked ? orange : null,
                 ),
-                label: AppText(post.liked ? 'Liked' : 'Like'),
+                label: AppText(
+                  post.liked ? context.l10n.liked : context.l10n.like,
+                ),
               ),
               const SizedBox(width: 8),
               TextButton.icon(
@@ -292,7 +309,9 @@ class ServerProjectPost extends StatelessWidget {
                   Icons.repeat_rounded,
                   color: post.reposted ? sky : null,
                 ),
-                label: AppText(post.reposted ? 'Reposted' : 'Repost'),
+                label: AppText(
+                  post.reposted ? context.l10n.reposted : context.l10n.repost,
+                ),
               ),
             ],
           ),
@@ -326,23 +345,28 @@ class ServerProjectPost extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: () async {
+                final l10n = context.l10n;
                 try {
                   await FeedStore.instance.toggleInterest(post);
                   onMessage(
                     post.interested
-                        ? 'Interest removed'
-                        : 'You expressed interest in this project',
+                        ? l10n.feedInterestRemoved
+                        : l10n.feedInterestExpressed,
                   );
                 } on ApiException catch (error) {
                   onMessage(error.message);
                 } catch (_) {
-                  onMessage('Could not reach the server.');
+                  onMessage(l10n.serverUnreachable);
                 }
               },
               icon: Icon(
                 post.interested ? Icons.check_circle : Icons.person_add_alt_1,
               ),
-              label: AppText(post.interested ? 'Interested' : 'I’m interested'),
+              label: AppText(
+                post.interested
+                    ? context.l10n.interested
+                    : context.l10n.imInterested,
+              ),
             ),
           ),
         ],

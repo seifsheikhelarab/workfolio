@@ -589,8 +589,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             labelText:
                 _links[i].website != null &&
                     _links[i].website != 'Other website'
-                ? '${_links[i].website} URL'
-                : 'Website URL',
+                ? context.l10n.profileNamedUrl(_links[i].website!)
+                : context.l10n.profileWebsiteUrl,
             hintText: context.l10n.sharedUrlHint,
             border: const OutlineInputBorder(),
           ),

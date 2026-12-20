@@ -15,7 +15,7 @@ class TermsSections extends StatelessWidget {
     children: [
       for (final (index, section) in sections.indexed) ...[
         AppText(
-          '${index + 1}. ${section.$1}',
+          context.l10n.termsSectionNumber(index + 1, section.$1),
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
@@ -67,7 +67,14 @@ class _IndividualTermsScreenState extends State<IndividualTermsScreen> {
                   AppText(context.l10n.termsReadBefore),
                   const SizedBox(height: 4),
                   AppText(
-                    'Terms version ${AccountStore.instance.requiredConsentVersion('individual_terms')} · Privacy version ${AccountStore.instance.requiredConsentVersion('privacy_policy')}',
+                    context.l10n.termsVersions(
+                      AccountStore.instance.requiredConsentVersion(
+                        'individual_terms',
+                      ),
+                      AccountStore.instance.requiredConsentVersion(
+                        'privacy_policy',
+                      ),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 22),

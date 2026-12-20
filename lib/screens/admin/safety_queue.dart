@@ -95,7 +95,7 @@ class _AdminSafetyAlertsQueueState extends State<AdminSafetyAlertsQueue> {
                     children: [
                       Expanded(
                         child: AppText(
-                          _adminTitle(item['reason'] as String? ?? ''),
+                          _adminTitle(context, item['reason'] as String? ?? ''),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -107,21 +107,26 @@ class _AdminSafetyAlertsQueueState extends State<AdminSafetyAlertsQueue> {
                   ),
                   const SizedBox(height: 5),
                   AppText(
-                    'Sender ${(item['sender'] as Map?)?['name'] ?? 'unknown'} · '
-                    'reporter ${(item['reporter'] as Map?)?['name'] ?? 'none'} · '
-                    '${_adminDate(item['createdAt'])}',
+                    context.l10n.adminSafetyMeta(
+                      '${(item['sender'] as Map?)?['name'] ?? context.l10n.enumUnknown}',
+                      '${(item['reporter'] as Map?)?['name'] ?? context.l10n.commonNone}',
+                      _adminDate(context, item['createdAt']),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   if ((item['participants'] as List<dynamic>? ?? const [])
                       .isNotEmpty)
                     AppText(
-                      'Participants: '
-                      '${(item['participants'] as List<dynamic>).map((person) => (person as Map)['name']).join(', ')}',
+                      context.l10n.adminParticipantsNames(
+                        (item['participants'] as List<dynamic>)
+                            .map((person) => (person as Map)['name'])
+                            .join(', '),
+                      ),
                       style: const TextStyle(fontSize: 12),
                     ),
                   const SizedBox(height: 4),
                   AppText(
-                    '“${item['excerpt'] ?? ''}”',
+                    context.l10n.adminQuotedExcerpt('${item['excerpt'] ?? ''}'),
                     style: const TextStyle(fontStyle: FontStyle.italic),
                   ),
                   const SizedBox(height: 8),
@@ -231,7 +236,9 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
                             children: [
                               Expanded(
                                 child: AppText(
-                                  'Sender ${message['senderId'] ?? ''}',
+                                  context.l10n.adminSenderId(
+                                    '${message['senderId'] ?? ''}',
+                                  ),
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
@@ -239,7 +246,7 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
                                 ),
                               ),
                               AppText(
-                                _adminDate(message['createdAt']),
+                                _adminDate(context, message['createdAt']),
                                 style: const TextStyle(fontSize: 11),
                               ),
                             ],
@@ -255,7 +262,12 @@ class _AlertMessagesDialogState extends State<_AlertMessagesDialog> {
                           const SizedBox(height: 4),
                           AppText(
                             message['body'] as String? ??
-                                '(${message['kind'] ?? 'message'})',
+                                context.l10n.adminMessageKind(
+                                  localizedEnumLabel(
+                                    context,
+                                    message['kind'] ?? 'message',
+                                  ),
+                                ),
                           ),
                         ],
                       ),
@@ -289,9 +301,9 @@ class _AlertResolveDialogState extends State<_AlertResolveDialog> {
   Future<void> _submit() async {
     final confirmed = await _confirmAdminAction(
       context,
-      title: context.l10n.adminMarkAlertConfirm(_adminTitle(_status)),
+      title: context.l10n.adminMarkAlertConfirm(_adminTitle(context, _status)),
       message: context.l10n.adminReviewedDismissedNote,
-      confirmLabel: 'Save',
+      confirmLabel: context.l10n.save,
       destructive: _status == 'dismissed',
     );
     if (!confirmed || !mounted) return;

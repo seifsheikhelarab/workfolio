@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/push_token.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 
 /// Lists this account's registered push devices and can register the current
@@ -138,7 +139,9 @@ class _PushDevicesDialogState extends State<PushDevicesDialog> {
                               : Icons.phone_android,
                         ),
                         title: AppText(
-                          '${device['platform'] ?? 'device'}',
+                          device['platform'] == null
+                              ? context.l10n.commonDevice
+                              : localizedEnumLabel(context, device['platform']),
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: AppText(

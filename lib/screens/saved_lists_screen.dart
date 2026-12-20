@@ -133,7 +133,9 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                     leading: Avatar(
                       initials: _initials(item['name'] as String? ?? ''),
                     ),
-                    title: AppText(item['name'] as String? ?? 'User'),
+                    title: AppText(
+                      item['name'] as String? ?? context.l10n.enumUser,
+                    ),
                     subtitle: AppText(item['headline'] as String? ?? ''),
                     trailing: TextButton(
                       onPressed: () => _unblock(item),

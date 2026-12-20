@@ -88,7 +88,12 @@ class _AdminReportsQueueState extends State<AdminReportsQueue> {
                     children: [
                       Expanded(
                         child: AppText(
-                          '${_adminTitle(item['targetType'] as String? ?? '')} report',
+                          context.l10n.adminReportTitle(
+                            _adminTitle(
+                              context,
+                              item['targetType'] as String? ?? '',
+                            ),
+                          ),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -100,15 +105,19 @@ class _AdminReportsQueueState extends State<AdminReportsQueue> {
                   ),
                   const SizedBox(height: 5),
                   AppText(
-                    'Target ${item['targetId'] ?? ''} · '
-                    'reported ${_adminDate(item['createdAt'])}',
+                    context.l10n.adminReportTarget(
+                      '${item['targetId'] ?? ''}',
+                      _adminDate(context, item['createdAt']),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 4),
                   AppText(item['reason'] as String? ?? ''),
                   if (item['action'] != null)
                     AppText(
-                      'Previous action: ${_adminTitle(item['action'] as String)}',
+                      context.l10n.adminPreviousAction(
+                        _adminTitle(context, item['action'] as String),
+                      ),
                       style: const TextStyle(fontSize: 12),
                     ),
                   const SizedBox(height: 8),
@@ -164,17 +173,21 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
           ? context.l10n.adminTakeDownContentConfirm
           : context.l10n.adminResolveReportConfirm,
       message: [
-        'The report will be marked $_status.',
+        context.l10n.adminReportWillBeMarked(
+          localizedEnumLabel(context, _status),
+        ),
         if (_action == 'takedown') context.l10n.adminReportedContentRemoved,
         if (ban)
-          'The reported author is banned${expiresInDays == null ? ' permanently' : ' for $expiresInDays day(s)'}. The reason is stored on the account.',
+          expiresInDays == null
+              ? context.l10n.adminReportedAuthorBannedPermanently
+              : context.l10n.adminReportedAuthorBannedDays(expiresInDays),
         context.l10n.adminDecisionRecorded,
       ].join('\n'),
       confirmLabel: ban
-          ? 'Ban author'
+          ? context.l10n.adminbanAuthor
           : _action == 'takedown'
-          ? 'Take down'
-          : 'Resolve',
+          ? context.l10n.admintakeDownContent
+          : context.l10n.adminresolve,
       destructive: ban || _action == 'takedown',
     );
     if (!confirmed || !mounted) return;
@@ -215,12 +228,15 @@ class _ReportResolveDialogState extends State<_ReportResolveDialog> {
             children: [
               _DetailRow(
                 'Target',
-                '${item['targetType']} · ${item['targetId']}',
+                context.l10n.metaPair(
+                  _adminTitle(context, item['targetType'] as String? ?? ''),
+                  '${item['targetId']}',
+                ),
               ),
               _DetailRow('Reason', item['reason'] as String? ?? ''),
               _DetailRow(
                 'Status',
-                _adminTitle(item['status'] as String? ?? ''),
+                _adminTitle(context, item['status'] as String? ?? ''),
               ),
               const Divider(height: 20),
               DropdownButtonFormField<String>(

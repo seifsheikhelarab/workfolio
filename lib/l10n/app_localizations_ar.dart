@@ -2879,4 +2879,1158 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get timeJustNow => 'الآن';
+
+  @override
+  String get enumUnknown => 'غير معروف';
+
+  @override
+  String get enumUnverified => 'غير موثّق';
+
+  @override
+  String get enumPending => 'قيد الانتظار';
+
+  @override
+  String get enumVerified => 'موثّق';
+
+  @override
+  String get enumRejected => 'مرفوض';
+
+  @override
+  String get enumUser => 'مستخدم';
+
+  @override
+  String get enumOrganization => 'مؤسسة';
+
+  @override
+  String get enumApproved => 'معتمد';
+
+  @override
+  String get enumText => 'نص';
+
+  @override
+  String get enumProject => 'مشروع';
+
+  @override
+  String get enumRepost => 'إعادة نشر';
+
+  @override
+  String get enumLike => 'إعجاب';
+
+  @override
+  String get enumLove => 'حب';
+
+  @override
+  String get enumAppreciate => 'تقدير';
+
+  @override
+  String get enumLaugh => 'ضحك';
+
+  @override
+  String get enumPost => 'منشور';
+
+  @override
+  String get enumComment => 'تعليق';
+
+  @override
+  String get enumConversation => 'محادثة';
+
+  @override
+  String get enumOpen => 'مفتوح';
+
+  @override
+  String get enumReviewed => 'تمت المراجعة';
+
+  @override
+  String get enumDismissed => 'مستبعد';
+
+  @override
+  String get enumExternalContact => 'تواصل خارجي';
+
+  @override
+  String get enumPaymentDetails => 'بيانات دفع';
+
+  @override
+  String get enumUserReport => 'بلاغ مستخدم';
+
+  @override
+  String get enumOffer => 'عرض';
+
+  @override
+  String get enumSystem => 'نظام';
+
+  @override
+  String get enumFollow => 'متابعة';
+
+  @override
+  String get enumCommentReply => 'رد على تعليق';
+
+  @override
+  String get enumCommentReaction => 'تفاعل مع تعليق';
+
+  @override
+  String get enumJobApplication => 'طلب وظيفة';
+
+  @override
+  String get enumProjectApplication => 'طلب مشروع';
+
+  @override
+  String get enumApplicationUpdate => 'تحديث طلب';
+
+  @override
+  String get enumProjectInterest => 'اهتمام بمشروع';
+
+  @override
+  String get enumMessage => 'رسالة';
+
+  @override
+  String get enumVerification => 'توثيق';
+
+  @override
+  String get enumConsultation => 'استشارة';
+
+  @override
+  String get enumIos => 'iOS';
+
+  @override
+  String get enumAndroid => 'أندرويد';
+
+  @override
+  String get enumWeb => 'الويب';
+
+  @override
+  String get enumRemote => 'عن بُعد';
+
+  @override
+  String get enumOnsite => 'في الموقع';
+
+  @override
+  String get enumHybrid => 'هجين';
+
+  @override
+  String get enumFullTime => 'دوام كامل';
+
+  @override
+  String get enumPartTime => 'دوام جزئي';
+
+  @override
+  String get enumFreelance => 'عمل حر';
+
+  @override
+  String get enumContract => 'عقد';
+
+  @override
+  String get enumClosed => 'مغلق';
+
+  @override
+  String get enumSubmitted => 'مُسلَّم';
+
+  @override
+  String get enumReviewing => 'قيد المراجعة';
+
+  @override
+  String get enumAccepted => 'مقبول';
+
+  @override
+  String get enumWithdrawn => 'مسحوب';
+
+  @override
+  String get enumInProgress => 'قيد التنفيذ';
+
+  @override
+  String get enumApplications => 'الطلبات';
+
+  @override
+  String get enumShortlisted => 'القائمة القصيرة';
+
+  @override
+  String get enumInterviews => 'المقابلات';
+
+  @override
+  String get enumOffers => 'العروض';
+
+  @override
+  String get enumHired => 'تم التعيين';
+
+  @override
+  String get enumMatched => 'تمت المطابقة';
+
+  @override
+  String get enumContracted => 'متعاقد';
+
+  @override
+  String get enumDraft => 'مسودة';
+
+  @override
+  String get enumSent => 'مُرسَل';
+
+  @override
+  String get enumDeclined => 'معتذَر عنه';
+
+  @override
+  String get enumCancelled => 'ملغى';
+
+  @override
+  String get enumInvited => 'مدعو';
+
+  @override
+  String get enumUnfunded => 'غير ممول';
+
+  @override
+  String get enumHeld => 'محتجز';
+
+  @override
+  String get enumReleased => 'محرَّر';
+
+  @override
+  String get enumRefunded => 'مسترد';
+
+  @override
+  String get enumPartiallyRefunded => 'مسترد جزئياً';
+
+  @override
+  String get enumActive => 'نشط';
+
+  @override
+  String get enumRevisionRequested => 'طلب تعديل';
+
+  @override
+  String get enumCompleted => 'مكتمل';
+
+  @override
+  String get enumDisputed => 'متنازع عليه';
+
+  @override
+  String get enumResolvedRelease => 'محلول بالتحرير';
+
+  @override
+  String get enumResolvedRefund => 'محلول بالاسترداد';
+
+  @override
+  String get enumResolvedPartial => 'محلول جزئياً';
+
+  @override
+  String get enumProjectEscrow => 'ضمان مشروع';
+
+  @override
+  String get enumCompanySubscription => 'اشتراك شركة';
+
+  @override
+  String get enumSponsoredJob => 'وظيفة مروّجة';
+
+  @override
+  String get enumRequiresAction => 'يتطلب إجراء';
+
+  @override
+  String get enumSucceeded => 'ناجح';
+
+  @override
+  String get enumFailed => 'فشل';
+
+  @override
+  String get enumExpired => 'منتهي';
+
+  @override
+  String get enumReceived => 'مستلم';
+
+  @override
+  String get enumProcessed => 'معالَج';
+
+  @override
+  String get enumEscrowIn => 'إيداع ضمان';
+
+  @override
+  String get enumCommission => 'عمولة';
+
+  @override
+  String get enumFreelancerCredit => 'رصيد المستقل';
+
+  @override
+  String get enumClientRefund => 'استرداد العميل';
+
+  @override
+  String get enumPayoutPaid => 'دفعة مدفوعة';
+
+  @override
+  String get enumSubscription => 'اشتراك';
+
+  @override
+  String get enumSponsoredAd => 'إعلان مروّج';
+
+  @override
+  String get enumBank => 'بنك';
+
+  @override
+  String get enumWallet => 'محفظة';
+
+  @override
+  String get enumPaid => 'مدفوع';
+
+  @override
+  String get enumPendingPayment => 'بانتظار الدفع';
+
+  @override
+  String get enumCareerGuidance => 'توجيه مهني';
+
+  @override
+  String get enumContractsPayments => 'العقود والمدفوعات';
+
+  @override
+  String get enumProfilePortfolio => 'الملف والأعمال';
+
+  @override
+  String get enumPlatformSupport => 'دعم المنصة';
+
+  @override
+  String get enumOther => 'أخرى';
+
+  @override
+  String get enumAnswered => 'تمت الإجابة';
+
+  @override
+  String get enumSuggestion => 'اقتراح';
+
+  @override
+  String get enumBug => 'خلل';
+
+  @override
+  String get enumTriaged => 'قيد الفرز';
+
+  @override
+  String get enumResolved => 'محلول';
+
+  @override
+  String get enumIndividualTerms => 'الشروط الفردية';
+
+  @override
+  String get enumPrivacyPolicy => 'سياسة الخصوصية';
+
+  @override
+  String get enumCompanyTerms => 'شروط الشركات';
+
+  @override
+  String get enumOwner => 'مالك';
+
+  @override
+  String get enumAdmin => 'مشرف';
+
+  @override
+  String get enumMember => 'عضو';
+
+  @override
+  String get enumClient => 'عميل';
+
+  @override
+  String get enumFreelancer => 'مستقل';
+
+  @override
+  String get enumParticipant => 'مشارك';
+
+  @override
+  String get enumArbiter => 'محكّم';
+
+  @override
+  String get enumViewer => 'مشاهد';
+
+  @override
+  String get enumBlocked => 'محظور';
+
+  @override
+  String get enumMuted => 'مكتوم';
+
+  @override
+  String get enumBanned => 'محظور';
+
+  @override
+  String get enumSuspended => 'موقوف';
+
+  @override
+  String get enumPaused => 'متوقف مؤقتاً';
+
+  @override
+  String get enumTrialing => 'تجريبي';
+
+  @override
+  String get enumPastDue => 'متأخر';
+
+  @override
+  String get enumOverdue => 'متجاوز الموعد';
+
+  @override
+  String get enumQueued => 'في الانتظار';
+
+  @override
+  String get enumEscalated => 'تم التصعيد';
+
+  @override
+  String get enumExpiring => 'قارب الانتهاء';
+
+  @override
+  String get enumUnpaid => 'غير مدفوع';
+
+  @override
+  String get enumProcessing => 'قيد المعالجة';
+
+  @override
+  String get enumCanceled => 'ملغى';
+
+  @override
+  String get enumWarning => 'تحذير';
+
+  @override
+  String get enumError => 'خطأ';
+
+  @override
+  String get enumInfo => 'معلومة';
+
+  @override
+  String get enumLow => 'منخفض';
+
+  @override
+  String get enumMedium => 'متوسط';
+
+  @override
+  String get enumHigh => 'مرتفع';
+
+  @override
+  String get enumCritical => 'حرج';
+
+  @override
+  String get enumRead => 'مقروء';
+
+  @override
+  String get enumUnread => 'غير مقروء';
+
+  @override
+  String workspaceParties(String client, String freelancer) {
+    return '$client (عميل) · $freelancer (مستقل)';
+  }
+
+  @override
+  String workspaceContractSummary(
+    String contract,
+    String commission,
+    String net,
+  ) {
+    return 'العقد $contract · العمولة $commission · الصافي $net';
+  }
+
+  @override
+  String workspacePaymentStatus(String status) {
+    return 'الدفع: $status';
+  }
+
+  @override
+  String workspaceYourRole(String role) {
+    return 'أنت $role';
+  }
+
+  @override
+  String workspaceSubmittedOn(String date) {
+    return 'سُلِّم في $date';
+  }
+
+  @override
+  String workspaceReviewNote(String note) {
+    return 'ملاحظة المراجعة: $note';
+  }
+
+  @override
+  String workspaceProposedDeadline(String date) {
+    return 'مقترح: $date';
+  }
+
+  @override
+  String workspacePaymentAmountStatus(String amount, String status) {
+    return '$amount · الدفع $status';
+  }
+
+  @override
+  String workspaceOfferParties(String sender, String recipient) {
+    return 'من $sender إلى $recipient';
+  }
+
+  @override
+  String workspaceOfferAmountSummary(
+    String amount,
+    String commission,
+    String net,
+  ) {
+    return '$amount · العمولة $commission · الصافي $net';
+  }
+
+  @override
+  String workspacePaymentsMeta(
+    String amount,
+    String client,
+    String freelancer,
+  ) {
+    return '$amount · $client · $freelancer';
+  }
+
+  @override
+  String workspaceClientFreelancer(String client, String freelancer) {
+    return '$client · $freelancer';
+  }
+
+  @override
+  String workspaceOfferDialogCreateTitle(String name) {
+    return 'عرض رسمي · $name';
+  }
+
+  @override
+  String workspaceOfferDialogEditTitle(String name) {
+    return 'تعديل العرض · $name';
+  }
+
+  @override
+  String get workspaceProjectProposal => 'طلب مشروع';
+
+  @override
+  String get workspaceDisputeTitle => 'نزاع على مساحة العمل';
+
+  @override
+  String disputeViewerRole(String role) {
+    return 'دور المشاهد: $role';
+  }
+
+  @override
+  String disputeWorkspaceMeta(String title, String amount) {
+    return 'مساحة العمل: $title · $amount';
+  }
+
+  @override
+  String disputeEvidenceFile(String name) {
+    return 'ملف: $name';
+  }
+
+  @override
+  String get commonSender => 'المرسل';
+
+  @override
+  String get commonRecipient => 'المستلم';
+
+  @override
+  String get commonCompany => 'الشركة';
+
+  @override
+  String get commonTeamMember => 'عضو الفريق';
+
+  @override
+  String get commonApplicant => 'متقدم';
+
+  @override
+  String get commonCreative => 'مبدع';
+
+  @override
+  String get commonJob => 'وظيفة';
+
+  @override
+  String get commonTeamRequest => 'طلب فريق';
+
+  @override
+  String get commonUser => 'مستخدم';
+
+  @override
+  String get workspaceTeamContractTitle => 'عقد فريق';
+
+  @override
+  String workspaceMyResponse(String label) {
+    return 'ردّي: $label';
+  }
+
+  @override
+  String workspaceRoleAmount(String role, String amount) {
+    return '$role · $amount';
+  }
+
+  @override
+  String metaPair(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String metaTriple(String first, String second, String third) {
+    return '$first · $second · $third';
+  }
+
+  @override
+  String get companyDashboard => 'لوحة تحكم الشركة';
+
+  @override
+  String companyDashboardNamed(String name) {
+    return 'لوحة تحكم $name';
+  }
+
+  @override
+  String companyMemberViewDescription(String role) {
+    return 'عرض الشركة بصفتك $role: اطّلع على مسار التوظيف والمواهب الموصى بها. الإدارة متاحة للمالكين والمشرفين فقط.';
+  }
+
+  @override
+  String companyMoveToStage(String stage) {
+    return 'نقل إلى $stage';
+  }
+
+  @override
+  String companyRecommendationStats(String rating, int reviews, int projects) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reviews,
+      locale: localeName,
+      other: '$reviews مراجعة',
+      many: '$reviews مراجعة',
+      few: '$reviews مراجعات',
+      two: 'مراجعتان',
+      one: 'مراجعة واحدة',
+      zero: 'لا مراجعات',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      projects,
+      locale: localeName,
+      other: '$projects مشروع',
+      many: '$projects مشروعاً',
+      few: '$projects مشاريع',
+      two: 'مشروعان',
+      one: 'مشروع واحد',
+      zero: 'لا مشاريع',
+    );
+    return '$rating · $_temp0 · $_temp1';
+  }
+
+  @override
+  String get companyNewTalent => 'جديد';
+
+  @override
+  String companyTotalContractValue(String amount) {
+    return 'إجمالي قيمة العقد: $amount';
+  }
+
+  @override
+  String adminVerificationMeta(String type, String id, String date) {
+    return '$type · $id · سُلِّم في $date';
+  }
+
+  @override
+  String adminReviewNoteValue(String note) {
+    return 'ملاحظة المراجعة: $note';
+  }
+
+  @override
+  String adminVerificationApproveMessage(String name) {
+    return 'يمنح هذا $name حالة موثّق. يُسجَّل القرار ويُبلَّغ الحساب.';
+  }
+
+  @override
+  String adminVerificationRejectMessage(String name) {
+    return 'يعلّم هذا $name كمرفوض. أضف ملاحظة ليعرف الحساب ما يجب إصلاحه.';
+  }
+
+  @override
+  String adminAnswerValue(String answer) {
+    return 'الإجابة: $answer';
+  }
+
+  @override
+  String adminExistingAnswer(String answer) {
+    return 'الإجابة الحالية: $answer';
+  }
+
+  @override
+  String adminReportTitle(String type) {
+    return 'بلاغ $type';
+  }
+
+  @override
+  String adminReportTarget(String id, String date) {
+    return 'الهدف $id · أُبلغ في $date';
+  }
+
+  @override
+  String adminPreviousAction(String action) {
+    return 'الإجراء السابق: $action';
+  }
+
+  @override
+  String get adminReportedAuthorBannedPermanently =>
+      'صاحب المحتوى المُبلَّغ عنه محظور نهائياً. السبب محفوظ على الحساب.';
+
+  @override
+  String adminReportedAuthorBannedDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days يوم',
+      many: '$days يوماً',
+      few: '$days أيام',
+      two: 'يومين',
+      one: 'يوم واحد',
+    );
+    return 'صاحب المحتوى المُبلَّغ عنه محظور لمدة $_temp0. السبب محفوظ على الحساب.';
+  }
+
+  @override
+  String adminSafetyMeta(String sender, String reporter, String date) {
+    return 'المرسل $sender · المُبلِّغ $reporter · $date';
+  }
+
+  @override
+  String adminQuotedExcerpt(String excerpt) {
+    return '«$excerpt»';
+  }
+
+  @override
+  String adminSenderId(String id) {
+    return 'المرسل $id';
+  }
+
+  @override
+  String adminMessageKind(String kind) {
+    return '($kind)';
+  }
+
+  @override
+  String adminPayoutMeta(String amount, String method, String date) {
+    return '$amount · الوسيلة $method · $date';
+  }
+
+  @override
+  String adminDisputeMeta(String reason, String date) {
+    return '$reason · فُتح في $date';
+  }
+
+  @override
+  String adminDisputeAmounts(String release, String refund) {
+    return 'تحرير $release · استرداد $refund';
+  }
+
+  @override
+  String adminDisputeAmountsMustMatch(String amount) {
+    return 'يجب أن يكون المبلغان موجبين ومجموعهما $amount.';
+  }
+
+  @override
+  String adminDisputeReleaseMessage(String amount) {
+    return 'يتلقى المستقل $amount. تُعلَّم مساحة العمل كمكتملة.';
+  }
+
+  @override
+  String adminDisputeRefundMessage(String amount) {
+    return 'يُسترد للعميل $amount. تُلغى مساحة العمل.';
+  }
+
+  @override
+  String adminDisputePartialMessage(String release, String refund) {
+    return 'تحرير $release واسترداد $refund. تُعلَّم مساحة العمل كمكتملة.';
+  }
+
+  @override
+  String adminWorkspaceAmount(String amount) {
+    return 'مبلغ مساحة العمل $amount';
+  }
+
+  @override
+  String adminUserBannedReason(String reason) {
+    return 'تم حظر المستخدم: $reason';
+  }
+
+  @override
+  String adminBanExpires(String date) {
+    return 'ينتهي $date';
+  }
+
+  @override
+  String get adminDocumentLabel => 'مستند';
+
+  @override
+  String get commonGuest => 'ضيف';
+
+  @override
+  String get commonFeedback => 'ملاحظات';
+
+  @override
+  String adminReportWillBeMarked(String status) {
+    return 'سيُعلَّم البلاغ كـ$status.';
+  }
+
+  @override
+  String adminParticipantsNames(String names) {
+    return 'المشاركون: $names';
+  }
+
+  @override
+  String get commonNone => 'لا أحد';
+
+  @override
+  String adminPayoutMovesTo(String status) {
+    return 'ينتقل الطلب إلى $status ويُبلَّغ المستقل.';
+  }
+
+  @override
+  String get adminRecordResolution => 'تسجيل الحل';
+
+  @override
+  String get feedPostSaved => 'تم حفظ المنشور';
+
+  @override
+  String get feedPostUnsaved => 'أُزيل المنشور من المحفوظات';
+
+  @override
+  String get feedPostCopied => 'نُسخ المنشور';
+
+  @override
+  String get feedReportSubmitted => 'أُرسل البلاغ للمراجعة';
+
+  @override
+  String feedSharePostText(String author, String body) {
+    return '$author على Workfolio: $body';
+  }
+
+  @override
+  String get feedInterestRemoved => 'أُزيل الاهتمام';
+
+  @override
+  String get feedInterestExpressed => 'أعربت عن اهتمامك بهذا المشروع';
+
+  @override
+  String feedRepostedBy(String author) {
+    return 'أعاد $author النشر';
+  }
+
+  @override
+  String get greetingMorning => 'صباح الخير';
+
+  @override
+  String get greetingAfternoon => 'مساء الخير';
+
+  @override
+  String get greetingEvening => 'مساء الخير';
+
+  @override
+  String greetingWithName(String greeting, String name) {
+    return '$greeting، $name 👋';
+  }
+
+  @override
+  String get adminDashboard => 'لوحة التحكم';
+
+  @override
+  String consultResponseDate(String date) {
+    return 'تاريخ الرد · $date';
+  }
+
+  @override
+  String jobsInterestedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مهتم',
+      many: '$count مهتماً',
+      few: '$count مهتمين',
+      two: 'مهتمان',
+      one: 'مهتم واحد',
+      zero: 'لا مهتمين',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String jobsRequiredSkills(String skills) {
+    return 'المهارات المطلوبة: $skills';
+  }
+
+  @override
+  String jobsDeliverablesValue(String value) {
+    return 'المخرجات: $value';
+  }
+
+  @override
+  String jobsExperienceValue(String value) {
+    return 'الخبرة: $value';
+  }
+
+  @override
+  String jobsApplicationStatus(String status) {
+    return 'حالة الطلب: $status';
+  }
+
+  @override
+  String get jobsSponsored => 'مروّج';
+
+  @override
+  String jobsSponsoredUntil(String date) {
+    return 'مروّج حتى $date';
+  }
+
+  @override
+  String jobsSponsorshipExpired(String date) {
+    return 'انتهى الترويج في $date';
+  }
+
+  @override
+  String get jobsNotSponsored => 'غير مروّج';
+
+  @override
+  String get commonHirer => 'مستقطِب';
+
+  @override
+  String paymentsSummaryMeta(String currency, String percent) {
+    return 'العملة $currency · العمولة $percent%';
+  }
+
+  @override
+  String paymentsActiveUntil(String date) {
+    return 'نشط حتى $date';
+  }
+
+  @override
+  String get paymentsActiveUntilServerTermEnd =>
+      'نشط حتى نهاية المدة من الخادم';
+
+  @override
+  String get paymentsNotSubscribed => 'غير مشترك';
+
+  @override
+  String paymentsStatus(String status) {
+    return 'الحالة: $status';
+  }
+
+  @override
+  String paymentsPayoutMethodTitle(String type) {
+    return 'حساب $type';
+  }
+
+  @override
+  String paymentsPayoutMethodMasked(String last4) {
+    return '•••• $last4';
+  }
+
+  @override
+  String get paymentsPayoutMethodDefault => 'افتراضي';
+
+  @override
+  String get paymentsEarningsOverview => 'نظرة على الأرباح';
+
+  @override
+  String get paymentsSpendingOverview => 'نظرة على الإنفاق';
+
+  @override
+  String paymentsPayoutMethodSummary(String type, String last4) {
+    return '$type •••• $last4';
+  }
+
+  @override
+  String get enumCompany => 'شركة';
+
+  @override
+  String get enumHirer => 'مستقطِب';
+
+  @override
+  String get enumIndividual => 'فرد';
+
+  @override
+  String profileAccountType(String type) {
+    return 'نوع الحساب: $type';
+  }
+
+  @override
+  String profileCategories(String categories) {
+    return 'التصنيفات: $categories';
+  }
+
+  @override
+  String profileHiringFor(String preference) {
+    return 'التوظيف لـ: $preference';
+  }
+
+  @override
+  String get profileVerificationRejected => 'مرفوض';
+
+  @override
+  String profileVerificationRejectedWithNote(String note) {
+    return 'مرفوض: $note';
+  }
+
+  @override
+  String profileLegalFilesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم اختيار $count مستند قانوني.',
+      many: 'تم اختيار $count مستنداً قانونياً.',
+      few: 'تم اختيار $count مستندات قانونية.',
+      two: 'تم اختيار مستندين قانونيين.',
+      one: 'تم اختيار مستند قانوني واحد.',
+      zero: 'لم يتم اختيار مستندات قانونية.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileAwaitingPaymentStatus(String status) {
+    return 'بانتظار الدفع · $status';
+  }
+
+  @override
+  String profileSubscriptionStart(String date) {
+    return 'بداية الاشتراك: $date';
+  }
+
+  @override
+  String profileSubscriptionRenewal(String date) {
+    return 'الانتهاء / التجديد: $date';
+  }
+
+  @override
+  String profileRepostedPost(String author) {
+    return 'أعاد $author نشر منشوره';
+  }
+
+  @override
+  String get profilePinToProfile => 'تثبيت على الملف';
+
+  @override
+  String get profileUnpin => 'إلغاء التثبيت';
+
+  @override
+  String profileTools(String tools) {
+    return 'الأدوات: $tools';
+  }
+
+  @override
+  String timeShortMinutes(int count) {
+    return '$count د';
+  }
+
+  @override
+  String timeShortHours(int count) {
+    return '$count س';
+  }
+
+  @override
+  String timeShortDays(int count) {
+    return '$count ي';
+  }
+
+  @override
+  String messagesMessageBlocked(String reason) {
+    return 'تم حظر الرسالة. $reason';
+  }
+
+  @override
+  String messagesReportReference(String id) {
+    return 'أُرسل البلاغ إلى Workfolio. المرجع $id.';
+  }
+
+  @override
+  String workspaceOffersRemaining(int remaining, int limit) {
+    return 'متبقي $remaining من $limit عرضاً هذا الأسبوع';
+  }
+
+  @override
+  String workspaceOffersRemainingUsed(int remaining, int limit, int used) {
+    return 'متبقي $remaining من $limit عرضاً هذا الأسبوع (استُخدم $used)';
+  }
+
+  @override
+  String termsVersions(String terms, String privacy) {
+    return 'نسخة الشروط $terms · نسخة الخصوصية $privacy';
+  }
+
+  @override
+  String termsVersion(String version) {
+    return 'النسخة $version';
+  }
+
+  @override
+  String termsSectionNumber(int number, String title) {
+    return '$number. $title';
+  }
+
+  @override
+  String companyCurrentTermEnds(String date, String status) {
+    return 'تنتهي المدة الحالية في $date · $status';
+  }
+
+  @override
+  String get talentNoReviewsYet => 'لا مراجعات بعد';
+
+  @override
+  String talentReviewSummary(String rating, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count مراجعة',
+      many: '$count مراجعة',
+      few: '$count مراجعات',
+      two: 'مراجعتان',
+      one: 'مراجعة واحدة',
+    );
+    return '$rating · $_temp0';
+  }
+
+  @override
+  String get commonBlock => 'حظر';
+
+  @override
+  String get commonUnblock => 'إلغاء الحظر';
+
+  @override
+  String get onboardingSkipForNow => 'تخطٍ الآن';
+
+  @override
+  String get commonUntitled => 'بدون عنوان';
+
+  @override
+  String commonLabelValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String jobsDeadlineShort(String date) {
+    return 'الموعد $date';
+  }
+
+  @override
+  String companyApplicationsTitle(String title) {
+    return 'الطلبات · $title';
+  }
+
+  @override
+  String get commonDevice => 'جهاز';
+
+  @override
+  String get profileSharePortfolioHeader => 'الأعمال:';
+
+  @override
+  String profileShareProjectLine(String title) {
+    return '• $title';
+  }
+
+  @override
+  String get profileShareFooter => 'تمت المشاركة من Workfolio.';
+
+  @override
+  String get profileExperience => 'الخبرة';
+
+  @override
+  String get profileEducation => 'التعليم';
+
+  @override
+  String get profileLinks => 'روابط مهنية';
+
+  @override
+  String get commonReview => 'مراجعة';
+
+  @override
+  String get commonAccept => 'قبول';
+
+  @override
+  String get commonReject => 'رفض';
+
+  @override
+  String get profileWebsiteUrl => 'رابط الموقع';
+
+  @override
+  String profileNamedUrl(String name) {
+    return 'رابط $name';
+  }
 }

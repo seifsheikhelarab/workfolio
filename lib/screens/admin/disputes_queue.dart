@@ -103,12 +103,17 @@ class _AdminDisputesQueueState extends State<AdminDisputesQueue> {
                   ),
                   const SizedBox(height: 5),
                   AppText(
-                    '${item['reason'] ?? ''} · opened ${_adminDate(item['createdAt'])}',
+                    context.l10n.adminDisputeMeta(
+                      '${item['reason'] ?? ''}',
+                      _adminDate(context, item['createdAt']),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   AppText(
-                    'Release ${egp((item['releaseMinor'] as num?)?.toInt() ?? 0)} · '
-                    'Refund ${egp((item['refundMinor'] as num?)?.toInt() ?? 0)}',
+                    context.l10n.adminDisputeAmounts(
+                      egp((item['releaseMinor'] as num?)?.toInt() ?? 0),
+                      egp((item['refundMinor'] as num?)?.toInt() ?? 0),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   const SizedBox(height: 8),
@@ -207,7 +212,7 @@ class _DisputeInspectDialogState extends State<_DisputeInspectDialog> {
                   children: [
                     _DetailRow(
                       'Status',
-                      _adminTitle(dispute?['status'] as String? ?? ''),
+                      _adminTitle(context, dispute?['status'] as String? ?? ''),
                     ),
                     _DetailRow('Reason', dispute?['reason'] as String? ?? ''),
                     AppText(dispute?['description'] as String? ?? ''),
@@ -228,12 +233,16 @@ class _DisputeInspectDialogState extends State<_DisputeInspectDialog> {
                       _DetailRow(
                         'Payment',
                         _adminTitle(
+                          context,
                           workspace['paymentStatus'] as String? ?? '',
                         ),
                       ),
                       _DetailRow(
                         'Work',
-                        _adminTitle(workspace['workStatus'] as String? ?? ''),
+                        _adminTitle(
+                          context,
+                          workspace['workStatus'] as String? ?? '',
+                        ),
                       ),
                     ],
                     const Divider(height: 22),
@@ -328,8 +337,9 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
           refundMinor <= 0 ||
           releaseMinor + refundMinor != _amountMinor) {
         setState(
-          () => _error =
-              'Both amounts must be positive and add up to ${egp(_amountMinor)}.',
+          () => _error = context.l10n.adminDisputeAmountsMustMatch(
+            egp(_amountMinor),
+          ),
         );
         return;
       }
@@ -344,11 +354,14 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
             : context.l10n.adminpartialSplit,
       ),
       message: _outcome == 'release'
-          ? 'The freelancer receives ${egp(_amountMinor)}. The workspace is marked completed.'
+          ? context.l10n.adminDisputeReleaseMessage(egp(_amountMinor))
           : _outcome == 'refund'
-          ? 'The client is refunded ${egp(_amountMinor)}. The workspace is cancelled.'
-          : 'Release ${egp(releaseMinor!)} and refund ${egp(refundMinor!)}. The workspace is marked completed.',
-      confirmLabel: 'Record resolution',
+          ? context.l10n.adminDisputeRefundMessage(egp(_amountMinor))
+          : context.l10n.adminDisputePartialMessage(
+              egp(releaseMinor!),
+              egp(refundMinor!),
+            ),
+      confirmLabel: context.l10n.adminRecordResolution,
       destructive: _outcome == 'refund',
     );
     if (!confirmed || !mounted) return;
@@ -385,7 +398,7 @@ class _DisputeResolveDialogState extends State<_DisputeResolveDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AppText('Workspace amount ${egp(_amountMinor)}'),
+            AppText(context.l10n.adminWorkspaceAmount(egp(_amountMinor))),
             const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               key: const ValueKey('dispute-outcome'),

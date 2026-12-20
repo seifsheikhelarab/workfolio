@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/api_client.dart';
+import '../../l10n/enum_labels.dart';
 import '../../widgets/common.dart';
 
 /// Free-text prompt used for job applications and project proposals.
@@ -153,6 +154,13 @@ class _ApplicationsSheetState extends State<ApplicationsSheet> {
   Widget _applicationTile(Map<String, dynamic> item, {required bool project}) {
     final status = item['status'] as String? ?? 'applied';
     final canWithdraw = status != 'withdrawn' && status != 'rejected';
+    final createdAt = DateTime.tryParse(item['createdAt'] as String? ?? '');
+    final date = createdAt == null
+        ? (item['createdAt'] as String? ?? '')
+        : MaterialLocalizations.of(
+            context,
+          ).formatMediumDate(createdAt.toLocal());
+    final statusLabel = localizedEnumLabel(context, status);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       dense: true,
@@ -160,11 +168,13 @@ class _ApplicationsSheetState extends State<ApplicationsSheet> {
         item[project ? 'projectTitle' : 'jobTitle'] as String? ?? '',
       ),
       subtitle: AppText(
-        [
-          status,
-          if (!project) item['companyName'] as String? ?? '',
-          item['createdAt'] as String? ?? '',
-        ].where((value) => value.isNotEmpty).join(' · '),
+        project
+            ? context.l10n.metaPair(statusLabel, date)
+            : context.l10n.metaTriple(
+                statusLabel,
+                item['companyName'] as String? ?? '',
+                date,
+              ),
       ),
       trailing: canWithdraw
           ? TextButton(

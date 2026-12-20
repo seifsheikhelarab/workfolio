@@ -101,9 +101,11 @@ class _AdminPayoutsQueueState extends State<AdminPayoutsQueue> {
                   ),
                   const SizedBox(height: 5),
                   AppText(
-                    '${egp((item['amountMinor'] as num?)?.toInt() ?? 0)} · '
-                    'method ${item['methodId'] ?? ''} · '
-                    '${_adminDate(item['createdAt'])}',
+                    context.l10n.adminPayoutMeta(
+                      egp((item['amountMinor'] as num?)?.toInt() ?? 0),
+                      '${item['methodId'] ?? ''}',
+                      _adminDate(context, item['createdAt']),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   if ((item['note'] as String? ?? '').isNotEmpty)
@@ -167,8 +169,10 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
           : context.l10n.adminRejectPayoutConfirm,
       message: status == 'paid'
           ? context.l10n.adminPayoutIrreversible
-          : 'The request moves to $status and the freelancer is notified.',
-      confirmLabel: _adminTitle(status),
+          : context.l10n.adminPayoutMovesTo(
+              localizedEnumLabel(context, status),
+            ),
+      confirmLabel: _adminTitle(context, status),
       destructive: status == 'rejected',
     );
     if (!confirmed || !mounted) return;
@@ -205,8 +209,10 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
           children: [
             _DetailRow(
               'Request',
-              '${egp((widget.item['amountMinor'] as num?)?.toInt() ?? 0)} · '
-                  '${widget.item['status']}',
+              context.l10n.metaPair(
+                egp((widget.item['amountMinor'] as num?)?.toInt() ?? 0),
+                localizedEnumLabel(context, widget.item['status']),
+              ),
             ),
             _DetailRow('User', widget.item['userName'] as String? ?? ''),
             const Divider(height: 20),
@@ -224,7 +230,7 @@ class _PayoutProcessDialogState extends State<_PayoutProcessDialog> {
                   for (final status in _allowedStatuses)
                     DropdownMenuItem(
                       value: status,
-                      child: AppText(_adminTitle(status)),
+                      child: AppText(_adminTitle(context, status)),
                     ),
                 ],
                 onChanged: (value) => setState(() => _status = value),

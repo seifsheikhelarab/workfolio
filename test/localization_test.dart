@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/account_store.dart';
 import 'package:workfolio/data/api_client.dart';
 import 'package:workfolio/data/feed_store.dart';
+import 'package:workfolio/l10n/enum_labels.dart';
 import 'package:workfolio/screens/admin_screen.dart';
 import 'package:workfolio/screens/feed_screen.dart';
 import 'package:workfolio/screens/jobs_screen.dart';
@@ -106,6 +107,34 @@ void main() {
     expect(l10n.commentsCount(0), 'لا تعليقات');
     expect(l10n.commentsCount(3), '3 تعليقات');
     expect(l10n.replyingTo('Sara'), contains('Sara'));
+  });
+
+  testWidgets('composite messages and enum labels render in Arabic', (
+    tester,
+  ) async {
+    late AppLocalizations l10n;
+    late String pendingLabel;
+    late String unknownLabel;
+    await tester.pumpWidget(
+      _app(
+        const Locale('ar'),
+        Builder(
+          builder: (context) {
+            l10n = context.l10n;
+            pendingLabel = localizedEnumLabel(context, 'pending');
+            unknownLabel = localizedEnumLabel(context, 'brand_new_value');
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(l10n.workspaceContractSummary('100', '6', '94'), contains('100'));
+    expect(
+      l10n.workspaceContractSummary('100', '6', '94'),
+      isNot(contains('Contract')),
+    );
+    expect(pendingLabel, 'قيد الانتظار');
+    expect(unknownLabel, 'brand_new_value');
   });
 
   testWidgets('English plural forms stay grammatical', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 
 /// The freelancer side of team contracts: contracts assigned to me and my
@@ -142,20 +143,26 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
             children: [
               Expanded(
                 child: AppText(
-                  contract['title'] as String? ?? 'Team contract',
+                  contract['title'] as String? ??
+                      context.l10n.workspaceTeamContractTitle,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              Chip(label: AppText(_label(contractStatus))),
+              Chip(label: AppText(localizedEnumLabel(context, contractStatus))),
             ],
           ),
-          AppText(item['organizationName'] as String? ?? 'Company'),
           AppText(
-            '${participant['roleTitle'] ?? 'Team member'} · '
-            '${egp((participant['amountMinor'] as num?)?.toInt() ?? 0)}',
+            item['organizationName'] as String? ?? context.l10n.commonCompany,
+          ),
+          AppText(
+            context.l10n.workspaceRoleAmount(
+              participant['roleTitle'] as String? ??
+                  context.l10n.commonTeamMember,
+              egp((participant['amountMinor'] as num?)?.toInt() ?? 0),
+            ),
           ),
           if (deadline != null)
             AppText(
@@ -171,7 +178,13 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
               style: const TextStyle(fontSize: 12),
             ),
           const SizedBox(height: 6),
-          Chip(label: AppText('My response: ${_label(participantStatus)}')),
+          Chip(
+            label: AppText(
+              context.l10n.workspaceMyResponse(
+                localizedEnumLabel(context, participantStatus),
+              ),
+            ),
+          ),
           if (canRespond) ...[
             const SizedBox(height: 8),
             Wrap(
@@ -195,17 +208,4 @@ class _TeamContractsPageState extends State<TeamContractsPage> {
       ),
     );
   }
-}
-
-String _label(Object? value) {
-  final text = value?.toString() ?? '';
-  if (text.isEmpty) return 'Unknown';
-  return text
-      .split('_')
-      .map(
-        (part) => part.isEmpty
-            ? part
-            : '${part[0].toUpperCase()}${part.substring(1)}',
-      )
-      .join(' ');
 }

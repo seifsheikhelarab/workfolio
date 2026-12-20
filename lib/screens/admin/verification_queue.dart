@@ -104,14 +104,21 @@ class _AdminVerificationQueueState extends State<AdminVerificationQueue> {
                   ),
                   const SizedBox(height: 5),
                   AppText(
-                    '${_adminTitle(item['subjectType'] as String? ?? '')} · '
-                    '${item['subjectId'] ?? ''} · '
-                    'submitted ${_adminDate(item['submittedAt'])}',
+                    context.l10n.adminVerificationMeta(
+                      _adminTitle(
+                        context,
+                        item['subjectType'] as String? ?? '',
+                      ),
+                      '${item['subjectId'] ?? ''}',
+                      _adminDate(context, item['submittedAt']),
+                    ),
                     style: const TextStyle(fontSize: 12),
                   ),
                   if ((item['reviewNote'] as String? ?? '').isNotEmpty)
                     AppText(
-                      'Review note: ${item['reviewNote']}',
+                      context.l10n.adminReviewNoteValue(
+                        item['reviewNote'] as String,
+                      ),
                       style: const TextStyle(fontSize: 12),
                     ),
                   const SizedBox(height: 8),
@@ -164,8 +171,12 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
           ? context.l10n.adminApproveVerificationConfirm
           : context.l10n.adminRejectVerificationConfirm,
       message: approved
-          ? 'This grants verified status to ${item['subjectName'] ?? item['subjectId']}. The decision is recorded and the account is notified.'
-          : 'This marks ${item['subjectName'] ?? item['subjectId']} as rejected. Add a note so the account knows what to fix.',
+          ? context.l10n.adminVerificationApproveMessage(
+              '${item['subjectName'] ?? item['subjectId']}',
+            )
+          : context.l10n.adminVerificationRejectMessage(
+              '${item['subjectName'] ?? item['subjectId']}',
+            ),
       confirmLabel: approved ? 'Approve' : 'Reject',
       destructive: !approved,
     );
@@ -208,15 +219,15 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
               _DetailRow('Subject', item['subjectId'] as String? ?? ''),
               _DetailRow(
                 'Type',
-                _adminTitle(item['subjectType'] as String? ?? ''),
+                _adminTitle(context, item['subjectType'] as String? ?? ''),
               ),
               _DetailRow(
                 'Status',
-                _adminTitle(item['status'] as String? ?? ''),
+                _adminTitle(context, item['status'] as String? ?? ''),
               ),
-              _DetailRow('Submitted', _adminDate(item['submittedAt'])),
+              _DetailRow('Submitted', _adminDate(context, item['submittedAt'])),
               if (item['reviewedAt'] != null)
-                _DetailRow('Reviewed', _adminDate(item['reviewedAt'])),
+                _DetailRow('Reviewed', _adminDate(context, item['reviewedAt'])),
               const Divider(height: 22),
               AppText(
                 context.l10n.adminsignedDocumentPreviews,
@@ -236,7 +247,9 @@ class _VerificationReviewDialogState extends State<_VerificationReviewDialog> {
               for (final document in documents)
                 _SignedPreview(
                   label: _adminTitle(
-                    document['category'] as String? ?? 'Document',
+                    context,
+                    document['category'] as String? ??
+                        context.l10n.adminDocumentLabel,
                   ),
                   url: document['url'] as String?,
                   fileKey: document['key'] as String?,

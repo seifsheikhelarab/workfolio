@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/account_store.dart';
 import '../data/business_suite.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 import 'complete_profile_screen.dart';
 import 'payments_screen.dart';
@@ -163,7 +164,9 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                               const SizedBox(height: 12),
                               CardBox(
                                 child: AppText(
-                                  'Review note: ${account.verificationReviewNote}',
+                                  context.l10n.adminReviewNoteValue(
+                                    account.verificationReviewNote!,
+                                  ),
                                   style: const TextStyle(color: orange),
                                 ),
                               ),
@@ -200,7 +203,17 @@ class _CompanyAccessScreenState extends State<CompanyAccessScreen> {
                               ),
                               if (account.companySubscriptionExpiresAt != null)
                                 AppText(
-                                  'Current term ends ${MaterialLocalizations.of(context).formatMediumDate(account.companySubscriptionExpiresAt!)} · ${account.companySubscription.status}',
+                                  context.l10n.companyCurrentTermEnds(
+                                    MaterialLocalizations.of(
+                                      context,
+                                    ).formatMediumDate(
+                                      account.companySubscriptionExpiresAt!,
+                                    ),
+                                    localizedEnumLabel(
+                                      context,
+                                      account.companySubscription.status,
+                                    ),
+                                  ),
                                   style: const TextStyle(fontSize: 12),
                                 ),
                               const SizedBox(height: 10),

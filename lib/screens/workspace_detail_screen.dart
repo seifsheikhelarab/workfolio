@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../data/api_client.dart';
 import '../data/artifact_picker.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 import 'dispute_detail_screen.dart';
 
@@ -406,29 +407,51 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
                   ),
                 ),
               ),
-              Chip(label: AppText(_statusLabel(workspace['workStatus']))),
+              Chip(
+                label: AppText(
+                  localizedEnumLabel(context, workspace['workStatus']),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 4),
           AppText(
-            '${workspace['clientName'] ?? 'Client'} (client) · ${workspace['freelancerName'] ?? 'Freelancer'} (freelancer)',
+            context.l10n.workspaceParties(
+              workspace['clientName'] as String? ?? context.l10n.enumClient,
+              workspace['freelancerName'] as String? ??
+                  context.l10n.enumFreelancer,
+            ),
           ),
           const SizedBox(height: 8),
           AppText(
-            'Contract ${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · '
-            'Commission ${egp((workspace['commissionMinor'] as num?)?.toInt() ?? 0)} · '
-            'Net ${egp((workspace['netMinor'] as num?)?.toInt() ?? 0)}',
+            context.l10n.workspaceContractSummary(
+              egp((workspace['amountMinor'] as num?)?.toInt() ?? 0),
+              egp((workspace['commissionMinor'] as num?)?.toInt() ?? 0),
+              egp((workspace['netMinor'] as num?)?.toInt() ?? 0),
+            ),
           ),
-          AppText('Payment: ${_statusLabel(workspace['paymentStatus'])}'),
+          AppText(
+            context.l10n.workspacePaymentStatus(
+              localizedEnumLabel(context, workspace['paymentStatus']),
+            ),
+          ),
           if (deadline != null)
             AppText(
-              context.l10n.deadlineLabel(DateFormat.yMMMd().format(deadline)),
+              context.l10n.deadlineLabel(
+                DateFormat.yMMMd(
+                  Localizations.localeOf(context).toString(),
+                ).format(deadline),
+              ),
             ),
           const SizedBox(height: 8),
           Chip(
             avatar: const Icon(Icons.person_outline, size: 18),
             label: AppText(
-              'You are the ${_role.isEmpty ? 'participant' : _role}',
+              context.l10n.workspaceYourRole(
+                _role.isEmpty
+                    ? context.l10n.enumParticipant
+                    : localizedEnumLabel(context, _role),
+              ),
             ),
           ),
           if (_workStatus == 'disputed')
@@ -489,18 +512,26 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
               children: [
                 Expanded(
                   child: AppText(
-                    'Submitted ${_shortDate(deliverable['createdAt'])}',
+                    context.l10n.workspaceSubmittedOn(
+                      _shortDate(context, deliverable['createdAt']),
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                Chip(label: AppText(_statusLabel(deliverable['status']))),
+                Chip(
+                  label: AppText(
+                    localizedEnumLabel(context, deliverable['status']),
+                  ),
+                ),
               ],
             ),
             if ((deliverable['note'] as String? ?? '').isNotEmpty)
               AppText(deliverable['note'] as String),
             if ((deliverable['reviewNote'] as String? ?? '').isNotEmpty)
               AppText(
-                'Review note: ${deliverable['reviewNote']}',
+                context.l10n.workspaceReviewNote(
+                  deliverable['reviewNote'] as String,
+                ),
                 style: const TextStyle(color: orange),
               ),
             const SizedBox(height: 6),
@@ -562,11 +593,17 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
               children: [
                 Expanded(
                   child: AppText(
-                    'Proposed ${_shortDate(extension['proposedDeadline'])}',
+                    context.l10n.workspaceProposedDeadline(
+                      _shortDate(context, extension['proposedDeadline']),
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
-                Chip(label: AppText(_statusLabel(extension['status']))),
+                Chip(
+                  label: AppText(
+                    localizedEnumLabel(context, extension['status']),
+                  ),
+                ),
               ],
             ),
             if ((extension['reason'] as String? ?? '').isNotEmpty)
@@ -601,21 +638,10 @@ class _WorkspaceDetailPageState extends State<WorkspaceDetailPage> {
   }
 }
 
-String _statusLabel(Object? status) {
-  final value = status?.toString() ?? '';
-  if (value.isEmpty) return 'Unknown';
-  return value
-      .split('_')
-      .map(
-        (part) => part.isEmpty
-            ? part
-            : '${part[0].toUpperCase()}${part.substring(1)}',
-      )
-      .join(' ');
-}
-
-String _shortDate(Object? value) {
+String _shortDate(BuildContext context, Object? value) {
   final date = DateTime.tryParse(value?.toString() ?? '');
   if (date == null) return '';
-  return DateFormat('yyyy-MM-dd').format(date.toLocal());
+  return DateFormat.yMMMd(
+    Localizations.localeOf(context).toString(),
+  ).format(date.toLocal());
 }

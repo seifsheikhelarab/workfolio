@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../data/account_store.dart';
 import '../../data/payment_data.dart';
+import '../../l10n/enum_labels.dart';
 import '../../widgets/common.dart';
 
 /// Scrollable opportunity details with save, interest and apply actions.
@@ -31,13 +32,6 @@ class JobDetailsSheet extends StatefulWidget {
 }
 
 class _JobDetailsSheetState extends State<JobDetailsSheet> {
-  static const _employmentLabels = {
-    'full_time': 'Full time',
-    'part_time': 'Part time',
-    'freelance': 'Freelance',
-    'contract': 'Contract',
-  };
-
   Map<String, dynamic> get _viewer =>
       (widget.item['viewer'] as Map<String, dynamic>?) ?? const {};
 
@@ -124,8 +118,7 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
               if (!widget.project)
                 _detailRow(
                   Icons.work_outline,
-                  _employmentLabels[item['employmentType']] ??
-                      (item['employmentType'] as String? ?? ''),
+                  localizedEnumLabel(context, item['employmentType']),
                 ),
               _detailRow(
                 Icons.star_outline,
@@ -136,14 +129,23 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
               if (item['deadline'] != null)
                 _detailRow(
                   Icons.calendar_month,
-                  'Deadline: ${DateFormat.yMMMd().format(DateTime.parse(item['deadline'] as String))}',
+                  context.l10n.deadlineLabel(
+                    DateFormat.yMMMd(
+                      Localizations.localeOf(context).toString(),
+                    ).format(DateTime.parse(item['deadline'] as String)),
+                  ),
                 ),
-              if (!widget.project && sponsoredLabel(item) != null)
-                _detailRow(Icons.campaign_outlined, sponsoredLabel(item)!),
+              if (!widget.project && sponsoredLabel(context, item) != null)
+                _detailRow(
+                  Icons.campaign_outlined,
+                  sponsoredLabel(context, item)!,
+                ),
               if (widget.project)
                 _detailRow(
                   Icons.people_outline,
-                  '${item['interestCount'] ?? 0} interested',
+                  context.l10n.jobsInterestedCount(
+                    (item['interestCount'] as num?)?.toInt() ?? 0,
+                  ),
                 ),
               const SizedBox(height: 18),
               if ((item['description'] as String? ?? '').isNotEmpty) ...[
@@ -168,17 +170,21 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
               if (skills.isNotEmpty)
                 _detailRow(
                   Icons.checklist,
-                  'Required skills: ${skills.join(', ')}',
+                  context.l10n.jobsRequiredSkills(skills.join(', ')),
                 ),
               if ((item['deliverables'] as String? ?? '').isNotEmpty)
                 _detailRow(
                   Icons.assignment_outlined,
-                  'Deliverables: ${item['deliverables']}',
+                  context.l10n.jobsDeliverablesValue(
+                    item['deliverables'] as String,
+                  ),
                 ),
               if ((item['experience'] as String? ?? '').isNotEmpty)
                 _detailRow(
                   Icons.workspace_premium_outlined,
-                  'Experience: ${item['experience']}',
+                  context.l10n.jobsExperienceValue(
+                    item['experience'] as String,
+                  ),
                 ),
               if ((item['requirements'] as String? ?? '').isNotEmpty)
                 _detailRow(Icons.info_outline, item['requirements']),
@@ -197,7 +203,9 @@ class _JobDetailsSheetState extends State<JobDetailsSheet> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       AppText(
-                        'Application status: ${status ?? 'applied'}',
+                        context.l10n.jobsApplicationStatus(
+                          localizedEnumLabel(context, status ?? 'applied'),
+                        ),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       if (!withdrawn) ...[

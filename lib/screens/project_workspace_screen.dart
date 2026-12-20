@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 import 'dispute_detail_screen.dart';
 import 'payments_screen.dart';
@@ -266,7 +267,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                       children: [
                         AppText(
                           application['projectTitle'] as String? ??
-                              'Project proposal',
+                              context.l10n.workspaceProjectProposal,
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
@@ -274,7 +275,9 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                         ),
                         const SizedBox(height: 4),
                         Chip(
-                          label: AppText(_statusLabel(application['status'])),
+                          label: AppText(
+                            localizedEnumLabel(context, application['status']),
+                          ),
                         ),
                         if ((application['proposal'] as String? ?? '')
                             .isNotEmpty)
@@ -314,7 +317,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                             Expanded(
                               child: AppText(
                                 dispute['workspaceTitle'] as String? ??
-                                    'Workspace dispute',
+                                    context.l10n.workspaceDisputeTitle,
                                 style: const TextStyle(
                                   fontSize: 17,
                                   fontWeight: FontWeight.bold,
@@ -322,7 +325,9 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                               ),
                             ),
                             Chip(
-                              label: AppText(_statusLabel(dispute['status'])),
+                              label: AppText(
+                                localizedEnumLabel(context, dispute['status']),
+                              ),
                             ),
                           ],
                         ),
@@ -352,25 +357,40 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             children: [
               Expanded(
                 child: AppText(
-                  workspace['title'] as String? ?? 'Project',
+                  workspace['title'] as String? ?? context.l10n.enumProject,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              Chip(label: AppText(_statusLabel(workspace['workStatus']))),
+              Chip(
+                label: AppText(
+                  localizedEnumLabel(context, workspace['workStatus']),
+                ),
+              ),
             ],
           ),
           AppText(
-            '${workspace['clientName'] ?? 'Client'} · ${workspace['freelancerName'] ?? 'Freelancer'}',
+            context.l10n.workspaceClientFreelancer(
+              workspace['clientName'] as String? ?? context.l10n.enumClient,
+              workspace['freelancerName'] as String? ??
+                  context.l10n.enumFreelancer,
+            ),
           ),
           AppText(
-            '${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · Payment ${_statusLabel(workspace['paymentStatus'])}',
+            context.l10n.workspacePaymentAmountStatus(
+              egp((workspace['amountMinor'] as num?)?.toInt() ?? 0),
+              localizedEnumLabel(context, workspace['paymentStatus']),
+            ),
           ),
           if (deadline != null)
             AppText(
-              context.l10n.deadlineLabel(DateFormat.yMMMd().format(deadline)),
+              context.l10n.deadlineLabel(
+                DateFormat.yMMMd(
+                  Localizations.localeOf(context).toString(),
+                ).format(deadline),
+              ),
             ),
           const SizedBox(height: 8),
           Wrap(
@@ -415,25 +435,37 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
             children: [
               Expanded(
                 child: AppText(
-                  offer['title'] as String? ?? 'Official offer',
+                  offer['title'] as String? ??
+                      context.l10n.messagesofficialOffer,
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-              Chip(label: AppText(_statusLabel(status))),
+              Chip(label: AppText(localizedEnumLabel(context, status))),
             ],
           ),
           AppText(
-            '${offer['senderName'] ?? 'Sender'} → ${offer['recipientName'] ?? 'Recipient'}',
+            context.l10n.workspaceOfferParties(
+              offer['senderName'] as String? ?? context.l10n.commonSender,
+              offer['recipientName'] as String? ?? context.l10n.commonRecipient,
+            ),
           ),
           AppText(
-            '${egp(amount)} · Commission ${egp((offer['commissionMinor'] as num?)?.toInt() ?? 0)} · Net ${egp((offer['netMinor'] as num?)?.toInt() ?? 0)}',
+            context.l10n.workspaceOfferAmountSummary(
+              egp(amount),
+              egp((offer['commissionMinor'] as num?)?.toInt() ?? 0),
+              egp((offer['netMinor'] as num?)?.toInt() ?? 0),
+            ),
           ),
           if (deadline != null)
             AppText(
-              context.l10n.deadlineLabel(DateFormat.yMMMd().format(deadline)),
+              context.l10n.deadlineLabel(
+                MaterialLocalizations.of(
+                  context,
+                ).formatMediumDate(deadline.toLocal()),
+              ),
             ),
           if ((offer['description'] as String? ?? '').isNotEmpty)
             AppText(offer['description'] as String),
@@ -512,19 +544,23 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
               children: [
                 Expanded(
                   child: AppText(
-                    workspace['title'] as String? ?? 'Project',
+                    workspace['title'] as String? ?? context.l10n.enumProject,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                Chip(label: AppText(_statusLabel(status))),
+                Chip(label: AppText(localizedEnumLabel(context, status))),
               ],
             ),
             AppText(
-              '${egp((workspace['amountMinor'] as num?)?.toInt() ?? 0)} · '
-              '${workspace['clientName'] ?? 'Client'} · ${workspace['freelancerName'] ?? 'Freelancer'}',
+              context.l10n.workspacePaymentsMeta(
+                egp((workspace['amountMinor'] as num?)?.toInt() ?? 0),
+                workspace['clientName'] as String? ?? context.l10n.enumClient,
+                workspace['freelancerName'] as String? ??
+                    context.l10n.enumFreelancer,
+              ),
             ),
             if (_canFund(workspace)) ...[
               const SizedBox(height: 8),
@@ -560,10 +596,7 @@ class _ProjectWorkspacePageState extends State<ProjectWorkspacePage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             AppText(
-                              (item['type'] as String? ?? '').replaceAll(
-                                '_',
-                                ' ',
-                              ),
+                              localizedEnumLabel(context, item['type']),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -630,19 +663,6 @@ class _EmptyCard extends StatelessWidget {
   );
 }
 
-String _statusLabel(Object? status) {
-  final value = status?.toString() ?? '';
-  if (value.isEmpty) return 'Unknown';
-  return value
-      .split('_')
-      .map(
-        (part) => part.isEmpty
-            ? part
-            : '${part[0].toUpperCase()}${part.substring(1)}',
-      )
-      .join(' ');
-}
-
 /// Creates or edits an official offer on the server and optionally sends it.
 Future<Map<String, dynamic>?> showOfferDraft(
   BuildContext context, {
@@ -693,7 +713,10 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
     context.l10n.paymentsAgreedPriceEgp: TextEditingController(
       text: widget.offer == null
           ? ''
-          : NumberFormat('0.00').format(
+          : NumberFormat(
+              '0.00',
+              Localizations.localeOf(context).toString(),
+            ).format(
               ((widget.offer!['amountMinor'] as num?)?.toInt() ?? 0) / 100,
             ),
     ),
@@ -767,8 +790,8 @@ class _OfferDraftDialogState extends State<_OfferDraftDialog> {
     return AlertDialog(
       title: AppText(
         widget.offer == null
-            ? 'Official offer · ${widget.recipientName}'
-            : 'Edit offer · ${widget.recipientName}',
+            ? context.l10n.workspaceOfferDialogCreateTitle(widget.recipientName)
+            : context.l10n.workspaceOfferDialogEditTitle(widget.recipientName),
       ),
       content: SizedBox(
         width: 500,

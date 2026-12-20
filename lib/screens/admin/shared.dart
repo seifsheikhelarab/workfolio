@@ -4,24 +4,16 @@ part of '../admin_screen.dart';
 // Shared pieces.
 // ---------------------------------------------------------------------------
 
-String _adminDate(Object? value) {
+String _adminDate(BuildContext context, Object? value) {
   final date = DateTime.tryParse(value?.toString() ?? '');
   if (date == null) return '—';
-  final local = date.toLocal();
-  return '${local.day.toString().padLeft(2, '0')}/'
-      '${local.month.toString().padLeft(2, '0')}/${local.year}';
+  return DateFormat.yMMMd(
+    Localizations.localeOf(context).toString(),
+  ).format(date.toLocal());
 }
 
-String _adminTitle(String value) => value.isEmpty
-    ? 'Unknown'
-    : value
-          .split('_')
-          .map(
-            (part) => part.isEmpty
-                ? part
-                : '${part[0].toUpperCase()}${part.substring(1)}',
-          )
-          .join(' ');
+String _adminTitle(BuildContext context, String value) =>
+    localizedEnumLabel(context, value);
 
 String _adminError(BuildContext context, Object error) {
   if (error is ApiException) {
@@ -65,7 +57,7 @@ class _StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: AppText(
-        _adminTitle(status),
+        _adminTitle(context, status),
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,

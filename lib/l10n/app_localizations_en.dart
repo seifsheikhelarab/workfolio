@@ -2862,4 +2862,1140 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get timeJustNow => 'now';
+
+  @override
+  String get enumUnknown => 'Unknown';
+
+  @override
+  String get enumUnverified => 'Unverified';
+
+  @override
+  String get enumPending => 'Pending';
+
+  @override
+  String get enumVerified => 'Verified';
+
+  @override
+  String get enumRejected => 'Rejected';
+
+  @override
+  String get enumUser => 'User';
+
+  @override
+  String get enumOrganization => 'Organization';
+
+  @override
+  String get enumApproved => 'Approved';
+
+  @override
+  String get enumText => 'Text';
+
+  @override
+  String get enumProject => 'Project';
+
+  @override
+  String get enumRepost => 'Repost';
+
+  @override
+  String get enumLike => 'Like';
+
+  @override
+  String get enumLove => 'Love';
+
+  @override
+  String get enumAppreciate => 'Appreciate';
+
+  @override
+  String get enumLaugh => 'Laugh';
+
+  @override
+  String get enumPost => 'Post';
+
+  @override
+  String get enumComment => 'Comment';
+
+  @override
+  String get enumConversation => 'Conversation';
+
+  @override
+  String get enumOpen => 'Open';
+
+  @override
+  String get enumReviewed => 'Reviewed';
+
+  @override
+  String get enumDismissed => 'Dismissed';
+
+  @override
+  String get enumExternalContact => 'External contact';
+
+  @override
+  String get enumPaymentDetails => 'Payment details';
+
+  @override
+  String get enumUserReport => 'User report';
+
+  @override
+  String get enumOffer => 'Offer';
+
+  @override
+  String get enumSystem => 'System';
+
+  @override
+  String get enumFollow => 'Follow';
+
+  @override
+  String get enumCommentReply => 'Comment reply';
+
+  @override
+  String get enumCommentReaction => 'Comment reaction';
+
+  @override
+  String get enumJobApplication => 'Job application';
+
+  @override
+  String get enumProjectApplication => 'Project application';
+
+  @override
+  String get enumApplicationUpdate => 'Application update';
+
+  @override
+  String get enumProjectInterest => 'Project interest';
+
+  @override
+  String get enumMessage => 'Message';
+
+  @override
+  String get enumVerification => 'Verification';
+
+  @override
+  String get enumConsultation => 'Consultation';
+
+  @override
+  String get enumIos => 'iOS';
+
+  @override
+  String get enumAndroid => 'Android';
+
+  @override
+  String get enumWeb => 'Web';
+
+  @override
+  String get enumRemote => 'Remote';
+
+  @override
+  String get enumOnsite => 'Onsite';
+
+  @override
+  String get enumHybrid => 'Hybrid';
+
+  @override
+  String get enumFullTime => 'Full time';
+
+  @override
+  String get enumPartTime => 'Part time';
+
+  @override
+  String get enumFreelance => 'Freelance';
+
+  @override
+  String get enumContract => 'Contract';
+
+  @override
+  String get enumClosed => 'Closed';
+
+  @override
+  String get enumSubmitted => 'Submitted';
+
+  @override
+  String get enumReviewing => 'Reviewing';
+
+  @override
+  String get enumAccepted => 'Accepted';
+
+  @override
+  String get enumWithdrawn => 'Withdrawn';
+
+  @override
+  String get enumInProgress => 'In progress';
+
+  @override
+  String get enumApplications => 'Applications';
+
+  @override
+  String get enumShortlisted => 'Shortlisted';
+
+  @override
+  String get enumInterviews => 'Interviews';
+
+  @override
+  String get enumOffers => 'Offers';
+
+  @override
+  String get enumHired => 'Hired';
+
+  @override
+  String get enumMatched => 'Matched';
+
+  @override
+  String get enumContracted => 'Contracted';
+
+  @override
+  String get enumDraft => 'Draft';
+
+  @override
+  String get enumSent => 'Sent';
+
+  @override
+  String get enumDeclined => 'Declined';
+
+  @override
+  String get enumCancelled => 'Cancelled';
+
+  @override
+  String get enumInvited => 'Invited';
+
+  @override
+  String get enumUnfunded => 'Unfunded';
+
+  @override
+  String get enumHeld => 'Held';
+
+  @override
+  String get enumReleased => 'Released';
+
+  @override
+  String get enumRefunded => 'Refunded';
+
+  @override
+  String get enumPartiallyRefunded => 'Partially refunded';
+
+  @override
+  String get enumActive => 'Active';
+
+  @override
+  String get enumRevisionRequested => 'Revision requested';
+
+  @override
+  String get enumCompleted => 'Completed';
+
+  @override
+  String get enumDisputed => 'Disputed';
+
+  @override
+  String get enumResolvedRelease => 'Resolved: release';
+
+  @override
+  String get enumResolvedRefund => 'Resolved: refund';
+
+  @override
+  String get enumResolvedPartial => 'Resolved: partial';
+
+  @override
+  String get enumProjectEscrow => 'Project escrow';
+
+  @override
+  String get enumCompanySubscription => 'Company subscription';
+
+  @override
+  String get enumSponsoredJob => 'Sponsored job';
+
+  @override
+  String get enumRequiresAction => 'Requires action';
+
+  @override
+  String get enumSucceeded => 'Succeeded';
+
+  @override
+  String get enumFailed => 'Failed';
+
+  @override
+  String get enumExpired => 'Expired';
+
+  @override
+  String get enumReceived => 'Received';
+
+  @override
+  String get enumProcessed => 'Processed';
+
+  @override
+  String get enumEscrowIn => 'Escrow deposit';
+
+  @override
+  String get enumCommission => 'Commission';
+
+  @override
+  String get enumFreelancerCredit => 'Freelancer credit';
+
+  @override
+  String get enumClientRefund => 'Client refund';
+
+  @override
+  String get enumPayoutPaid => 'Payout paid';
+
+  @override
+  String get enumSubscription => 'Subscription';
+
+  @override
+  String get enumSponsoredAd => 'Sponsored ad';
+
+  @override
+  String get enumBank => 'Bank';
+
+  @override
+  String get enumWallet => 'Wallet';
+
+  @override
+  String get enumPaid => 'Paid';
+
+  @override
+  String get enumPendingPayment => 'Pending payment';
+
+  @override
+  String get enumCareerGuidance => 'Career guidance';
+
+  @override
+  String get enumContractsPayments => 'Contracts and payments';
+
+  @override
+  String get enumProfilePortfolio => 'Profile and portfolio';
+
+  @override
+  String get enumPlatformSupport => 'Platform support';
+
+  @override
+  String get enumOther => 'Other';
+
+  @override
+  String get enumAnswered => 'Answered';
+
+  @override
+  String get enumSuggestion => 'Suggestion';
+
+  @override
+  String get enumBug => 'Bug';
+
+  @override
+  String get enumTriaged => 'Triaged';
+
+  @override
+  String get enumResolved => 'Resolved';
+
+  @override
+  String get enumIndividualTerms => 'Individual terms';
+
+  @override
+  String get enumPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get enumCompanyTerms => 'Company terms';
+
+  @override
+  String get enumOwner => 'Owner';
+
+  @override
+  String get enumAdmin => 'Admin';
+
+  @override
+  String get enumMember => 'Member';
+
+  @override
+  String get enumClient => 'Client';
+
+  @override
+  String get enumFreelancer => 'Freelancer';
+
+  @override
+  String get enumParticipant => 'Participant';
+
+  @override
+  String get enumArbiter => 'Arbiter';
+
+  @override
+  String get enumViewer => 'Viewer';
+
+  @override
+  String get enumBlocked => 'Blocked';
+
+  @override
+  String get enumMuted => 'Muted';
+
+  @override
+  String get enumBanned => 'Banned';
+
+  @override
+  String get enumSuspended => 'Suspended';
+
+  @override
+  String get enumPaused => 'Paused';
+
+  @override
+  String get enumTrialing => 'Trialing';
+
+  @override
+  String get enumPastDue => 'Past due';
+
+  @override
+  String get enumOverdue => 'Overdue';
+
+  @override
+  String get enumQueued => 'Queued';
+
+  @override
+  String get enumEscalated => 'Escalated';
+
+  @override
+  String get enumExpiring => 'Expiring';
+
+  @override
+  String get enumUnpaid => 'Unpaid';
+
+  @override
+  String get enumProcessing => 'Processing';
+
+  @override
+  String get enumCanceled => 'Canceled';
+
+  @override
+  String get enumWarning => 'Warning';
+
+  @override
+  String get enumError => 'Error';
+
+  @override
+  String get enumInfo => 'Info';
+
+  @override
+  String get enumLow => 'Low';
+
+  @override
+  String get enumMedium => 'Medium';
+
+  @override
+  String get enumHigh => 'High';
+
+  @override
+  String get enumCritical => 'Critical';
+
+  @override
+  String get enumRead => 'Read';
+
+  @override
+  String get enumUnread => 'Unread';
+
+  @override
+  String workspaceParties(String client, String freelancer) {
+    return '$client (client) · $freelancer (freelancer)';
+  }
+
+  @override
+  String workspaceContractSummary(
+    String contract,
+    String commission,
+    String net,
+  ) {
+    return 'Contract $contract · Commission $commission · Net $net';
+  }
+
+  @override
+  String workspacePaymentStatus(String status) {
+    return 'Payment: $status';
+  }
+
+  @override
+  String workspaceYourRole(String role) {
+    return 'You are the $role';
+  }
+
+  @override
+  String workspaceSubmittedOn(String date) {
+    return 'Submitted $date';
+  }
+
+  @override
+  String workspaceReviewNote(String note) {
+    return 'Review note: $note';
+  }
+
+  @override
+  String workspaceProposedDeadline(String date) {
+    return 'Proposed $date';
+  }
+
+  @override
+  String workspacePaymentAmountStatus(String amount, String status) {
+    return '$amount · Payment $status';
+  }
+
+  @override
+  String workspaceOfferParties(String sender, String recipient) {
+    return '$sender → $recipient';
+  }
+
+  @override
+  String workspaceOfferAmountSummary(
+    String amount,
+    String commission,
+    String net,
+  ) {
+    return '$amount · Commission $commission · Net $net';
+  }
+
+  @override
+  String workspacePaymentsMeta(
+    String amount,
+    String client,
+    String freelancer,
+  ) {
+    return '$amount · $client · $freelancer';
+  }
+
+  @override
+  String workspaceClientFreelancer(String client, String freelancer) {
+    return '$client · $freelancer';
+  }
+
+  @override
+  String workspaceOfferDialogCreateTitle(String name) {
+    return 'Official offer · $name';
+  }
+
+  @override
+  String workspaceOfferDialogEditTitle(String name) {
+    return 'Edit offer · $name';
+  }
+
+  @override
+  String get workspaceProjectProposal => 'Project proposal';
+
+  @override
+  String get workspaceDisputeTitle => 'Workspace dispute';
+
+  @override
+  String disputeViewerRole(String role) {
+    return 'Viewer role: $role';
+  }
+
+  @override
+  String disputeWorkspaceMeta(String title, String amount) {
+    return 'Workspace: $title · $amount';
+  }
+
+  @override
+  String disputeEvidenceFile(String name) {
+    return 'File: $name';
+  }
+
+  @override
+  String get commonSender => 'Sender';
+
+  @override
+  String get commonRecipient => 'Recipient';
+
+  @override
+  String get commonCompany => 'Company';
+
+  @override
+  String get commonTeamMember => 'Team member';
+
+  @override
+  String get commonApplicant => 'Applicant';
+
+  @override
+  String get commonCreative => 'Creative';
+
+  @override
+  String get commonJob => 'Job';
+
+  @override
+  String get commonTeamRequest => 'Team request';
+
+  @override
+  String get commonUser => 'User';
+
+  @override
+  String get workspaceTeamContractTitle => 'Team contract';
+
+  @override
+  String workspaceMyResponse(String label) {
+    return 'My response: $label';
+  }
+
+  @override
+  String workspaceRoleAmount(String role, String amount) {
+    return '$role · $amount';
+  }
+
+  @override
+  String metaPair(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String metaTriple(String first, String second, String third) {
+    return '$first · $second · $third';
+  }
+
+  @override
+  String get companyDashboard => 'Company dashboard';
+
+  @override
+  String companyDashboardNamed(String name) {
+    return '$name dashboard';
+  }
+
+  @override
+  String companyMemberViewDescription(String role) {
+    return 'Company $role view: read the pipeline and recommended talent. Only owners and admins can manage it.';
+  }
+
+  @override
+  String companyMoveToStage(String stage) {
+    return 'Move to $stage';
+  }
+
+  @override
+  String companyRecommendationStats(String rating, int reviews, int projects) {
+    String _temp0 = intl.Intl.pluralLogic(
+      reviews,
+      locale: localeName,
+      other: '$reviews reviews',
+      one: '1 review',
+      zero: 'no reviews',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      projects,
+      locale: localeName,
+      other: '$projects projects',
+      one: '1 project',
+      zero: 'no projects',
+    );
+    return '$rating · $_temp0 · $_temp1';
+  }
+
+  @override
+  String get companyNewTalent => 'New';
+
+  @override
+  String companyTotalContractValue(String amount) {
+    return 'Total contract value: $amount';
+  }
+
+  @override
+  String adminVerificationMeta(String type, String id, String date) {
+    return '$type · $id · submitted $date';
+  }
+
+  @override
+  String adminReviewNoteValue(String note) {
+    return 'Review note: $note';
+  }
+
+  @override
+  String adminVerificationApproveMessage(String name) {
+    return 'This grants verified status to $name. The decision is recorded and the account is notified.';
+  }
+
+  @override
+  String adminVerificationRejectMessage(String name) {
+    return 'This marks $name as rejected. Add a note so the account knows what to fix.';
+  }
+
+  @override
+  String adminAnswerValue(String answer) {
+    return 'Answer: $answer';
+  }
+
+  @override
+  String adminExistingAnswer(String answer) {
+    return 'Existing answer: $answer';
+  }
+
+  @override
+  String adminReportTitle(String type) {
+    return '$type report';
+  }
+
+  @override
+  String adminReportTarget(String id, String date) {
+    return 'Target $id · reported $date';
+  }
+
+  @override
+  String adminPreviousAction(String action) {
+    return 'Previous action: $action';
+  }
+
+  @override
+  String get adminReportedAuthorBannedPermanently =>
+      'The reported author is banned permanently. The reason is stored on the account.';
+
+  @override
+  String adminReportedAuthorBannedDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'The reported author is banned for $_temp0. The reason is stored on the account.';
+  }
+
+  @override
+  String adminSafetyMeta(String sender, String reporter, String date) {
+    return 'Sender $sender · reporter $reporter · $date';
+  }
+
+  @override
+  String adminQuotedExcerpt(String excerpt) {
+    return '“$excerpt”';
+  }
+
+  @override
+  String adminSenderId(String id) {
+    return 'Sender $id';
+  }
+
+  @override
+  String adminMessageKind(String kind) {
+    return '($kind)';
+  }
+
+  @override
+  String adminPayoutMeta(String amount, String method, String date) {
+    return '$amount · method $method · $date';
+  }
+
+  @override
+  String adminDisputeMeta(String reason, String date) {
+    return '$reason · opened $date';
+  }
+
+  @override
+  String adminDisputeAmounts(String release, String refund) {
+    return 'Release $release · Refund $refund';
+  }
+
+  @override
+  String adminDisputeAmountsMustMatch(String amount) {
+    return 'Both amounts must be positive and add up to $amount.';
+  }
+
+  @override
+  String adminDisputeReleaseMessage(String amount) {
+    return 'The freelancer receives $amount. The workspace is marked completed.';
+  }
+
+  @override
+  String adminDisputeRefundMessage(String amount) {
+    return 'The client is refunded $amount. The workspace is cancelled.';
+  }
+
+  @override
+  String adminDisputePartialMessage(String release, String refund) {
+    return 'Release $release and refund $refund. The workspace is marked completed.';
+  }
+
+  @override
+  String adminWorkspaceAmount(String amount) {
+    return 'Workspace amount $amount';
+  }
+
+  @override
+  String adminUserBannedReason(String reason) {
+    return 'User banned: $reason';
+  }
+
+  @override
+  String adminBanExpires(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get adminDocumentLabel => 'Document';
+
+  @override
+  String get commonGuest => 'Guest';
+
+  @override
+  String get commonFeedback => 'Feedback';
+
+  @override
+  String adminReportWillBeMarked(String status) {
+    return 'The report will be marked $status.';
+  }
+
+  @override
+  String adminParticipantsNames(String names) {
+    return 'Participants: $names';
+  }
+
+  @override
+  String get commonNone => 'None';
+
+  @override
+  String adminPayoutMovesTo(String status) {
+    return 'The request moves to $status and the freelancer is notified.';
+  }
+
+  @override
+  String get adminRecordResolution => 'Record resolution';
+
+  @override
+  String get feedPostSaved => 'Post saved';
+
+  @override
+  String get feedPostUnsaved => 'Post removed from saved';
+
+  @override
+  String get feedPostCopied => 'Post copied';
+
+  @override
+  String get feedReportSubmitted => 'Report submitted for review';
+
+  @override
+  String feedSharePostText(String author, String body) {
+    return '$author on Workfolio: $body';
+  }
+
+  @override
+  String get feedInterestRemoved => 'Interest removed';
+
+  @override
+  String get feedInterestExpressed => 'You expressed interest in this project';
+
+  @override
+  String feedRepostedBy(String author) {
+    return 'Reposted $author';
+  }
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String greetingWithName(String greeting, String name) {
+    return '$greeting, $name 👋';
+  }
+
+  @override
+  String get adminDashboard => 'Dashboard';
+
+  @override
+  String consultResponseDate(String date) {
+    return 'Response date · $date';
+  }
+
+  @override
+  String jobsInterestedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count interested',
+      one: '1 interested',
+      zero: 'No interested',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String jobsRequiredSkills(String skills) {
+    return 'Required skills: $skills';
+  }
+
+  @override
+  String jobsDeliverablesValue(String value) {
+    return 'Deliverables: $value';
+  }
+
+  @override
+  String jobsExperienceValue(String value) {
+    return 'Experience: $value';
+  }
+
+  @override
+  String jobsApplicationStatus(String status) {
+    return 'Application status: $status';
+  }
+
+  @override
+  String get jobsSponsored => 'Sponsored';
+
+  @override
+  String jobsSponsoredUntil(String date) {
+    return 'Sponsored until $date';
+  }
+
+  @override
+  String jobsSponsorshipExpired(String date) {
+    return 'Sponsorship expired $date';
+  }
+
+  @override
+  String get jobsNotSponsored => 'Not sponsored';
+
+  @override
+  String get commonHirer => 'Hirer';
+
+  @override
+  String paymentsSummaryMeta(String currency, String percent) {
+    return 'Currency $currency · Commission $percent%';
+  }
+
+  @override
+  String paymentsActiveUntil(String date) {
+    return 'Active until $date';
+  }
+
+  @override
+  String get paymentsActiveUntilServerTermEnd =>
+      'Active until the server term end';
+
+  @override
+  String get paymentsNotSubscribed => 'Not subscribed';
+
+  @override
+  String paymentsStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String paymentsPayoutMethodTitle(String type) {
+    return '$type account';
+  }
+
+  @override
+  String paymentsPayoutMethodMasked(String last4) {
+    return '•••• $last4';
+  }
+
+  @override
+  String get paymentsPayoutMethodDefault => 'Default';
+
+  @override
+  String get paymentsEarningsOverview => 'Earnings overview';
+
+  @override
+  String get paymentsSpendingOverview => 'Spending overview';
+
+  @override
+  String paymentsPayoutMethodSummary(String type, String last4) {
+    return '$type •••• $last4';
+  }
+
+  @override
+  String get enumCompany => 'Company';
+
+  @override
+  String get enumHirer => 'Hirer';
+
+  @override
+  String get enumIndividual => 'Individual';
+
+  @override
+  String profileAccountType(String type) {
+    return 'Account type: $type';
+  }
+
+  @override
+  String profileCategories(String categories) {
+    return 'Categories: $categories';
+  }
+
+  @override
+  String profileHiringFor(String preference) {
+    return 'Hiring for: $preference';
+  }
+
+  @override
+  String get profileVerificationRejected => 'Rejected';
+
+  @override
+  String profileVerificationRejectedWithNote(String note) {
+    return 'Rejected: $note';
+  }
+
+  @override
+  String profileLegalFilesSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count legal files selected.',
+      one: '1 legal file selected.',
+      zero: 'No legal files selected.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileAwaitingPaymentStatus(String status) {
+    return 'Awaiting payment · $status';
+  }
+
+  @override
+  String profileSubscriptionStart(String date) {
+    return 'Subscription start: $date';
+  }
+
+  @override
+  String profileSubscriptionRenewal(String date) {
+    return 'Expiration / renewal: $date';
+  }
+
+  @override
+  String profileRepostedPost(String author) {
+    return 'Reposted $author’s post';
+  }
+
+  @override
+  String get profilePinToProfile => 'Pin to profile';
+
+  @override
+  String get profileUnpin => 'Unpin';
+
+  @override
+  String profileTools(String tools) {
+    return 'Tools: $tools';
+  }
+
+  @override
+  String timeShortMinutes(int count) {
+    return '${count}m';
+  }
+
+  @override
+  String timeShortHours(int count) {
+    return '${count}h';
+  }
+
+  @override
+  String timeShortDays(int count) {
+    return '${count}d';
+  }
+
+  @override
+  String messagesMessageBlocked(String reason) {
+    return 'Message blocked. $reason';
+  }
+
+  @override
+  String messagesReportReference(String id) {
+    return 'Report submitted to Workfolio. Reference $id.';
+  }
+
+  @override
+  String workspaceOffersRemaining(int remaining, int limit) {
+    return '$remaining of $limit offers remaining this week';
+  }
+
+  @override
+  String workspaceOffersRemainingUsed(int remaining, int limit, int used) {
+    return '$remaining of $limit offers remaining this week ($used used)';
+  }
+
+  @override
+  String termsVersions(String terms, String privacy) {
+    return 'Terms version $terms · Privacy version $privacy';
+  }
+
+  @override
+  String termsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String termsSectionNumber(int number, String title) {
+    return '$number. $title';
+  }
+
+  @override
+  String companyCurrentTermEnds(String date, String status) {
+    return 'Current term ends $date · $status';
+  }
+
+  @override
+  String get talentNoReviewsYet => 'No reviews yet';
+
+  @override
+  String talentReviewSummary(String rating, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return '$rating · $_temp0';
+  }
+
+  @override
+  String get commonBlock => 'Block';
+
+  @override
+  String get commonUnblock => 'Unblock';
+
+  @override
+  String get onboardingSkipForNow => 'Skip for now';
+
+  @override
+  String get commonUntitled => 'Untitled';
+
+  @override
+  String commonLabelValue(String label, String value) {
+    return '$label: $value';
+  }
+
+  @override
+  String jobsDeadlineShort(String date) {
+    return 'Deadline $date';
+  }
+
+  @override
+  String companyApplicationsTitle(String title) {
+    return 'Applications · $title';
+  }
+
+  @override
+  String get commonDevice => 'Device';
+
+  @override
+  String get profileSharePortfolioHeader => 'Portfolio:';
+
+  @override
+  String profileShareProjectLine(String title) {
+    return '• $title';
+  }
+
+  @override
+  String get profileShareFooter => 'Shared from Workfolio.';
+
+  @override
+  String get profileExperience => 'Experience';
+
+  @override
+  String get profileEducation => 'Education';
+
+  @override
+  String get profileLinks => 'Professional links';
+
+  @override
+  String get commonReview => 'Review';
+
+  @override
+  String get commonAccept => 'Accept';
+
+  @override
+  String get commonReject => 'Reject';
+
+  @override
+  String get profileWebsiteUrl => 'Website URL';
+
+  @override
+  String profileNamedUrl(String name) {
+    return '$name URL';
+  }
 }

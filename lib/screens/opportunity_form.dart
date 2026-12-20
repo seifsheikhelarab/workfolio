@@ -582,8 +582,16 @@ class _OpportunityDialogState extends State<_OpportunityDialog> {
                 AppText(
                   remainingOffers == 0
                       ? context.l10n.workspaceWeeklyOfferLimit
-                      : '$remainingOffers of ${quotaLimit ?? 5} offers remaining this week'
-                            '${quotaUsed == null ? '' : ' ($quotaUsed used)'}',
+                      : quotaUsed == null
+                      ? context.l10n.workspaceOffersRemaining(
+                          remainingOffers!,
+                          quotaLimit ?? 5,
+                        )
+                      : context.l10n.workspaceOffersRemainingUsed(
+                          remainingOffers!,
+                          quotaLimit ?? 5,
+                          quotaUsed!,
+                        ),
                   style: TextStyle(
                     color: remainingOffers == 0 ? orange : null,
                     fontSize: 12,

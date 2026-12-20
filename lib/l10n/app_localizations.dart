@@ -5263,6 +5263,1790 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'now'**
   String get timeJustNow;
+
+  /// No description provided for @enumUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get enumUnknown;
+
+  /// No description provided for @enumUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified'**
+  String get enumUnverified;
+
+  /// No description provided for @enumPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get enumPending;
+
+  /// No description provided for @enumVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get enumVerified;
+
+  /// No description provided for @enumRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get enumRejected;
+
+  /// No description provided for @enumUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get enumUser;
+
+  /// No description provided for @enumOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get enumOrganization;
+
+  /// No description provided for @enumApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get enumApproved;
+
+  /// No description provided for @enumText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get enumText;
+
+  /// No description provided for @enumProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get enumProject;
+
+  /// No description provided for @enumRepost.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost'**
+  String get enumRepost;
+
+  /// No description provided for @enumLike.
+  ///
+  /// In en, this message translates to:
+  /// **'Like'**
+  String get enumLike;
+
+  /// No description provided for @enumLove.
+  ///
+  /// In en, this message translates to:
+  /// **'Love'**
+  String get enumLove;
+
+  /// No description provided for @enumAppreciate.
+  ///
+  /// In en, this message translates to:
+  /// **'Appreciate'**
+  String get enumAppreciate;
+
+  /// No description provided for @enumLaugh.
+  ///
+  /// In en, this message translates to:
+  /// **'Laugh'**
+  String get enumLaugh;
+
+  /// No description provided for @enumPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get enumPost;
+
+  /// No description provided for @enumComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get enumComment;
+
+  /// No description provided for @enumConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get enumConversation;
+
+  /// No description provided for @enumOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get enumOpen;
+
+  /// No description provided for @enumReviewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewed'**
+  String get enumReviewed;
+
+  /// No description provided for @enumDismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get enumDismissed;
+
+  /// No description provided for @enumExternalContact.
+  ///
+  /// In en, this message translates to:
+  /// **'External contact'**
+  String get enumExternalContact;
+
+  /// No description provided for @enumPaymentDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment details'**
+  String get enumPaymentDetails;
+
+  /// No description provided for @enumUserReport.
+  ///
+  /// In en, this message translates to:
+  /// **'User report'**
+  String get enumUserReport;
+
+  /// No description provided for @enumOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer'**
+  String get enumOffer;
+
+  /// No description provided for @enumSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get enumSystem;
+
+  /// No description provided for @enumFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get enumFollow;
+
+  /// No description provided for @enumCommentReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment reply'**
+  String get enumCommentReply;
+
+  /// No description provided for @enumCommentReaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment reaction'**
+  String get enumCommentReaction;
+
+  /// No description provided for @enumJobApplication.
+  ///
+  /// In en, this message translates to:
+  /// **'Job application'**
+  String get enumJobApplication;
+
+  /// No description provided for @enumProjectApplication.
+  ///
+  /// In en, this message translates to:
+  /// **'Project application'**
+  String get enumProjectApplication;
+
+  /// No description provided for @enumApplicationUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Application update'**
+  String get enumApplicationUpdate;
+
+  /// No description provided for @enumProjectInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Project interest'**
+  String get enumProjectInterest;
+
+  /// No description provided for @enumMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get enumMessage;
+
+  /// No description provided for @enumVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification'**
+  String get enumVerification;
+
+  /// No description provided for @enumConsultation.
+  ///
+  /// In en, this message translates to:
+  /// **'Consultation'**
+  String get enumConsultation;
+
+  /// No description provided for @enumIos.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS'**
+  String get enumIos;
+
+  /// No description provided for @enumAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Android'**
+  String get enumAndroid;
+
+  /// No description provided for @enumWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Web'**
+  String get enumWeb;
+
+  /// No description provided for @enumRemote.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote'**
+  String get enumRemote;
+
+  /// No description provided for @enumOnsite.
+  ///
+  /// In en, this message translates to:
+  /// **'Onsite'**
+  String get enumOnsite;
+
+  /// No description provided for @enumHybrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hybrid'**
+  String get enumHybrid;
+
+  /// No description provided for @enumFullTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Full time'**
+  String get enumFullTime;
+
+  /// No description provided for @enumPartTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Part time'**
+  String get enumPartTime;
+
+  /// No description provided for @enumFreelance.
+  ///
+  /// In en, this message translates to:
+  /// **'Freelance'**
+  String get enumFreelance;
+
+  /// No description provided for @enumContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get enumContract;
+
+  /// No description provided for @enumClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get enumClosed;
+
+  /// No description provided for @enumSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted'**
+  String get enumSubmitted;
+
+  /// No description provided for @enumReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewing'**
+  String get enumReviewing;
+
+  /// No description provided for @enumAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get enumAccepted;
+
+  /// No description provided for @enumWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdrawn'**
+  String get enumWithdrawn;
+
+  /// No description provided for @enumInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get enumInProgress;
+
+  /// No description provided for @enumApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get enumApplications;
+
+  /// No description provided for @enumShortlisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortlisted'**
+  String get enumShortlisted;
+
+  /// No description provided for @enumInterviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Interviews'**
+  String get enumInterviews;
+
+  /// No description provided for @enumOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers'**
+  String get enumOffers;
+
+  /// No description provided for @enumHired.
+  ///
+  /// In en, this message translates to:
+  /// **'Hired'**
+  String get enumHired;
+
+  /// No description provided for @enumMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get enumMatched;
+
+  /// No description provided for @enumContracted.
+  ///
+  /// In en, this message translates to:
+  /// **'Contracted'**
+  String get enumContracted;
+
+  /// No description provided for @enumDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get enumDraft;
+
+  /// No description provided for @enumSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get enumSent;
+
+  /// No description provided for @enumDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get enumDeclined;
+
+  /// No description provided for @enumCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get enumCancelled;
+
+  /// No description provided for @enumInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited'**
+  String get enumInvited;
+
+  /// No description provided for @enumUnfunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfunded'**
+  String get enumUnfunded;
+
+  /// No description provided for @enumHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held'**
+  String get enumHeld;
+
+  /// No description provided for @enumReleased.
+  ///
+  /// In en, this message translates to:
+  /// **'Released'**
+  String get enumReleased;
+
+  /// No description provided for @enumRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded'**
+  String get enumRefunded;
+
+  /// No description provided for @enumPartiallyRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Partially refunded'**
+  String get enumPartiallyRefunded;
+
+  /// No description provided for @enumActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get enumActive;
+
+  /// No description provided for @enumRevisionRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Revision requested'**
+  String get enumRevisionRequested;
+
+  /// No description provided for @enumCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get enumCompleted;
+
+  /// No description provided for @enumDisputed.
+  ///
+  /// In en, this message translates to:
+  /// **'Disputed'**
+  String get enumDisputed;
+
+  /// No description provided for @enumResolvedRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved: release'**
+  String get enumResolvedRelease;
+
+  /// No description provided for @enumResolvedRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved: refund'**
+  String get enumResolvedRefund;
+
+  /// No description provided for @enumResolvedPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved: partial'**
+  String get enumResolvedPartial;
+
+  /// No description provided for @enumProjectEscrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Project escrow'**
+  String get enumProjectEscrow;
+
+  /// No description provided for @enumCompanySubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Company subscription'**
+  String get enumCompanySubscription;
+
+  /// No description provided for @enumSponsoredJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored job'**
+  String get enumSponsoredJob;
+
+  /// No description provided for @enumRequiresAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Requires action'**
+  String get enumRequiresAction;
+
+  /// No description provided for @enumSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Succeeded'**
+  String get enumSucceeded;
+
+  /// No description provided for @enumFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get enumFailed;
+
+  /// No description provided for @enumExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get enumExpired;
+
+  /// No description provided for @enumReceived.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get enumReceived;
+
+  /// No description provided for @enumProcessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed'**
+  String get enumProcessed;
+
+  /// No description provided for @enumEscrowIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Escrow deposit'**
+  String get enumEscrowIn;
+
+  /// No description provided for @enumCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission'**
+  String get enumCommission;
+
+  /// No description provided for @enumFreelancerCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Freelancer credit'**
+  String get enumFreelancerCredit;
+
+  /// No description provided for @enumClientRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Client refund'**
+  String get enumClientRefund;
+
+  /// No description provided for @enumPayoutPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payout paid'**
+  String get enumPayoutPaid;
+
+  /// No description provided for @enumSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get enumSubscription;
+
+  /// No description provided for @enumSponsoredAd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored ad'**
+  String get enumSponsoredAd;
+
+  /// No description provided for @enumBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get enumBank;
+
+  /// No description provided for @enumWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get enumWallet;
+
+  /// No description provided for @enumPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get enumPaid;
+
+  /// No description provided for @enumPendingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending payment'**
+  String get enumPendingPayment;
+
+  /// No description provided for @enumCareerGuidance.
+  ///
+  /// In en, this message translates to:
+  /// **'Career guidance'**
+  String get enumCareerGuidance;
+
+  /// No description provided for @enumContractsPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Contracts and payments'**
+  String get enumContractsPayments;
+
+  /// No description provided for @enumProfilePortfolio.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile and portfolio'**
+  String get enumProfilePortfolio;
+
+  /// No description provided for @enumPlatformSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform support'**
+  String get enumPlatformSupport;
+
+  /// No description provided for @enumOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get enumOther;
+
+  /// No description provided for @enumAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get enumAnswered;
+
+  /// No description provided for @enumSuggestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestion'**
+  String get enumSuggestion;
+
+  /// No description provided for @enumBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Bug'**
+  String get enumBug;
+
+  /// No description provided for @enumTriaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Triaged'**
+  String get enumTriaged;
+
+  /// No description provided for @enumResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolved'**
+  String get enumResolved;
+
+  /// No description provided for @enumIndividualTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual terms'**
+  String get enumIndividualTerms;
+
+  /// No description provided for @enumPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get enumPrivacyPolicy;
+
+  /// No description provided for @enumCompanyTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Company terms'**
+  String get enumCompanyTerms;
+
+  /// No description provided for @enumOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get enumOwner;
+
+  /// No description provided for @enumAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get enumAdmin;
+
+  /// No description provided for @enumMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get enumMember;
+
+  /// No description provided for @enumClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client'**
+  String get enumClient;
+
+  /// No description provided for @enumFreelancer.
+  ///
+  /// In en, this message translates to:
+  /// **'Freelancer'**
+  String get enumFreelancer;
+
+  /// No description provided for @enumParticipant.
+  ///
+  /// In en, this message translates to:
+  /// **'Participant'**
+  String get enumParticipant;
+
+  /// No description provided for @enumArbiter.
+  ///
+  /// In en, this message translates to:
+  /// **'Arbiter'**
+  String get enumArbiter;
+
+  /// No description provided for @enumViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get enumViewer;
+
+  /// No description provided for @enumBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get enumBlocked;
+
+  /// No description provided for @enumMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get enumMuted;
+
+  /// No description provided for @enumBanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Banned'**
+  String get enumBanned;
+
+  /// No description provided for @enumSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get enumSuspended;
+
+  /// No description provided for @enumPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get enumPaused;
+
+  /// No description provided for @enumTrialing.
+  ///
+  /// In en, this message translates to:
+  /// **'Trialing'**
+  String get enumTrialing;
+
+  /// No description provided for @enumPastDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Past due'**
+  String get enumPastDue;
+
+  /// No description provided for @enumOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get enumOverdue;
+
+  /// No description provided for @enumQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get enumQueued;
+
+  /// No description provided for @enumEscalated.
+  ///
+  /// In en, this message translates to:
+  /// **'Escalated'**
+  String get enumEscalated;
+
+  /// No description provided for @enumExpiring.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiring'**
+  String get enumExpiring;
+
+  /// No description provided for @enumUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpaid'**
+  String get enumUnpaid;
+
+  /// No description provided for @enumProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get enumProcessing;
+
+  /// No description provided for @enumCanceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Canceled'**
+  String get enumCanceled;
+
+  /// No description provided for @enumWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get enumWarning;
+
+  /// No description provided for @enumError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get enumError;
+
+  /// No description provided for @enumInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Info'**
+  String get enumInfo;
+
+  /// No description provided for @enumLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get enumLow;
+
+  /// No description provided for @enumMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get enumMedium;
+
+  /// No description provided for @enumHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get enumHigh;
+
+  /// No description provided for @enumCritical.
+  ///
+  /// In en, this message translates to:
+  /// **'Critical'**
+  String get enumCritical;
+
+  /// No description provided for @enumRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get enumRead;
+
+  /// No description provided for @enumUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get enumUnread;
+
+  /// No description provided for @workspaceParties.
+  ///
+  /// In en, this message translates to:
+  /// **'{client} (client) · {freelancer} (freelancer)'**
+  String workspaceParties(String client, String freelancer);
+
+  /// No description provided for @workspaceContractSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract {contract} · Commission {commission} · Net {net}'**
+  String workspaceContractSummary(
+    String contract,
+    String commission,
+    String net,
+  );
+
+  /// No description provided for @workspacePaymentStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment: {status}'**
+  String workspacePaymentStatus(String status);
+
+  /// No description provided for @workspaceYourRole.
+  ///
+  /// In en, this message translates to:
+  /// **'You are the {role}'**
+  String workspaceYourRole(String role);
+
+  /// No description provided for @workspaceSubmittedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted {date}'**
+  String workspaceSubmittedOn(String date);
+
+  /// No description provided for @workspaceReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Review note: {note}'**
+  String workspaceReviewNote(String note);
+
+  /// No description provided for @workspaceProposedDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposed {date}'**
+  String workspaceProposedDeadline(String date);
+
+  /// No description provided for @workspacePaymentAmountStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · Payment {status}'**
+  String workspacePaymentAmountStatus(String amount, String status);
+
+  /// No description provided for @workspaceOfferParties.
+  ///
+  /// In en, this message translates to:
+  /// **'{sender} → {recipient}'**
+  String workspaceOfferParties(String sender, String recipient);
+
+  /// No description provided for @workspaceOfferAmountSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · Commission {commission} · Net {net}'**
+  String workspaceOfferAmountSummary(
+    String amount,
+    String commission,
+    String net,
+  );
+
+  /// No description provided for @workspacePaymentsMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · {client} · {freelancer}'**
+  String workspacePaymentsMeta(String amount, String client, String freelancer);
+
+  /// No description provided for @workspaceClientFreelancer.
+  ///
+  /// In en, this message translates to:
+  /// **'{client} · {freelancer}'**
+  String workspaceClientFreelancer(String client, String freelancer);
+
+  /// No description provided for @workspaceOfferDialogCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Official offer · {name}'**
+  String workspaceOfferDialogCreateTitle(String name);
+
+  /// No description provided for @workspaceOfferDialogEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit offer · {name}'**
+  String workspaceOfferDialogEditTitle(String name);
+
+  /// No description provided for @workspaceProjectProposal.
+  ///
+  /// In en, this message translates to:
+  /// **'Project proposal'**
+  String get workspaceProjectProposal;
+
+  /// No description provided for @workspaceDisputeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace dispute'**
+  String get workspaceDisputeTitle;
+
+  /// No description provided for @disputeViewerRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer role: {role}'**
+  String disputeViewerRole(String role);
+
+  /// No description provided for @disputeWorkspaceMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace: {title} · {amount}'**
+  String disputeWorkspaceMeta(String title, String amount);
+
+  /// No description provided for @disputeEvidenceFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File: {name}'**
+  String disputeEvidenceFile(String name);
+
+  /// No description provided for @commonSender.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender'**
+  String get commonSender;
+
+  /// No description provided for @commonRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient'**
+  String get commonRecipient;
+
+  /// No description provided for @commonCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get commonCompany;
+
+  /// No description provided for @commonTeamMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Team member'**
+  String get commonTeamMember;
+
+  /// No description provided for @commonApplicant.
+  ///
+  /// In en, this message translates to:
+  /// **'Applicant'**
+  String get commonApplicant;
+
+  /// No description provided for @commonCreative.
+  ///
+  /// In en, this message translates to:
+  /// **'Creative'**
+  String get commonCreative;
+
+  /// No description provided for @commonJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Job'**
+  String get commonJob;
+
+  /// No description provided for @commonTeamRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Team request'**
+  String get commonTeamRequest;
+
+  /// No description provided for @commonUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get commonUser;
+
+  /// No description provided for @workspaceTeamContractTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Team contract'**
+  String get workspaceTeamContractTitle;
+
+  /// No description provided for @workspaceMyResponse.
+  ///
+  /// In en, this message translates to:
+  /// **'My response: {label}'**
+  String workspaceMyResponse(String label);
+
+  /// No description provided for @workspaceRoleAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} · {amount}'**
+  String workspaceRoleAmount(String role, String amount);
+
+  /// No description provided for @metaPair.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · {second}'**
+  String metaPair(String first, String second);
+
+  /// No description provided for @metaTriple.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · {second} · {third}'**
+  String metaTriple(String first, String second, String third);
+
+  /// No description provided for @companyDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Company dashboard'**
+  String get companyDashboard;
+
+  /// No description provided for @companyDashboardNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} dashboard'**
+  String companyDashboardNamed(String name);
+
+  /// No description provided for @companyMemberViewDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Company {role} view: read the pipeline and recommended talent. Only owners and admins can manage it.'**
+  String companyMemberViewDescription(String role);
+
+  /// No description provided for @companyMoveToStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to {stage}'**
+  String companyMoveToStage(String stage);
+
+  /// No description provided for @companyRecommendationStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} · {reviews, plural, =0{no reviews} one{1 review} other{{reviews} reviews}} · {projects, plural, =0{no projects} one{1 project} other{{projects} projects}}'**
+  String companyRecommendationStats(String rating, int reviews, int projects);
+
+  /// No description provided for @companyNewTalent.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get companyNewTalent;
+
+  /// No description provided for @companyTotalContractValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total contract value: {amount}'**
+  String companyTotalContractValue(String amount);
+
+  /// No description provided for @adminVerificationMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} · {id} · submitted {date}'**
+  String adminVerificationMeta(String type, String id, String date);
+
+  /// No description provided for @adminReviewNoteValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Review note: {note}'**
+  String adminReviewNoteValue(String note);
+
+  /// No description provided for @adminVerificationApproveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This grants verified status to {name}. The decision is recorded and the account is notified.'**
+  String adminVerificationApproveMessage(String name);
+
+  /// No description provided for @adminVerificationRejectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This marks {name} as rejected. Add a note so the account knows what to fix.'**
+  String adminVerificationRejectMessage(String name);
+
+  /// No description provided for @adminAnswerValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer: {answer}'**
+  String adminAnswerValue(String answer);
+
+  /// No description provided for @adminExistingAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing answer: {answer}'**
+  String adminExistingAnswer(String answer);
+
+  /// No description provided for @adminReportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} report'**
+  String adminReportTitle(String type);
+
+  /// No description provided for @adminReportTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Target {id} · reported {date}'**
+  String adminReportTarget(String id, String date);
+
+  /// No description provided for @adminPreviousAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous action: {action}'**
+  String adminPreviousAction(String action);
+
+  /// No description provided for @adminReportedAuthorBannedPermanently.
+  ///
+  /// In en, this message translates to:
+  /// **'The reported author is banned permanently. The reason is stored on the account.'**
+  String get adminReportedAuthorBannedPermanently;
+
+  /// No description provided for @adminReportedAuthorBannedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'The reported author is banned for {days, plural, one{1 day} other{{days} days}}. The reason is stored on the account.'**
+  String adminReportedAuthorBannedDays(int days);
+
+  /// No description provided for @adminSafetyMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender {sender} · reporter {reporter} · {date}'**
+  String adminSafetyMeta(String sender, String reporter, String date);
+
+  /// No description provided for @adminQuotedExcerpt.
+  ///
+  /// In en, this message translates to:
+  /// **'“{excerpt}”'**
+  String adminQuotedExcerpt(String excerpt);
+
+  /// No description provided for @adminSenderId.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender {id}'**
+  String adminSenderId(String id);
+
+  /// No description provided for @adminMessageKind.
+  ///
+  /// In en, this message translates to:
+  /// **'({kind})'**
+  String adminMessageKind(String kind);
+
+  /// No description provided for @adminPayoutMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} · method {method} · {date}'**
+  String adminPayoutMeta(String amount, String method, String date);
+
+  /// No description provided for @adminDisputeMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'{reason} · opened {date}'**
+  String adminDisputeMeta(String reason, String date);
+
+  /// No description provided for @adminDisputeAmounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Release {release} · Refund {refund}'**
+  String adminDisputeAmounts(String release, String refund);
+
+  /// No description provided for @adminDisputeAmountsMustMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Both amounts must be positive and add up to {amount}.'**
+  String adminDisputeAmountsMustMatch(String amount);
+
+  /// No description provided for @adminDisputeReleaseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The freelancer receives {amount}. The workspace is marked completed.'**
+  String adminDisputeReleaseMessage(String amount);
+
+  /// No description provided for @adminDisputeRefundMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The client is refunded {amount}. The workspace is cancelled.'**
+  String adminDisputeRefundMessage(String amount);
+
+  /// No description provided for @adminDisputePartialMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Release {release} and refund {refund}. The workspace is marked completed.'**
+  String adminDisputePartialMessage(String release, String refund);
+
+  /// No description provided for @adminWorkspaceAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace amount {amount}'**
+  String adminWorkspaceAmount(String amount);
+
+  /// No description provided for @adminUserBannedReason.
+  ///
+  /// In en, this message translates to:
+  /// **'User banned: {reason}'**
+  String adminUserBannedReason(String reason);
+
+  /// No description provided for @adminBanExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String adminBanExpires(String date);
+
+  /// No description provided for @adminDocumentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get adminDocumentLabel;
+
+  /// No description provided for @commonGuest.
+  ///
+  /// In en, this message translates to:
+  /// **'Guest'**
+  String get commonGuest;
+
+  /// No description provided for @commonFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get commonFeedback;
+
+  /// No description provided for @adminReportWillBeMarked.
+  ///
+  /// In en, this message translates to:
+  /// **'The report will be marked {status}.'**
+  String adminReportWillBeMarked(String status);
+
+  /// No description provided for @adminParticipantsNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Participants: {names}'**
+  String adminParticipantsNames(String names);
+
+  /// No description provided for @commonNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get commonNone;
+
+  /// No description provided for @adminPayoutMovesTo.
+  ///
+  /// In en, this message translates to:
+  /// **'The request moves to {status} and the freelancer is notified.'**
+  String adminPayoutMovesTo(String status);
+
+  /// No description provided for @adminRecordResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Record resolution'**
+  String get adminRecordResolution;
+
+  /// No description provided for @feedPostSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Post saved'**
+  String get feedPostSaved;
+
+  /// No description provided for @feedPostUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Post removed from saved'**
+  String get feedPostUnsaved;
+
+  /// No description provided for @feedPostCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Post copied'**
+  String get feedPostCopied;
+
+  /// No description provided for @feedReportSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Report submitted for review'**
+  String get feedReportSubmitted;
+
+  /// No description provided for @feedSharePostText.
+  ///
+  /// In en, this message translates to:
+  /// **'{author} on Workfolio: {body}'**
+  String feedSharePostText(String author, String body);
+
+  /// No description provided for @feedInterestRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest removed'**
+  String get feedInterestRemoved;
+
+  /// No description provided for @feedInterestExpressed.
+  ///
+  /// In en, this message translates to:
+  /// **'You expressed interest in this project'**
+  String get feedInterestExpressed;
+
+  /// No description provided for @feedRepostedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reposted {author}'**
+  String feedRepostedBy(String author);
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @greetingWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'{greeting}, {name} 👋'**
+  String greetingWithName(String greeting, String name);
+
+  /// No description provided for @adminDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard'**
+  String get adminDashboard;
+
+  /// No description provided for @consultResponseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Response date · {date}'**
+  String consultResponseDate(String date);
+
+  /// No description provided for @jobsInterestedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No interested} one{1 interested} other{{count} interested}}'**
+  String jobsInterestedCount(int count);
+
+  /// No description provided for @jobsRequiredSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Required skills: {skills}'**
+  String jobsRequiredSkills(String skills);
+
+  /// No description provided for @jobsDeliverablesValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliverables: {value}'**
+  String jobsDeliverablesValue(String value);
+
+  /// No description provided for @jobsExperienceValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience: {value}'**
+  String jobsExperienceValue(String value);
+
+  /// No description provided for @jobsApplicationStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Application status: {status}'**
+  String jobsApplicationStatus(String status);
+
+  /// No description provided for @jobsSponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored'**
+  String get jobsSponsored;
+
+  /// No description provided for @jobsSponsoredUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored until {date}'**
+  String jobsSponsoredUntil(String date);
+
+  /// No description provided for @jobsSponsorshipExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsorship expired {date}'**
+  String jobsSponsorshipExpired(String date);
+
+  /// No description provided for @jobsNotSponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sponsored'**
+  String get jobsNotSponsored;
+
+  /// No description provided for @commonHirer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hirer'**
+  String get commonHirer;
+
+  /// No description provided for @paymentsSummaryMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency {currency} · Commission {percent}%'**
+  String paymentsSummaryMeta(String currency, String percent);
+
+  /// No description provided for @paymentsActiveUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Active until {date}'**
+  String paymentsActiveUntil(String date);
+
+  /// No description provided for @paymentsActiveUntilServerTermEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Active until the server term end'**
+  String get paymentsActiveUntilServerTermEnd;
+
+  /// No description provided for @paymentsNotSubscribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not subscribed'**
+  String get paymentsNotSubscribed;
+
+  /// No description provided for @paymentsStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: {status}'**
+  String paymentsStatus(String status);
+
+  /// No description provided for @paymentsPayoutMethodTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} account'**
+  String paymentsPayoutMethodTitle(String type);
+
+  /// No description provided for @paymentsPayoutMethodMasked.
+  ///
+  /// In en, this message translates to:
+  /// **'•••• {last4}'**
+  String paymentsPayoutMethodMasked(String last4);
+
+  /// No description provided for @paymentsPayoutMethodDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get paymentsPayoutMethodDefault;
+
+  /// No description provided for @paymentsEarningsOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Earnings overview'**
+  String get paymentsEarningsOverview;
+
+  /// No description provided for @paymentsSpendingOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending overview'**
+  String get paymentsSpendingOverview;
+
+  /// No description provided for @paymentsPayoutMethodSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} •••• {last4}'**
+  String paymentsPayoutMethodSummary(String type, String last4);
+
+  /// No description provided for @enumCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get enumCompany;
+
+  /// No description provided for @enumHirer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hirer'**
+  String get enumHirer;
+
+  /// No description provided for @enumIndividual.
+  ///
+  /// In en, this message translates to:
+  /// **'Individual'**
+  String get enumIndividual;
+
+  /// No description provided for @profileAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Account type: {type}'**
+  String profileAccountType(String type);
+
+  /// No description provided for @profileCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories: {categories}'**
+  String profileCategories(String categories);
+
+  /// No description provided for @profileHiringFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiring for: {preference}'**
+  String profileHiringFor(String preference);
+
+  /// No description provided for @profileVerificationRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get profileVerificationRejected;
+
+  /// No description provided for @profileVerificationRejectedWithNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected: {note}'**
+  String profileVerificationRejectedWithNote(String note);
+
+  /// No description provided for @profileLegalFilesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No legal files selected.} one{1 legal file selected.} other{{count} legal files selected.}}'**
+  String profileLegalFilesSelected(int count);
+
+  /// No description provided for @profileAwaitingPaymentStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment · {status}'**
+  String profileAwaitingPaymentStatus(String status);
+
+  /// No description provided for @profileSubscriptionStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription start: {date}'**
+  String profileSubscriptionStart(String date);
+
+  /// No description provided for @profileSubscriptionRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiration / renewal: {date}'**
+  String profileSubscriptionRenewal(String date);
+
+  /// No description provided for @profileRepostedPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Reposted {author}’s post'**
+  String profileRepostedPost(String author);
+
+  /// No description provided for @profilePinToProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to profile'**
+  String get profilePinToProfile;
+
+  /// No description provided for @profileUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get profileUnpin;
+
+  /// No description provided for @profileTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools: {tools}'**
+  String profileTools(String tools);
+
+  /// No description provided for @timeShortMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}m'**
+  String timeShortMinutes(int count);
+
+  /// No description provided for @timeShortHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}h'**
+  String timeShortHours(int count);
+
+  /// No description provided for @timeShortDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d'**
+  String timeShortDays(int count);
+
+  /// No description provided for @messagesMessageBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Message blocked. {reason}'**
+  String messagesMessageBlocked(String reason);
+
+  /// No description provided for @messagesReportReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Report submitted to Workfolio. Reference {id}.'**
+  String messagesReportReference(String id);
+
+  /// No description provided for @workspaceOffersRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} of {limit} offers remaining this week'**
+  String workspaceOffersRemaining(int remaining, int limit);
+
+  /// No description provided for @workspaceOffersRemainingUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} of {limit} offers remaining this week ({used} used)'**
+  String workspaceOffersRemainingUsed(int remaining, int limit, int used);
+
+  /// No description provided for @termsVersions.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms version {terms} · Privacy version {privacy}'**
+  String termsVersions(String terms, String privacy);
+
+  /// No description provided for @termsVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String termsVersion(String version);
+
+  /// No description provided for @termsSectionNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{number}. {title}'**
+  String termsSectionNumber(int number, String title);
+
+  /// No description provided for @companyCurrentTermEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Current term ends {date} · {status}'**
+  String companyCurrentTermEnds(String date, String status);
+
+  /// No description provided for @talentNoReviewsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet'**
+  String get talentNoReviewsYet;
+
+  /// No description provided for @talentReviewSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} · {count, plural, one{1 review} other{{count} reviews}}'**
+  String talentReviewSummary(String rating, int count);
+
+  /// No description provided for @commonBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get commonBlock;
+
+  /// No description provided for @commonUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get commonUnblock;
+
+  /// No description provided for @onboardingSkipForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get onboardingSkipForNow;
+
+  /// No description provided for @commonUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled'**
+  String get commonUntitled;
+
+  /// No description provided for @commonLabelValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {value}'**
+  String commonLabelValue(String label, String value);
+
+  /// No description provided for @jobsDeadlineShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline {date}'**
+  String jobsDeadlineShort(String date);
+
+  /// No description provided for @companyApplicationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications · {title}'**
+  String companyApplicationsTitle(String title);
+
+  /// No description provided for @commonDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device'**
+  String get commonDevice;
+
+  /// No description provided for @profileSharePortfolioHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio:'**
+  String get profileSharePortfolioHeader;
+
+  /// No description provided for @profileShareProjectLine.
+  ///
+  /// In en, this message translates to:
+  /// **'• {title}'**
+  String profileShareProjectLine(String title);
+
+  /// No description provided for @profileShareFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared from Workfolio.'**
+  String get profileShareFooter;
+
+  /// No description provided for @profileExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience'**
+  String get profileExperience;
+
+  /// No description provided for @profileEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get profileEducation;
+
+  /// No description provided for @profileLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional links'**
+  String get profileLinks;
+
+  /// No description provided for @commonReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get commonReview;
+
+  /// No description provided for @commonAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get commonAccept;
+
+  /// No description provided for @commonReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get commonReject;
+
+  /// No description provided for @profileWebsiteUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Website URL'**
+  String get profileWebsiteUrl;
+
+  /// No description provided for @profileNamedUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} URL'**
+  String profileNamedUrl(String name);
 }
 
 class _AppLocalizationsDelegate

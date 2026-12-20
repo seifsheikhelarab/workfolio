@@ -275,7 +275,7 @@ class _SearchPageState extends State<SearchPage> {
               ? null
               : NetworkImage(item['logoUrl'] as String),
         ),
-        title: AppText(item['name'] as String? ?? 'Company'),
+        title: AppText(item['name'] as String? ?? context.l10n.commonCompany),
         subtitle: AppText(
           [
             item['industry'] as String? ?? '',
@@ -422,7 +422,7 @@ class _SearchPageState extends State<SearchPage> {
         leading: Avatar(
           initials: _initials(item['companyName'] as String? ?? ''),
         ),
-        title: AppText(item['title'] as String? ?? 'Job'),
+        title: AppText(item['title'] as String? ?? context.l10n.commonJob),
         subtitle: AppText(
           [
             item['companyName'] as String? ?? '',
@@ -445,7 +445,7 @@ class _SearchPageState extends State<SearchPage> {
         leading: Avatar(
           initials: _initials(item['ownerName'] as String? ?? ''),
         ),
-        title: AppText(item['title'] as String? ?? 'Project'),
+        title: AppText(item['title'] as String? ?? context.l10n.enumProject),
         subtitle: AppText(
           [
             item['ownerName'] as String? ?? '',
@@ -522,7 +522,7 @@ class _SearchPageState extends State<SearchPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppText(
-                item['title'] as String? ?? 'Untitled',
+                item['title'] as String? ?? context.l10n.commonUntitled,
                 style: const TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
@@ -531,7 +531,7 @@ class _SearchPageState extends State<SearchPage> {
               const SizedBox(height: 14),
               for (final row in rows) ...[
                 AppText(
-                  '${row.$1}: ${row.$2}',
+                  context.l10n.commonLabelValue(row.$1, row.$2),
                   style: const TextStyle(height: 1.5),
                 ),
                 const SizedBox(height: 4),

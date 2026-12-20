@@ -6,6 +6,7 @@ import '../data/api_client.dart';
 import '../data/business_suite.dart';
 import '../data/checkout_launcher.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 
 part 'payments/checkout_dialog.dart';

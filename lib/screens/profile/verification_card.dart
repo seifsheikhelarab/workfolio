@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/account_store.dart';
 import '../../data/verification_document_picker.dart';
+import '../../l10n/enum_labels.dart';
 import '../../widgets/common.dart';
 
 /// Account verification status, document capture and submission controls.
@@ -42,7 +43,11 @@ class VerificationCard extends StatelessWidget {
                 Chip(label: AppText(account.verificationStatus)),
               ],
             ),
-            AppText('Account type: ${account.accountType}'),
+            AppText(
+              context.l10n.profileAccountType(
+                localizedEnumLabel(context, account.accountType),
+              ),
+            ),
             if (account.accountType != 'Company') ...[
               const SizedBox(height: 9),
               Wrap(
@@ -99,13 +104,17 @@ class VerificationCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 5),
                 child: AppText(
-                  'Categories: ${account.freelancerCategories.join(', ')}',
+                  context.l10n.profileCategories(
+                    account.freelancerCategories.join(', '),
+                  ),
                 ),
               ),
             if (account.accountType == 'Hirer')
               Padding(
                 padding: const EdgeInsets.only(top: 5),
-                child: AppText('Hiring for: ${account.hirerPreference}'),
+                child: AppText(
+                  context.l10n.profileHiringFor(account.hirerPreference),
+                ),
               ),
             if (account.accountType == 'Company' &&
                 account.companyName.isNotEmpty)
@@ -152,11 +161,17 @@ class VerificationCard extends StatelessWidget {
               AppText(context.l10n.profilebothCategoriesAreRequiredDocuments),
               if (account.verificationRejected)
                 AppText(
-                  'Rejected${(account.verificationReviewNote ?? '').isEmpty ? '' : ': ${account.verificationReviewNote}'}',
+                  (account.verificationReviewNote ?? '').isEmpty
+                      ? context.l10n.profileVerificationRejected
+                      : context.l10n.profileVerificationRejectedWithNote(
+                          account.verificationReviewNote!,
+                        ),
                   style: const TextStyle(color: orange),
                 ),
               AppText(
-                '${account.verificationFiles.length} legal files selected.',
+                context.l10n.profileLegalFilesSelected(
+                  account.verificationFiles.length,
+                ),
                 style: TextStyle(
                   color: Theme.of(context).brightness == Brightness.dark
                       ? orange

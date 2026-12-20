@@ -107,19 +107,23 @@ Migrated to the ARB resources:
 - The profile-completion onboarding flow, including the company document
   fields.
 
+Composite strings built around server data are ARB messages with ICU
+placeholders (for example `Deadline: {date}` or `Commission {amount}`), and
+server enum values (offer, workspace, dispute, payment, subscription,
+application, verification, report, feedback, payout and contract stages) are
+mapped to ARB keys by `lib/l10n/enum_labels.dart`. Unknown enum values fall
+back to the raw server value; server-provided free text is never translated.
+
 Remaining English:
 
 - Server-provided content: names, job and project titles, message bodies,
-  organization data and raw API error messages.
-- Status, stage and role values rendered from server enums through the
-  `_statusLabel`/`_stageLabel` helpers, and a few composite strings assembled
-  around them (for example `Deadline: <date>` or `Commission <amount>`).
+  organization data, raw API error messages and unknown enum values.
 - Platform-generated strings from Flutter and `package:intl` (date pickers,
   text selection menus, formatted dates and numbers).
 
 Dates, times, numbers and EGP amounts are formatted with `package:intl`
-(`DateFormat`, `NumberFormat`) in notifications, payments, jobs and workspace
-screens.
+(`DateFormat`, `NumberFormat`) using the active locale in notifications,
+payments, jobs and workspace screens.
 
 ## Token storage
 
@@ -222,8 +226,7 @@ builds use the debug key, so no signing secrets are required.
   reaches the console.
 - Push/email notification delivery needs a service.
 - Server-side privacy visibility enforcement is partial.
-- Some server-driven and composite strings remain English in Arabic (see
-  Localization).
+- Server-provided content stays English in Arabic (see Localization).
 - The source references the `scale-variable` font family, but the font file is
   not included; Flutter uses the configured fallback.
 - Android release signing must be configured with a real upload key before a

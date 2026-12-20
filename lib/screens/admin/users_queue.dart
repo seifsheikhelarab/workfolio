@@ -185,12 +185,18 @@ class _AdminUserModerationState extends State<AdminUserModeration> {
           const SizedBox(height: 8),
           AppText(
             _result!['banned'] == true
-                ? 'User banned: ${_result!['banReason'] ?? ''}'
+                ? context.l10n.adminUserBannedReason(
+                    '${_result!['banReason'] ?? ''}',
+                  )
                 : context.l10n.adminUserNotBanned,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           if (_result!['banExpires'] != null)
-            AppText('Expires ${_adminDate(_result!['banExpires'])}'),
+            AppText(
+              context.l10n.adminBanExpires(
+                _adminDate(context, _result!['banExpires']),
+              ),
+            ),
         ],
         const SizedBox(height: 10),
         Align(

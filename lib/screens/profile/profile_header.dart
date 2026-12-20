@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/account_store.dart';
+import '../../l10n/enum_labels.dart';
 import '../../widgets/common.dart';
 import '../payments_screen.dart';
 
@@ -79,7 +80,12 @@ class ProfileHeaderCard extends StatelessWidget {
                   ),
                 ),
                 AppText(
-                  '$role${location.isEmpty ? '' : ' · $location'}',
+                  location.isEmpty
+                      ? localizedEnumLabel(context, role)
+                      : context.l10n.metaPair(
+                          localizedEnumLabel(context, role),
+                          location,
+                        ),
                   style: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? canvas

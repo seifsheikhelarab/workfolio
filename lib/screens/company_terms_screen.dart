@@ -46,13 +46,17 @@ class _CompanyTermsScreenState extends State<CompanyTermsScreen> {
                     ),
                     const SizedBox(height: 4),
                     AppText(
-                      'Version ${AccountStore.instance.requiredConsentVersion('company_terms')}',
+                      context.l10n.termsVersion(
+                        AccountStore.instance.requiredConsentVersion(
+                          'company_terms',
+                        ),
+                      ),
                       style: const TextStyle(fontSize: 12),
                     ),
                     const SizedBox(height: 15),
                     for (final (index, term) in businessSuiteTerms.indexed) ...[
                       AppText(
-                        '${index + 1}. ${term.$1}',
+                        context.l10n.termsSectionNumber(index + 1, term.$1),
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

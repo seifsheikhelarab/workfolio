@@ -37,7 +37,9 @@ class _SummaryCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppText(
-            isFreelancer ? 'Earnings overview' : 'Spending overview',
+            isFreelancer
+                ? context.l10n.paymentsEarningsOverview
+                : context.l10n.paymentsSpendingOverview,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 14),
@@ -66,8 +68,10 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           AppText(
-            'Currency ${config['currency'] ?? summary['currency'] ?? 'EGP'} · '
-            'Commission ${((summary['commissionBps'] as num?)?.toInt() ?? 600) / 100}%',
+            context.l10n.paymentsSummaryMeta(
+              '${config['currency'] ?? summary['currency'] ?? 'EGP'}',
+              '${((summary['commissionBps'] as num?)?.toInt() ?? 600) / 100}',
+            ),
             style: const TextStyle(fontSize: 12),
           ),
         ],

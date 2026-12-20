@@ -43,10 +43,18 @@ class _SubscriptionCard extends StatelessWidget {
           AppText(context.l10n.perYear(egp(amount))),
           AppText(
             active
-                ? 'Active until ${expiresAt == null ? 'the server term end' : DateFormat.yMMMd().format(expiresAt)}'
+                ? expiresAt == null
+                      ? context.l10n.paymentsActiveUntilServerTermEnd
+                      : context.l10n.paymentsActiveUntil(
+                          DateFormat.yMMMd(
+                            Localizations.localeOf(context).toString(),
+                          ).format(expiresAt),
+                        )
                 : status == 'none'
-                ? 'Not subscribed'
-                : 'Status: $status',
+                ? context.l10n.paymentsNotSubscribed
+                : context.l10n.paymentsStatus(
+                    localizedEnumLabel(context, status),
+                  ),
             style: TextStyle(color: active ? sky : orange),
           ),
           if (!canManage) ...[

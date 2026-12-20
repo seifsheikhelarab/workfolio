@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/api_client.dart';
 import '../data/payment_data.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 import 'opportunity_form.dart';
 import 'payments_screen.dart';
@@ -254,7 +255,12 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                           ),
                         ),
                         Chip(
-                          label: AppText(item['status'] as String? ?? 'open'),
+                          label: AppText(
+                            localizedEnumLabel(
+                              context,
+                              item['status'] ?? 'open',
+                            ),
+                          ),
                           visualDensity: VisualDensity.compact,
                         ),
                       ],
@@ -267,7 +273,11 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                             '',
                         egp(item['compensationMinor'] as int? ?? 0),
                         if (item['deadline'] != null)
-                          'Deadline ${MaterialLocalizations.of(context).formatMediumDate(DateTime.parse(item['deadline'] as String))}',
+                          context.l10n.jobsDeadlineShort(
+                            MaterialLocalizations.of(context).formatMediumDate(
+                              DateTime.parse(item['deadline'] as String),
+                            ),
+                          ),
                       ].where((value) => value.isNotEmpty).join(' · '),
                       style: TextStyle(
                         fontSize: 12,
@@ -275,7 +285,8 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    if (!_projectsOnly && sponsoredLabel(item) != null) ...[
+                    if (!_projectsOnly &&
+                        sponsoredLabel(context, item) != null) ...[
                       Row(
                         children: [
                           Icon(
@@ -288,7 +299,7 @@ class _OpportunityManageViewState extends State<OpportunityManageView> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: AppText(
-                              sponsoredLabel(item)!,
+                              sponsoredLabel(context, item)!,
                               style: TextStyle(
                                 fontSize: 12,
                                 color: item['sponsored'] == true ? sky : orange,
@@ -459,7 +470,7 @@ class _ApplicationsSheetState extends State<_ApplicationsSheet> {
                 children: [
                   Expanded(
                     child: AppText(
-                      'Applications · ${widget.title}',
+                      context.l10n.companyApplicationsTitle(widget.title),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -536,12 +547,12 @@ class _ApplicationTile extends StatelessWidget {
             children: [
               Expanded(
                 child: AppText(
-                  applicant['name'] as String? ?? 'Applicant',
+                  applicant['name'] as String? ?? context.l10n.commonApplicant,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
               Chip(
-                label: AppText(status),
+                label: AppText(localizedEnumLabel(context, status)),
                 visualDensity: VisualDensity.compact,
               ),
             ],
@@ -565,9 +576,9 @@ class _ApplicationTile extends StatelessWidget {
                 TextButton(
                   onPressed: status == option ? null : () => onStatus(option),
                   child: AppText(switch (option) {
-                    'reviewing' => 'Review',
-                    'accepted' => 'Accept',
-                    _ => 'Reject',
+                    'reviewing' => context.l10n.commonReview,
+                    'accepted' => context.l10n.commonAccept,
+                    _ => context.l10n.commonReject,
                   }),
                 ),
             ],

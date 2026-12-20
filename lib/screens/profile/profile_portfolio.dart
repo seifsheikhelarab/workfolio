@@ -195,7 +195,11 @@ class ProfilePortfolioSection extends StatelessWidget {
                   itemBuilder: (_) => [
                     PopupMenuItem(
                       value: 'pin',
-                      child: AppText(entry.pinned ? 'Unpin' : 'Pin to profile'),
+                      child: AppText(
+                        entry.pinned
+                            ? context.l10n.profileUnpin
+                            : context.l10n.profilePinToProfile,
+                      ),
                     ),
                   ],
                 ),
@@ -281,7 +285,7 @@ class ProfilePortfolioSection extends StatelessWidget {
             Text(project['description']!),
             const SizedBox(height: 12),
             AppText(
-              'Tools: ${project['tools']}',
+              context.l10n.profileTools('${project['tools']}'),
               style: TextStyle(
                 fontSize: 12,
                 color: (Theme.of(context).brightness == Brightness.dark

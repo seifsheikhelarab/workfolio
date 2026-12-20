@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/payment_data.dart';
+import '../../l10n/enum_labels.dart';
 import '../../widgets/common.dart';
 
 /// Compact job or project row used in the jobs browse list.
@@ -21,18 +22,18 @@ class JobCard extends StatelessWidget {
   final VoidCallback onBookmark;
 
   String get _title => item['title'] as String? ?? '';
-  String get _subtitle => project
-      ? (item['ownerName'] as String? ?? 'Hirer')
+  String _subtitle(BuildContext context) => project
+      ? (item['ownerName'] as String? ?? context.l10n.commonHirer)
       : (item['companyName'] as String? ?? '');
   String get _location => item['location'] as String? ?? '';
   String get _price => (item['salaryText'] as String? ?? '').isNotEmpty
       ? item['salaryText'] as String
       : egp(item['compensationMinor'] as int? ?? 0);
-  String get _tag => project
+  String _tag(BuildContext context) => project
       ? (item['category'] as String? ?? item['specialty'] as String? ?? '')
-      : (_employmentTypeLabel(item['employmentType'] as String? ?? ''));
-  String get _initials {
-    final source = _subtitle.trim();
+      : localizedEnumLabel(context, item['employmentType']);
+  String _initials(BuildContext context) {
+    final source = _subtitle(context).trim();
     final initials = source
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
@@ -41,14 +42,6 @@ class JobCard extends StatelessWidget {
         .join();
     return initials.isEmpty ? 'WF' : initials;
   }
-
-  static String _employmentTypeLabel(String value) => switch (value) {
-    'full_time' => 'Full time',
-    'part_time' => 'Part time',
-    'freelance' => 'Freelance',
-    'contract' => 'Contract',
-    _ => value,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +66,7 @@ class JobCard extends StatelessWidget {
                 ),
                 child: Center(
                   child: AppText(
-                    _initials,
+                    _initials(context),
                     style: TextStyle(
                       color: dark ? canvas : navy,
                       fontWeight: FontWeight.bold,
@@ -100,7 +93,12 @@ class JobCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     AppText(
-                      '$_subtitle${_location.isEmpty ? '' : '  ·  $_location'}',
+                      _location.isEmpty
+                          ? _subtitle(context)
+                          : context.l10n.metaPair(
+                              _subtitle(context),
+                              _location,
+                            ),
                       style: TextStyle(
                         color: dark ? orange : Colors.black54,
                         fontSize: 12,
@@ -111,12 +109,16 @@ class JobCard extends StatelessWidget {
                       spacing: 7,
                       runSpacing: 7,
                       children: [
-                        if (_tag.isNotEmpty) Tag(_tag),
+                        if (_tag(context).isNotEmpty) Tag(_tag(context)),
                         Tag(_price),
                         if (!project && item['sponsored'] == true)
-                          const Tag('Sponsored'),
+                          Tag(context.l10n.jobsSponsored),
                         if (project)
-                          Tag('${item['interestCount'] ?? 0} interested'),
+                          Tag(
+                            context.l10n.jobsInterestedCount(
+                              (item['interestCount'] as num?)?.toInt() ?? 0,
+                            ),
+                          ),
                       ],
                     ),
                   ],

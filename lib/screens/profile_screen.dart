@@ -519,17 +519,19 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _shareProfile() async {
+    final l10n = context.l10n;
+    final headline = location.isEmpty ? role : l10n.metaPair(role, location);
     final profileText =
         '''
 $name
-$role${location.isEmpty ? '' : ' · $location'}
+$headline
 
 $bio
 
-Portfolio:
-${projects.map((p) => '• ${p['title']}').join('\n')}
+${l10n.profileSharePortfolioHeader}
+${projects.map((p) => l10n.profileShareProjectLine('${p['title']}')).join('\n')}
 
-Shared from Workfolio.
+${l10n.profileShareFooter}
 ''';
 
     await Clipboard.setData(ClipboardData(text: profileText));
@@ -636,12 +638,12 @@ Shared from Workfolio.
                     (entry) => entry.value.isNotEmpty,
                   )) ...[
                     const SizedBox(height: 12),
-                    AppText(
-                      entry.key == 'links'
-                          ? 'Professional links'
-                          : entry.key[0].toUpperCase() + entry.key.substring(1),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                    AppText(switch (entry.key) {
+                      'experience' => context.l10n.profileExperience,
+                      'education' => context.l10n.profileEducation,
+                      'links' => context.l10n.profileLinks,
+                      _ => entry.key,
+                    }, style: const TextStyle(fontWeight: FontWeight.bold)),
                     AppText(entry.value),
                   ],
                 ],

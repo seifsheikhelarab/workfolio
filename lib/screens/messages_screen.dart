@@ -174,10 +174,14 @@ class _MessagesPageState extends State<MessagesPage> {
   String _shortTime(DateTime? time) {
     if (time == null) return '';
     final elapsed = DateTime.now().difference(time);
-    if (elapsed.inMinutes < 1) return 'now';
-    if (elapsed.inHours < 1) return '${elapsed.inMinutes}m';
-    if (elapsed.inDays < 1) return '${elapsed.inHours}h';
-    return '${elapsed.inDays}d';
+    if (elapsed.inMinutes < 1) return context.l10n.timeJustNow;
+    if (elapsed.inHours < 1) {
+      return context.l10n.timeShortMinutes(elapsed.inMinutes);
+    }
+    if (elapsed.inDays < 1) {
+      return context.l10n.timeShortHours(elapsed.inHours);
+    }
+    return context.l10n.timeShortDays(elapsed.inDays);
   }
 
   Future<void> _openConversation(int index) async {
@@ -331,9 +335,9 @@ class _MessagesPageState extends State<MessagesPage> {
           _alerts
               .putIfAbsent(conversation.id, () => <ChatSafetyReason>{})
               .add(reason ?? ChatSafetyReason.externalContact);
-          conversation.blockedNotice = reason == null
-              ? 'Message blocked. ${error.message}'
-              : 'Message blocked. ${_reasonLabel(reason)}';
+          conversation.blockedNotice = context.l10n.messagesMessageBlocked(
+            reason == null ? error.message : _reasonLabel(reason),
+          );
         });
       } else if (error.code == 'user_blocked') {
         setState(() {
@@ -442,7 +446,7 @@ class _MessagesPageState extends State<MessagesPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: AppText(
-            'Report submitted to Workfolio. Reference ${result['id']}.',
+            context.l10n.messagesReportReference('${result['id']}'),
           ),
         ),
       );

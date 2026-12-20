@@ -186,7 +186,10 @@ class _PayoutRequestDialogState extends State<_PayoutRequestDialog> {
                 DropdownMenuItem(
                   value: method['id'] as String,
                   child: AppText(
-                    '${method['type']} •••• ${method['accountLast4']}',
+                    context.l10n.paymentsPayoutMethodSummary(
+                      localizedEnumLabel(context, method['type']),
+                      '${method['accountLast4']}',
+                    ),
                   ),
                 ),
             ],

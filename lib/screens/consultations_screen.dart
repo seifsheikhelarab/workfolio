@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
 import '../data/account_store.dart';
 import '../data/api_client.dart';
+import '../l10n/enum_labels.dart';
 import '../widgets/common.dart';
 
 class Consultation {
@@ -98,7 +101,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
   Consultation _fromServer(Map<String, dynamic> json) => Consultation(
     id: json['id'] as String? ?? '',
     subject: json['subject'] as String? ?? '',
-    category: _displayCategory(json['category'] as String? ?? 'other'),
+    category: json['category'] as String? ?? 'other',
     question: json['question'] as String? ?? '',
     submitted:
         DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
@@ -106,24 +109,6 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
     response: json['response'] as String?,
     responded: DateTime.tryParse(json['respondedAt'] as String? ?? ''),
   );
-
-  String _displayCategory(String value) => switch (value) {
-    'career_guidance' => 'Career guidance',
-    'contracts_payments' => context.l10n.workspaceContractsPayments,
-    'profile_portfolio' => context.l10n.profileAndPortfolio,
-    'platform_support' => 'Platform support',
-    _ => 'Other',
-  };
-
-  String _serverCategory(String value) {
-    if (value == 'Career guidance') return 'career_guidance';
-    if (value == context.l10n.workspaceContractsPayments) {
-      return 'contracts_payments';
-    }
-    if (value == context.l10n.profileAndPortfolio) return 'profile_portfolio';
-    if (value == 'Platform support') return 'platform_support';
-    return 'other';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -296,7 +281,12 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                 : ink),
           ),
         ),
-        subtitle: AppText('${item.category}  ·  ${_date(item.submitted)}'),
+        subtitle: AppText(
+          context.l10n.metaPair(
+            localizedEnumLabel(context, item.category),
+            _date(item.submitted),
+          ),
+        ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -316,7 +306,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
       borderRadius: BorderRadius.circular(20),
     ),
     child: AppText(
-      done ? 'Answered' : 'Pending',
+      localizedEnumLabel(context, done ? 'answered' : 'pending'),
       style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.bold,
@@ -339,7 +329,11 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                 TextButton.icon(
                   onPressed: () => setState(() => selected = null),
                   icon: const Icon(Icons.arrow_back),
-                  label: AppText(admin ? 'Dashboard' : 'My consultations'),
+                  label: AppText(
+                    admin
+                        ? context.l10n.adminDashboard
+                        : context.l10n.consultmyConsultations,
+                  ),
                 ),
                 Row(
                   children: [
@@ -396,7 +390,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                     ),
                     const SizedBox(height: 12),
                     AppText(
-                      'Response date · ${_date(item.responded!)}',
+                      context.l10n.consultResponseDate(_date(item.responded!)),
                       style: TextStyle(
                         color: (Theme.of(context).brightness == Brightness.dark
                             ? orange
@@ -544,7 +538,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
     if (result == null) return;
     try {
       await ApiClient.instance.createConsultation(
-        category: _serverCategory(result.category),
+        category: result.category,
         subject: result.subject,
         question: result.question,
       );
@@ -563,7 +557,7 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
   }
 
   String _date(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+      DateFormat.yMMMd(Localizations.localeOf(context).toString()).format(d);
 }
 
 class _NewDialog extends StatefulWidget {
@@ -574,14 +568,14 @@ class _NewDialog extends StatefulWidget {
 
 class _NewDialogState extends State<_NewDialog> {
   final subject = TextEditingController(), question = TextEditingController();
-  List<String> get categories => [
-    'Career guidance',
-    context.l10n.workspaceContractsPayments,
-    context.l10n.profileAndPortfolio,
-    'Platform support',
-    'Other',
+  static const categories = [
+    'career_guidance',
+    'contracts_payments',
+    'profile_portfolio',
+    'platform_support',
+    'other',
   ];
-  String category = 'Career guidance';
+  String category = 'career_guidance';
   String? attachment;
   @override
   void dispose() {
@@ -605,7 +599,12 @@ class _NewDialogState extends State<_NewDialog> {
                 labelText: context.l10n.consultCategory,
               ),
               items: categories
-                  .map((c) => DropdownMenuItem(value: c, child: AppText(c)))
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: AppText(localizedEnumLabel(context, c)),
+                    ),
+                  )
                   .toList(),
               onChanged: (v) => setState(() => category = v!),
             ),
