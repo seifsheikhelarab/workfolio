@@ -112,8 +112,11 @@ class _WorkfolioAppState extends State<WorkfolioApp> {
       debugShowCheckedModeBanner: false,
       themeAnimationDuration: Duration.zero,
       locale: Locale(_language == 'العربية' ? 'ar' : 'en'),
-      supportedLocales: const [Locale('en'), Locale('ar')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       themeMode: _darkMode ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         useMaterial3: true,
