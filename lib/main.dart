@@ -22,6 +22,7 @@ import 'screens/messages_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/consultations_screen.dart';
+import 'screens/admin_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/company_access_screen.dart';
 import 'screens/company_business_dashboard.dart';
@@ -664,6 +665,9 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
 
       case Section.consultations:
         return const ConsultationsPage();
+
+      case Section.admin:
+        return const AdminPage();
     }
   }
 }

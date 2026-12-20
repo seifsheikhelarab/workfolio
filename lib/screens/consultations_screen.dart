@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../widgets/common.dart';
 
@@ -169,27 +170,29 @@ class _ConsultationsPageState extends State<ConsultationsPage> {
                       ],
                     ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        admin = !admin;
-                        filter = null;
-                      });
-                      if (admin) {
-                        _loadAdmin();
-                      } else {
-                        _loadMine();
-                      }
-                    },
-                    icon: Icon(
-                      admin
-                          ? Icons.person_outline
-                          : Icons.admin_panel_settings_outlined,
+                  if (AccountStore.instance.isAdmin)
+                    OutlinedButton.icon(
+                      key: const ValueKey('consultations-dashboard-toggle'),
+                      onPressed: () {
+                        setState(() {
+                          admin = !admin;
+                          filter = null;
+                        });
+                        if (admin) {
+                          _loadAdmin();
+                        } else {
+                          _loadMine();
+                        }
+                      },
+                      icon: Icon(
+                        admin
+                            ? Icons.person_outline
+                            : Icons.admin_panel_settings_outlined,
+                      ),
+                      label: AppText(
+                        admin ? 'My consultations' : 'Team dashboard',
+                      ),
                     ),
-                    label: AppText(
-                      admin ? 'My consultations' : 'Team dashboard',
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 24),

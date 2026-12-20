@@ -75,6 +75,7 @@ class AccountRolePolicy {
         ...base,
         Section.hiring,
         Section.business,
+        Section.admin,
       };
     }
     final sections = {...base};

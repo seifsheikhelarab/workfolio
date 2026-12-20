@@ -18,6 +18,7 @@ enum Section {
   messages,
   notifications,
   consultations,
+  admin,
   settings,
 }
 

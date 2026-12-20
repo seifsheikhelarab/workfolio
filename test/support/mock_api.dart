@@ -92,6 +92,14 @@ void installMockApi({
   List<Map<String, dynamic>> teamRequests = const [],
   List<Map<String, dynamic>> teamContracts = const [],
   List<Map<String, dynamic>> myTeamContracts = const [],
+  List<Map<String, dynamic>> adminVerifications = const [],
+  List<Map<String, dynamic>> adminReports = const [],
+  List<Map<String, dynamic>> adminFeedback = const [],
+  List<Map<String, dynamic>> adminSafetyAlerts = const [],
+  Map<String, List<Map<String, dynamic>>> safetyAlertMessages = const {},
+  List<Map<String, dynamic>> adminDisputes = const [],
+  List<Map<String, dynamic>> adminPayouts = const [],
+  List<Map<String, dynamic>> adminConsultations = const [],
   bool subscriptionRequired = false,
   String checkoutUrl = 'https://checkout.example.test/session',
   String translatedText = 'Translated post',
@@ -177,12 +185,35 @@ void installMockApi({
   final myTeamContractItems = [
     for (final item in myTeamContracts) Map<String, dynamic>.from(item),
   ];
+  final adminVerificationItems = [
+    for (final item in adminVerifications) Map<String, dynamic>.from(item),
+  ];
+  final adminReportItems = [
+    for (final item in adminReports) Map<String, dynamic>.from(item),
+  ];
+  final adminFeedbackItems = [
+    for (final item in adminFeedback) Map<String, dynamic>.from(item),
+  ];
+  final adminSafetyAlertItems = [
+    for (final item in adminSafetyAlerts) Map<String, dynamic>.from(item),
+  ];
+  final adminDisputeItems = [
+    for (final item in adminDisputes) Map<String, dynamic>.from(item),
+  ];
+  final adminPayoutItems = [
+    for (final item in adminPayouts) Map<String, dynamic>.from(item),
+  ];
+  final adminConsultationItems = [
+    for (final item in adminConsultations) Map<String, dynamic>.from(item),
+  ];
   final conversationItems = [
     for (final item in conversations) Map<String, dynamic>.from(item),
   ];
   final threadItems = <String, List<Map<String, dynamic>>>{
     for (final entry in threads.entries)
-      entry.key: [for (final item in entry.value) Map<String, dynamic>.from(item)],
+      entry.key: [
+        for (final item in entry.value) Map<String, dynamic>.from(item),
+      ],
   };
   final notificationItems = [
     for (final item in notifications) Map<String, dynamic>.from(item),
@@ -245,7 +276,10 @@ void installMockApi({
         final offset =
             int.tryParse(request.url.queryParameters['cursor'] ?? '') ?? 0;
         final start = math.min(offset, conversationItems.length);
-        final end = math.min(start + conversationPageSize, conversationItems.length);
+        final end = math.min(
+          start + conversationPageSize,
+          conversationItems.length,
+        );
         return json({
           'data': conversationItems.sublist(start, end),
           'nextCursor': end < conversationItems.length ? '$end' : null,
@@ -260,14 +294,16 @@ void installMockApi({
       final thread = threadItems.putIfAbsent(
         id,
         () => [
-          for (final item in conversationMessages) Map<String, dynamic>.from(item),
+          for (final item in conversationMessages)
+            Map<String, dynamic>.from(item),
         ],
       );
       if (method == 'GET') {
         final cursor = request.url.queryParameters['cursor'];
         final requestedEnd = cursor == null
             ? thread.length
-            : int.tryParse(cursor.replaceFirst('messages-', '')) ?? thread.length;
+            : int.tryParse(cursor.replaceFirst('messages-', '')) ??
+                  thread.length;
         final end = math.min(math.max(requestedEnd, 0), thread.length);
         final start = math.max(0, end - messagePageSize);
         return json({
@@ -299,7 +335,11 @@ void installMockApi({
       r'^/api/v1/messages/conversations/([^/]+)/report$',
     ).firstMatch(path);
     if (conversationReport != null && method == 'POST') {
-      return json({'id': 'report-1', 'alertId': 'alert-1', 'status': 'open'}, 201);
+      return json({
+        'id': 'report-1',
+        'alertId': 'alert-1',
+        'status': 'open',
+      }, 201);
     }
 
     // Notifications.
@@ -359,9 +399,7 @@ void installMockApi({
         return json(row, 201);
       }
     }
-    final deviceDelete = RegExp(
-      r'^/api/v1/me/devices/(.+)$',
-    ).firstMatch(path);
+    final deviceDelete = RegExp(r'^/api/v1/me/devices/(.+)$').firstMatch(path);
     if (deviceDelete != null && method == 'DELETE') {
       var token = deviceDelete.group(1)!;
       if (token.contains('%')) token = Uri.decodeComponent(token);
@@ -1052,6 +1090,180 @@ void installMockApi({
       });
     }
 
+    // Admin moderation queues.
+    if (path.startsWith('/api/v1/admin/')) {
+      final status = request.url.queryParameters['status'];
+      List<Map<String, dynamic>> withStatus(List<Map<String, dynamic>> items) =>
+          status == null
+          ? items
+          : [
+              for (final item in items)
+                if (item['status'] == status) item,
+            ];
+
+      if (path == '/api/v1/admin/verification' && method == 'GET') {
+        return json(withStatus(adminVerificationItems));
+      }
+      final verificationAction = RegExp(
+        r'^/api/v1/admin/verification/([^/]+)$',
+      ).firstMatch(path);
+      if (verificationAction != null && method == 'PATCH') {
+        final item = find(adminVerificationItems, verificationAction.group(1)!);
+        if (item == null) return notFound('Request not found');
+        final body = bodyOf(request);
+        item['status'] = body['status'];
+        item['reviewNote'] = body['note'];
+        item['reviewedAt'] = '2026-12-20T00:00:00.000Z';
+        return json(item);
+      }
+
+      if (path == '/api/v1/admin/reports' && method == 'GET') {
+        return json(withStatus(adminReportItems));
+      }
+      final reportAction = RegExp(
+        r'^/api/v1/admin/reports/([^/]+)$',
+      ).firstMatch(path);
+      if (reportAction != null && method == 'PATCH') {
+        final item = find(adminReportItems, reportAction.group(1)!);
+        if (item == null) return notFound('Report not found');
+        final body = bodyOf(request);
+        item['status'] = body['status'];
+        item['action'] = body['action'];
+        item['note'] = body['note'];
+        item['reviewedAt'] = '2026-12-20T00:00:00.000Z';
+        return json({
+          'id': item['id'],
+          'status': item['status'],
+          'action': item['action'],
+        });
+      }
+
+      if (path == '/api/v1/admin/feedback' && method == 'GET') {
+        return json(withStatus(adminFeedbackItems));
+      }
+      final feedbackAction = RegExp(
+        r'^/api/v1/admin/feedback/([^/]+)$',
+      ).firstMatch(path);
+      if (feedbackAction != null && method == 'PATCH') {
+        final item = find(adminFeedbackItems, feedbackAction.group(1)!);
+        if (item == null) return notFound('Feedback not found');
+        final body = bodyOf(request);
+        item['status'] = body['status'];
+        item['reviewNote'] = body['note'];
+        item['reviewedAt'] = '2026-12-20T00:00:00.000Z';
+        return json(item);
+      }
+
+      final userModeration = RegExp(
+        r'^/api/v1/admin/users/([^/]+)/moderation$',
+      ).firstMatch(path);
+      if (userModeration != null && method == 'PATCH') {
+        final body = bodyOf(request);
+        final banned = body['action'] == 'ban';
+        return json({
+          'id': userModeration.group(1),
+          'banned': banned,
+          'banReason': banned ? body['reason'] : null,
+          'banExpires': banned && body['expiresInDays'] != null
+              ? '2027-01-19T00:00:00.000Z'
+              : null,
+        });
+      }
+
+      if (path == '/api/v1/admin/safety-alerts' && method == 'GET') {
+        return json(withStatus(adminSafetyAlertItems));
+      }
+      final alertMessages = RegExp(
+        r'^/api/v1/admin/safety-alerts/([^/]+)/messages$',
+      ).firstMatch(path);
+      if (alertMessages != null && method == 'GET') {
+        return json({
+          'items': safetyAlertMessages[alertMessages.group(1)!] ?? const [],
+        });
+      }
+      final alertAction = RegExp(
+        r'^/api/v1/admin/safety-alerts/([^/]+)$',
+      ).firstMatch(path);
+      if (alertAction != null && method == 'PATCH') {
+        final item = find(adminSafetyAlertItems, alertAction.group(1)!);
+        if (item == null) return notFound('Safety alert not found');
+        item['status'] = bodyOf(request)['status'];
+        item['reviewedAt'] = '2026-12-20T00:00:00.000Z';
+        return json({'id': item['id'], 'status': item['status']});
+      }
+
+      if (path == '/api/v1/admin/disputes' && method == 'GET') {
+        return json(withStatus(adminDisputeItems));
+      }
+      final adminDisputeDetail = RegExp(
+        r'^/api/v1/admin/disputes/([^/]+)$',
+      ).firstMatch(path);
+      if (adminDisputeDetail != null) {
+        final item = find(adminDisputeItems, adminDisputeDetail.group(1)!);
+        if (item == null) return notFound('Dispute not found');
+        if (method == 'GET') {
+          return json({
+            ...item,
+            'viewerRole': 'admin',
+            'evidence': listOf(item, 'evidence'),
+          });
+        }
+        if (method == 'PATCH') {
+          final body = bodyOf(request);
+          final outcome = body['outcome'] as String? ?? 'release';
+          final workspace = item['workspace'] as Map? ?? const {};
+          final amount = (workspace['amountMinor'] as num?)?.toInt() ?? 0;
+          item['status'] = switch (outcome) {
+            'refund' => 'resolved_refund',
+            'partial' => 'resolved_partial',
+            _ => 'resolved_release',
+          };
+          item['releaseMinor'] = outcome == 'release'
+              ? amount
+              : (body['releaseMinor'] as num?)?.toInt() ?? 0;
+          item['refundMinor'] = outcome == 'refund'
+              ? amount
+              : (body['refundMinor'] as num?)?.toInt() ?? 0;
+          item['resolutionNote'] = body['note'];
+          item['resolvedAt'] = '2026-12-20T00:00:00.000Z';
+          return json(item);
+        }
+      }
+
+      if (path == '/api/v1/admin/payouts' && method == 'GET') {
+        return json(withStatus(adminPayoutItems));
+      }
+      final payoutAction = RegExp(
+        r'^/api/v1/admin/payouts/([^/]+)$',
+      ).firstMatch(path);
+      if (payoutAction != null && method == 'PATCH') {
+        final item = find(adminPayoutItems, payoutAction.group(1)!);
+        if (item == null) return notFound('Payout not found');
+        final body = bodyOf(request);
+        item['status'] = body['status'];
+        if ((body['note'] as String? ?? '').isNotEmpty) {
+          item['note'] = body['note'];
+        }
+        item['processedAt'] = '2026-12-20T00:00:00.000Z';
+        return json(item);
+      }
+
+      if (path == '/api/v1/admin/consultations' && method == 'GET') {
+        return json(withStatus(adminConsultationItems));
+      }
+      final consultationAnswer = RegExp(
+        r'^/api/v1/admin/consultations/([^/]+)$',
+      ).firstMatch(path);
+      if (consultationAnswer != null && method == 'PATCH') {
+        final item = find(adminConsultationItems, consultationAnswer.group(1)!);
+        if (item == null) return notFound('Consultation not found');
+        item['response'] = bodyOf(request)['response'];
+        item['status'] = 'answered';
+        item['respondedAt'] = '2026-12-20T00:00:00.000Z';
+        return json(item);
+      }
+    }
+
     final Object body = switch (path) {
       '/api/v1/jobs' => {'items': jobs, 'nextCursor': null},
       '/api/v1/projects' => {'items': projects, 'nextCursor': null},
@@ -1577,6 +1789,7 @@ Map<String, dynamic> payoutFixture({
   String note = '',
   String createdAt = '2026-12-20T00:00:00.000Z',
   String? processedAt,
+  String userName = '',
 }) => {
   'id': id,
   'methodId': methodId,
@@ -1585,6 +1798,143 @@ Map<String, dynamic> payoutFixture({
   'note': note,
   'createdAt': createdAt,
   'processedAt': processedAt,
+  'userName': userName,
+};
+
+Map<String, dynamic> verificationAdminFixture({
+  String id = 'verification-1',
+  String subjectType = 'user',
+  String subjectId = 'user-sara',
+  String? subjectName = 'Sara Mohamed',
+  String status = 'pending',
+  String? reviewNote,
+  String submittedAt = '2026-12-20T00:00:00.000Z',
+  String? reviewedAt,
+  String? idPhotoKey = 'verification/id.jpg',
+  String? idPhotoUrl,
+  String? selfieKey = 'verification/selfie.jpg',
+  String? selfieUrl,
+  List<Map<String, dynamic>> documents = const [],
+}) => {
+  'id': id,
+  'subjectType': subjectType,
+  'subjectId': subjectId,
+  'subjectName': subjectName,
+  'status': status,
+  'reviewNote': reviewNote,
+  'submittedAt': submittedAt,
+  'reviewedAt': reviewedAt,
+  'idPhotoKey': idPhotoKey,
+  'idPhotoUrl': idPhotoUrl,
+  'selfieKey': selfieKey,
+  'selfieUrl': selfieUrl,
+  'documents': documents,
+  'documentUrls': [for (final document in documents) document['url']],
+};
+
+Map<String, dynamic> adminReportFixture({
+  String id = 'report-1',
+  String reporterId = 'user-reporter',
+  String targetType = 'post',
+  String targetId = 'post-1',
+  String reason = 'Harassment',
+  String status = 'open',
+  String createdAt = '2026-12-20T00:00:00.000Z',
+  String? action,
+  String? note,
+}) => {
+  'id': id,
+  'reporterId': reporterId,
+  'targetType': targetType,
+  'targetId': targetId,
+  'reason': reason,
+  'status': status,
+  'reviewerId': null,
+  'action': action,
+  'note': note,
+  'createdAt': createdAt,
+  'reviewedAt': null,
+};
+
+Map<String, dynamic> adminFeedbackFixture({
+  String id = 'feedback-1',
+  String? userId = 'user-sara',
+  String? userName = 'Sara Mohamed',
+  String? userEmail = 'sara@example.com',
+  String type = 'bug',
+  String subject = 'Upload fails',
+  String body = 'The portfolio upload returns an error.',
+  String status = 'open',
+  String? reviewNote,
+}) => {
+  'id': id,
+  'userId': userId,
+  'userName': userName,
+  'userEmail': userEmail,
+  'type': type,
+  'subject': subject,
+  'body': body,
+  'status': status,
+  'reviewerId': null,
+  'reviewNote': reviewNote,
+  'createdAt': '2026-12-20T00:00:00.000Z',
+  'updatedAt': '2026-12-20T00:00:00.000Z',
+  'reviewedAt': null,
+};
+
+Map<String, dynamic> safetyAlertFixture({
+  String id = 'alert-1',
+  String conversationId = 'conversation-1',
+  String? messageId = 'message-1',
+  String? senderName = 'Sara Mohamed',
+  String? reporterName = 'Mona Ali',
+  List<Map<String, dynamic>> participants = const [
+    {'id': 'user-sara', 'name': 'Sara Mohamed'},
+    {'id': 'user-mona', 'name': 'Mona Ali'},
+  ],
+  String reason = 'external_contact',
+  List<String> matchedTypes = const ['phone'],
+  String excerpt = 'Call me at +20 101 234 5678',
+  String status = 'open',
+}) => {
+  'id': id,
+  'conversationId': conversationId,
+  'messageId': messageId,
+  'sender': senderName == null ? null : {'id': 'user-sara', 'name': senderName},
+  'reporter': reporterName == null
+      ? null
+      : {'id': 'user-mona', 'name': reporterName},
+  'participants': participants,
+  'reason': reason,
+  'matchedTypes': matchedTypes,
+  'excerpt': excerpt,
+  'status': status,
+  'createdAt': '2026-12-20T00:00:00.000Z',
+  'reviewedAt': null,
+};
+
+Map<String, dynamic> consultationFixture({
+  String id = 'consultation-1',
+  String category = 'career_guidance',
+  String subject = 'How do I price a logo?',
+  String question = 'I am not sure what to charge for a logo project.',
+  String? attachmentKey,
+  String? response,
+  String status = 'pending',
+  String createdAt = '2026-12-20T00:00:00.000Z',
+  String? respondedAt,
+}) => {
+  'id': id,
+  'category': category,
+  'subject': subject,
+  'question': question,
+  'attachmentKey': attachmentKey,
+  'attachmentUrl': null,
+  'response': response,
+  'respondedById': response == null ? null : 'user-admin',
+  'status': status,
+  'createdAt': createdAt,
+  'respondedAt': respondedAt,
 };
 
 Map<String, dynamic> subscriptionFixture({

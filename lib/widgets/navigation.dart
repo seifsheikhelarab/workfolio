@@ -215,6 +215,14 @@ class TopBar extends StatelessWidget {
                   'Business Suite Pro',
                   Icons.dashboard_outlined,
                 ),
+              if (AccountStore.instance.rolePolicy.allowedSections
+                  .contains(Section.admin))
+                (
+                  Section.admin,
+                  'Admin',
+                  'Admin console',
+                  Icons.admin_panel_settings_outlined,
+                ),
               ..._items,
             ])
               _TopNavLink(

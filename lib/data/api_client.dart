@@ -415,8 +415,11 @@ class ApiClient {
     body: {'category': category, 'subject': subject, 'question': question},
   );
 
-  Future<Map<String, dynamic>> adminConsultations() =>
-      _request('GET', '/api/v1/admin/consultations');
+  Future<Map<String, dynamic>> adminConsultations({String? status}) =>
+      _request(
+        'GET',
+        '/api/v1/admin/consultations${_query({if (status != null) 'status': status})}',
+      );
 
   Future<Map<String, dynamic>> answerConsultation(String id, String response) =>
       _request(
@@ -424,6 +427,158 @@ class ApiClient {
         '/api/v1/admin/consultations/$id',
         body: {'response': response},
       );
+
+  // Admin moderation queues. Every route lives under /api/v1/admin and the
+  // server answers 403 for non-admins.
+
+  static List<Map<String, dynamic>> _rowsOf(Map<String, dynamic> data) =>
+      (data['data'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+
+  Future<List<Map<String, dynamic>>> adminVerifications({String? status}) async =>
+      _rowsOf(
+        await _request(
+          'GET',
+          '/api/v1/admin/verification${_query({if (status != null) 'status': status})}',
+        ),
+      );
+
+  Future<Map<String, dynamic>> adminReviewVerification(
+    String id, {
+    required String status,
+    String note = '',
+  }) => _request(
+    'PATCH',
+    '/api/v1/admin/verification/$id',
+    body: {'status': status, if (note.isNotEmpty) 'note': note},
+  );
+
+  Future<List<Map<String, dynamic>>> adminReports({String? status}) async =>
+      _rowsOf(
+        await _request(
+          'GET',
+          '/api/v1/admin/reports${_query({if (status != null) 'status': status})}',
+        ),
+      );
+
+  Future<Map<String, dynamic>> adminResolveReport(
+    String id, {
+    required String status,
+    String action = 'none',
+    String note = '',
+    int? expiresInDays,
+  }) => _request(
+    'PATCH',
+    '/api/v1/admin/reports/$id',
+    body: {
+      'status': status,
+      'action': action,
+      'note': note,
+      if (expiresInDays != null) 'expiresInDays': expiresInDays,
+    },
+  );
+
+  Future<List<Map<String, dynamic>>> adminFeedback({String? status}) async =>
+      _rowsOf(
+        await _request(
+          'GET',
+          '/api/v1/admin/feedback${_query({if (status != null) 'status': status})}',
+        ),
+      );
+
+  Future<Map<String, dynamic>> adminTriageFeedback(
+    String id, {
+    required String status,
+    String note = '',
+  }) => _request(
+    'PATCH',
+    '/api/v1/admin/feedback/$id',
+    body: {'status': status, if (note.isNotEmpty) 'note': note},
+  );
+
+  Future<Map<String, dynamic>> adminModerateUser(
+    String id, {
+    required String action,
+    String reason = '',
+    int? expiresInDays,
+  }) => _request(
+    'PATCH',
+    '/api/v1/admin/users/$id/moderation',
+    body: {
+      'action': action,
+      'reason': reason,
+      if (expiresInDays != null) 'expiresInDays': expiresInDays,
+    },
+  );
+
+  Future<List<Map<String, dynamic>>> adminSafetyAlerts({String? status}) async =>
+      _rowsOf(
+        await _request(
+          'GET',
+          '/api/v1/admin/safety-alerts${_query({if (status != null) 'status': status})}',
+        ),
+      );
+
+  Future<List<Map<String, dynamic>>> adminSafetyAlertMessages(
+    String id,
+  ) async => _list(
+    await _request('GET', '/api/v1/admin/safety-alerts/$id/messages'),
+    'items',
+  );
+
+  Future<Map<String, dynamic>> adminResolveSafetyAlert(
+    String id,
+    String status,
+  ) => _request(
+    'PATCH',
+    '/api/v1/admin/safety-alerts/$id',
+    body: {'status': status},
+  );
+
+  Future<List<Map<String, dynamic>>> adminDisputes({String? status}) async =>
+      _rowsOf(
+        await _request(
+          'GET',
+          '/api/v1/admin/disputes${_query({if (status != null) 'status': status})}',
+        ),
+      );
+
+  Future<Map<String, dynamic>> adminDispute(String id) =>
+      _request('GET', '/api/v1/admin/disputes/$id');
+
+  Future<Map<String, dynamic>> adminResolveDispute(
+    String id, {
+    required String outcome,
+    int? releaseMinor,
+    int? refundMinor,
+    String note = '',
+  }) => _request(
+    'PATCH',
+    '/api/v1/admin/disputes/$id',
+    body: {
+      'outcome': outcome,
+      if (releaseMinor != null) 'releaseMinor': releaseMinor,
+      if (refundMinor != null) 'refundMinor': refundMinor,
+      'note': note,
+    },
+  );
+
+  Future<List<Map<String, dynamic>>> adminPayouts({String? status}) async =>
+      _rowsOf(
+        await _request(
+          'GET',
+          '/api/v1/admin/payouts${_query({if (status != null) 'status': status})}',
+        ),
+      );
+
+  Future<Map<String, dynamic>> adminProcessPayout(
+    String id, {
+    required String status,
+    String note = '',
+  }) => _request(
+    'PATCH',
+    '/api/v1/admin/payouts/$id',
+    body: {'status': status, 'note': note},
+  );
   Future<List<Map<String, dynamic>>> freelancers({
     String? specialty,
     String? q,
