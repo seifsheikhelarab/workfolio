@@ -289,12 +289,24 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
     ApiClient.instance.onUnauthorized = () {
       RealtimeService.instance.stop();
       AccountStore.instance.clearLocalData();
-      if (mounted) setState(() => authenticated = false);
+      _signedOut();
     };
     if (authenticated) {
       _startRealtime();
       _refreshAccount();
     }
+  }
+
+  /// Leaves the signed-in shell and resets its per-account state.
+  void _signedOut() {
+    if (!mounted) return;
+    setState(() {
+      authenticated = false;
+      current = Section.feed;
+      selectedTalentId = null;
+      _searchProjects = false;
+      searchController.clear();
+    });
   }
 
   Future<void> _refreshAccount() async {
@@ -559,11 +571,14 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
       builder: (context, _) {
         if (!AccountStore.instance.canEnterAccount) {
           return CompanyAccessScreen(
-            onLogout: () => setState(() {
-              authenticated = false;
-              current = Section.feed;
-              selectedTalentId = null;
-            }),
+            onLogout: () async {
+              try {
+                await AccountStore.instance.signOut();
+              } finally {
+                RealtimeService.instance.stop();
+                _signedOut();
+              }
+            },
           );
         }
         return _authenticatedBody(context);
@@ -699,7 +714,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
           onDarkModeChanged: widget.onDarkModeChanged,
           onLoggedOut: () {
             RealtimeService.instance.stop();
-            setState(() => authenticated = false);
+            _signedOut();
           },
         );
 

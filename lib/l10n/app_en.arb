@@ -356,7 +356,7 @@
   "onboardingselectLegalDocuments": "Select legal documents",
   "onboardingfrontendPreviewSelectSampleDocuments": "Frontend preview: select sample documents only. Secure legal document upload and real review require the backend.",
   "onboardingidentityAndSelfieVerificationAre": "Identity and selfie verification are required before restricted features are unlocked.",
-  "onboardingprofileDetailsAreStoredOn": "Profile details are stored on this device until a backend is connected.",
+  "onboardingprofileDetailsAreStoredOn": "Your profile details are saved to your Workfolio account when you continue.",
   "consultmyConsultations": "My consultations",
   "consultnewConsultation": "New consultation",
   "consultteamResponse": "Team response",

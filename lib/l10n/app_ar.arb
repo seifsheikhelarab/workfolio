@@ -328,7 +328,7 @@
   "onboardingselectLegalDocuments": "اختر المستندات القانونية",
   "onboardingfrontendPreviewSelectSampleDocuments": "معاينة الواجهة: اختر مستندات تجريبية فقط. رفع المستندات القانونية والمراجعة الحقيقية يتطلبان الخادم.",
   "onboardingidentityAndSelfieVerificationAre": "التحقق من الهوية والصورة الشخصية مطلوب قبل فتح الميزات المقيّدة.",
-  "onboardingprofileDetailsAreStoredOn": "تُحفظ تفاصيل الملف على هذا الجهاز حتى يتم ربط الخادم.",
+  "onboardingprofileDetailsAreStoredOn": "تُحفظ بيانات ملفك الشخصي في حسابك على Workfolio عند المتابعة.",
   "consultmyConsultations": "استشاراتي",
   "consultnewConsultation": "استشارة جديدة",
   "consultteamResponse": "رد الفريق",

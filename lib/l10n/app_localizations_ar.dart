@@ -1078,7 +1078,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get onboardingprofileDetailsAreStoredOn =>
-      'تُحفظ تفاصيل الملف على هذا الجهاز حتى يتم ربط الخادم.';
+      'تُحفظ بيانات ملفك الشخصي في حسابك على Workfolio عند المتابعة.';
 
   @override
   String get consultmyConsultations => 'استشاراتي';

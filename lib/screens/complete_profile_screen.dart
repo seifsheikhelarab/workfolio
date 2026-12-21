@@ -335,6 +335,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   }
 
   Widget _field(
+    String key,
     String label, {
     bool required = false,
     int lines = 1,
@@ -342,7 +343,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: TextFormField(
-      controller: _fields[label],
+      controller: _fields[key],
       maxLines: lines,
       keyboardType: keyboard,
       decoration: InputDecoration(
@@ -773,28 +774,34 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       }, required: true),
                       if (_type == 'Company') ...[
                         _field(
+                          'Legal company name',
                           context.l10n.onboardingLegalCompanyName,
                           required: true,
                         ),
                         _field(
+                          'Company registration number',
                           context.l10n.onboardingCompanyRegistrationNumber,
                           required: true,
                         ),
                         _field(
+                          'Official business email',
                           context.l10n.onboardingOfficialBusinessEmail,
                           required: true,
                           keyboard: TextInputType.emailAddress,
                         ),
                         _field(
+                          'Company industry',
                           context.l10n.onboardingCompanyIndustry,
                           required: true,
                         ),
                         _field(
+                          'About the company',
                           context.l10n.onboardingAboutCompany,
                           required: true,
                           lines: 3,
                         ),
                         _field(
+                          'Company website',
                           context.l10n.onboardingCompanyWebsite,
                           keyboard: TextInputType.url,
                         ),
@@ -865,10 +872,22 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                           style: const TextStyle(color: orange, fontSize: 12),
                         ),
                       ] else ...[
-                        _field(context.l10n.professionalTitle, required: true),
-                        _field(context.l10n.onboardingBioAboutMe, lines: 3),
+                        _field(
+                          'Professional title',
+                          context.l10n.professionalTitle,
+                          required: true,
+                        ),
+                        _field(
+                          'Bio / About me',
+                          context.l10n.onboardingBioAboutMe,
+                          lines: 3,
+                        ),
                         _skillsField(),
-                        _field(context.l10n.onboardingExperience, lines: 3),
+                        _field(
+                          'Experience',
+                          context.l10n.onboardingExperience,
+                          lines: 3,
+                        ),
                         _educationFields(),
                         _professionalLinks(),
                         if (_type != null)
