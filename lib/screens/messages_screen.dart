@@ -58,9 +58,16 @@ class _Conversation {
 }
 
 class MessagesPage extends StatefulWidget {
-  const MessagesPage({super.key, this.onWorkspace});
+  const MessagesPage({
+    super.key,
+    this.onWorkspace,
+    this.initialConversationId,
+    this.onInitialConversationOpened,
+  });
 
   final VoidCallback? onWorkspace;
+  final String? initialConversationId;
+  final VoidCallback? onInitialConversationOpened;
 
   @override
   State<MessagesPage> createState() => _MessagesPageState();
@@ -154,6 +161,7 @@ class _MessagesPageState extends State<MessagesPage> {
         _loading = false;
         _loadingMoreConversations = false;
       });
+      if (!append) _maybeOpenInitialConversation();
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -169,6 +177,15 @@ class _MessagesPageState extends State<MessagesPage> {
         _error = context.l10n.noticeCouldNotLoadConversations;
       });
     }
+  }
+
+  void _maybeOpenInitialConversation() {
+    final id = widget.initialConversationId;
+    if (id == null) return;
+    final index = _conversations.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    widget.onInitialConversationOpened?.call();
+    _openConversation(index);
   }
 
   String _shortTime(DateTime? time) {
