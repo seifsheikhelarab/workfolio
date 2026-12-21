@@ -572,7 +572,7 @@ void main() {
   );
 }
 
-class _FakePushTokenAdapter implements PushTokenAdapter {
+class _FakePushTokenAdapter extends PushTokenAdapter {
   _FakePushTokenAdapter(this.token);
 
   final PushToken? token;

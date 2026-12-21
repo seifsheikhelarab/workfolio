@@ -142,9 +142,39 @@ storage platform channel. Tokens are never printed or shown in errors.
 Existing installs that stored the token in SharedPreferences sign in once more
 after upgrading to secure storage.
 
+## Push notifications
+
+The backend sends FCM pushes and stores tokens per device (`/me/devices`).
+The client plugs Firebase in through `PushTokenAdapter`
+(`lib/data/push_token.dart`): after sign-in `AccountStore.refreshFromServer`
+calls `start()` (initialize Firebase once, request notification permission,
+register the FCM token, re-register on token refresh), and sign-out calls
+`stop()` (`DELETE /api/v1/me/devices/{token}`).
+
+Client setup:
+
+1. **Android**: put `google-services.json` in `android/app/`. It is
+   git-ignored - never commit it. The `com.google.gms.google-services` Gradle
+   plugin is declared in `android/settings.gradle.kts` and applied in
+   `android/app/build.gradle.kts`.
+2. **iOS**: add an iOS runner and put `GoogleService-Info.plist` in
+   `ios/Runner/` (also git-ignored). The repository has no iOS runner yet.
+3. `flutter pub get`, then run on a device with Google Play services (needed
+   for FCM on Android emulators too).
+
+Web and desktop builds keep the no-op stub
+(`lib/data/firebase_push_stub.dart`). Web push additionally needs a VAPID key,
+a Firebase web app config and a service worker
+(`firebase-messaging-sw.js`); none are wired yet.
+
+Server: the Worker needs the Firebase service-account values as secrets:
+`FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY` - in `.dev.vars`
+locally or passed with `cf deploy --secrets-file`. Never commit the
+service-account JSON.
+
 ## Android release builds
 
-Application ID, namespace and Kotlin package are `dev.workfolio.app`; the app
+Application ID, namespace and Kotlin package are `com.workfolio.app`; the app
 label is `Workfolio`; `android.permission.INTERNET` is declared in the main
 manifest so release builds can reach the API.
 
@@ -224,7 +254,8 @@ builds use the debug key, so no signing secrets are required.
 - Web bearer tokens live in `localStorage` (see Token storage).
 - Crash reporting needs a `SENTRY_DSN` at build time; without one it only
   reaches the console.
-- Push/email notification delivery needs a service.
+- Web push still needs a VAPID key, a service worker and Firebase web config;
+  email notification delivery needs a service.
 - Server-side privacy visibility enforcement is partial.
 - Server-provided content stays English in Arabic (see Localization).
 - The source references the `scale-variable` font family, but the font file is

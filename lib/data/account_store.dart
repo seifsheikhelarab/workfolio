@@ -11,6 +11,7 @@ import 'feed_store.dart';
 import 'individual_terms.dart';
 import 'post_comment_store.dart';
 import 'profile_content_store.dart';
+import 'push_token.dart';
 
 export 'account_role.dart';
 
@@ -585,6 +586,7 @@ class AccountStore extends ChangeNotifier {
   Future<void> refreshFromServer() async {
     final me = await ApiClient.instance.me();
     await applyMe(me);
+    await PushTokenAdapter.instance.start();
   }
 
   Future<void> applyMe(Map<String, dynamic> me) async {
@@ -989,11 +991,13 @@ class AccountStore extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    await PushTokenAdapter.instance.stop();
     await ApiClient.instance.signOut();
     await clearLocalData();
   }
 
   Future<void> clearLocalData() async {
+    await PushTokenAdapter.instance.stop();
     await ApiClient.instance.clearSession();
     FeedStore.instance.clear();
     await PostCommentStore.instance.clear();

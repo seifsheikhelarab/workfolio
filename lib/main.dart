@@ -8,9 +8,11 @@ import 'package:image_picker/image_picker.dart';
 import 'data/activity_store.dart';
 import 'data/api_client.dart';
 import 'data/error_reporter.dart';
+import 'data/firebase_push.dart';
 import 'data/post_comment_store.dart';
 import 'data/account_store.dart';
 import 'data/profile_content_store.dart';
+import 'data/push_token.dart';
 import 'data/realtime_service.dart';
 import 'data/token_store.dart';
 import 'widgets/common.dart';
@@ -44,6 +46,7 @@ Future<void> main() async {
       );
       ErrorReporter.install();
 
+      PushTokenAdapter.instance = createPushTokenAdapter();
       ApiClient.instance.tokenStore = TokenStore.platform();
       final prefs = await SharedPreferences.getInstance();
       await PostCommentStore.instance.initialize();
