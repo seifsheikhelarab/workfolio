@@ -51,6 +51,15 @@ class _LoginScreenState extends State<LoginScreen>
     duration: const Duration(milliseconds: 4000),
   );
 
+  Color get _headingColor => widget.isDark ? Colors.white : navy;
+  Color get _bodyColor => widget.isDark ? Colors.white70 : ink;
+  Color get _mutedColor => widget.isDark ? Colors.white60 : Colors.black54;
+  Color get _fieldFill => widget.isDark
+      ? Colors.white.withValues(alpha: .08)
+      : Colors.white.withValues(alpha: .28);
+  Color get _fieldBorder =>
+      widget.isDark ? Colors.white24 : const Color(0xffe5eaf1);
+
   @override
   void initState() {
     super.initState();
@@ -159,7 +168,10 @@ class _LoginScreenState extends State<LoginScreen>
       const SizedBox(height: 12),
       _formCard(),
       const SizedBox(height: 20),
-      AppText(context.l10n.authBetterPlace, style: const TextStyle(color: ink)),
+      AppText(
+        context.l10n.authBetterPlace,
+        style: TextStyle(color: _bodyColor),
+      ),
     ],
   );
 
@@ -177,7 +189,9 @@ class _LoginScreenState extends State<LoginScreen>
       Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .7),
+          color: widget.isDark
+              ? Colors.white.withValues(alpha: .08)
+              : Colors.white.withValues(alpha: .7),
           borderRadius: BorderRadius.circular(30),
         ),
         child: Row(
@@ -187,7 +201,10 @@ class _LoginScreenState extends State<LoginScreen>
             const SizedBox(width: 7),
             AppText(
               context.l10n.authCommunityCreativeWork,
-              style: const TextStyle(color: navy, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: _headingColor,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),
@@ -195,14 +212,14 @@ class _LoginScreenState extends State<LoginScreen>
       const SizedBox(height: 22),
       AppText(
         context.l10n.authEveryoneStartsSomewhere,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 52,
           height: 1.08,
           letterSpacing: -1.8,
           fontWeight: FontWeight.w800,
-          color: navy,
+          color: _headingColor,
           fontFamily: displayFont,
-          fontFamilyFallback: ['Roboto', 'Arial'],
+          fontFamilyFallback: const ['Roboto', 'Arial'],
         ),
       ),
       const SizedBox(height: 18),
@@ -210,7 +227,7 @@ class _LoginScreenState extends State<LoginScreen>
         width: 480,
         child: AppText(
           context.l10n.authMeetTalentedPeople,
-          style: const TextStyle(fontSize: 17, height: 1.6, color: ink),
+          style: TextStyle(fontSize: 17, height: 1.6, color: _bodyColor),
         ),
       ),
       const SizedBox(height: 40),
@@ -457,13 +474,13 @@ class _LoginScreenState extends State<LoginScreen>
 
   Widget _brandName() => AppText(
     context.l10n.authworkfolio,
-    style: const TextStyle(
+    style: TextStyle(
       fontSize: 26,
       fontWeight: FontWeight.w800,
       letterSpacing: -.8,
-      color: navy,
+      color: _headingColor,
       fontFamily: displayFont,
-      fontFamilyFallback: ['Roboto', 'Arial'],
+      fontFamilyFallback: const ['Roboto', 'Arial'],
     ),
   );
 
@@ -477,9 +494,9 @@ class _LoginScreenState extends State<LoginScreen>
         children: [
           AppText(
             _creatingAccount ? 'Create your account' : 'Welcome back',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 26,
-              color: navy,
+              color: _headingColor,
               fontWeight: FontWeight.w800,
               fontFamily: displayFont,
             ),
@@ -489,7 +506,7 @@ class _LoginScreenState extends State<LoginScreen>
             _creatingAccount
                 ? 'Start building your Workfolio profile.'
                 : 'Sign in to continue to your Workfolio.',
-            style: const TextStyle(color: Colors.black54, height: 1.4),
+            style: TextStyle(color: _mutedColor, height: 1.4),
           ),
           const SizedBox(height: 26),
           if (_creatingAccount) ...[
@@ -594,7 +611,7 @@ class _LoginScreenState extends State<LoginScreen>
                   height: 24,
                   child: Checkbox(
                     value: _rememberMe,
-                    activeColor: navy,
+                    activeColor: widget.isDark ? sky : navy,
                     onChanged: (v) => setState(() => _rememberMe = v ?? false),
                   ),
                 ),
@@ -602,7 +619,7 @@ class _LoginScreenState extends State<LoginScreen>
                 Expanded(
                   child: AppText(
                     context.l10n.authRememberMe,
-                    style: const TextStyle(fontSize: 12, color: ink),
+                    style: TextStyle(fontSize: 12, color: _bodyColor),
                   ),
                 ),
                 TextButton(
@@ -642,27 +659,43 @@ class _LoginScreenState extends State<LoginScreen>
           const SizedBox(height: 19),
           Row(
             children: [
-              Expanded(child: Divider(color: Colors.grey.shade300)),
+              Expanded(
+                child: Divider(
+                  color: widget.isDark ? Colors.white24 : Colors.grey.shade300,
+                ),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: AppText(
                   context.l10n.authOrContinueWith,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(fontSize: 12, color: _mutedColor),
                 ),
               ),
-              Expanded(child: Divider(color: Colors.grey.shade300)),
+              Expanded(
+                child: Divider(
+                  color: widget.isDark ? Colors.white24 : Colors.grey.shade300,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
             onPressed: _submitting ? null : _googleSignIn,
-            icon: const Icon(Icons.g_mobiledata_rounded, size: 25, color: navy),
+            icon: Icon(
+              Icons.g_mobiledata_rounded,
+              size: 25,
+              color: _headingColor,
+            ),
             label: AppText(
               context.l10n.authGoogle,
-              style: const TextStyle(color: navy, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: _headingColor,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: Color(0xffe4e9f1)),
+              minimumSize: const Size(0, 46),
+              side: BorderSide(color: _fieldBorder),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -678,7 +711,7 @@ class _LoginScreenState extends State<LoginScreen>
                 _creatingAccount
                     ? 'Already have an account? '
                     : 'New to Workfolio? ',
-                style: const TextStyle(fontSize: 13, color: ink),
+                style: TextStyle(fontSize: 13, color: _bodyColor),
               ),
               TextButton(
                 onPressed: () =>
@@ -697,11 +730,7 @@ class _LoginScreenState extends State<LoginScreen>
           AppText(
             context.l10n.authTermsNotice,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 10,
-              height: 1.4,
-              color: Colors.black45,
-            ),
+            style: TextStyle(fontSize: 10, height: 1.4, color: _mutedColor),
           ),
         ],
       ),
@@ -710,8 +739,8 @@ class _LoginScreenState extends State<LoginScreen>
 
   Widget _label(String text) => AppText(
     text,
-    style: const TextStyle(
-      color: ink,
+    style: TextStyle(
+      color: _bodyColor,
       fontSize: 12,
       fontWeight: FontWeight.w700,
     ),
@@ -722,22 +751,22 @@ class _LoginScreenState extends State<LoginScreen>
         hintText: hint,
         prefixIcon: Icon(icon, color: sky, size: 20),
         filled: true,
-        fillColor: Colors.white.withValues(alpha: .28),
+        fillColor: _fieldFill,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 15,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xffe5eaf1)),
+          borderSide: BorderSide(color: _fieldBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xffe5eaf1)),
+          borderSide: BorderSide(color: _fieldBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: navy, width: 1.5),
+          borderSide: BorderSide(color: widget.isDark ? sky : navy, width: 1.5),
         ),
       );
 

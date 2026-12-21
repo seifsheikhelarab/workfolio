@@ -32,4 +32,24 @@ void main() {
       expect(find.text('Official offer · Sara Mohamed'), findsOneWidget);
     },
   );
+
+  testWidgets('Message invokes the conversation handler', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    installMockApi(profile: profileDetailFixture());
+    var messaged = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TalentProfile(
+            userId: 'user-sara',
+            onMessage: () => messaged = true,
+            onBack: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Message'));
+    expect(messaged, isTrue);
+  });
 }

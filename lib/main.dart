@@ -281,6 +281,7 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
   bool authenticated = ApiClient.instance.isAuthenticated;
   Section current = Section.feed;
   String? selectedTalentId;
+  String? _messageConversationId;
   bool _searchProjects = false;
 
   @override
@@ -642,7 +643,26 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
     if (selectedTalentId != null) {
       return TalentProfile(
         userId: selectedTalentId!,
-        onMessage: () => navigate(Section.messages),
+        onMessage: () async {
+          final targetId = selectedTalentId;
+          if (targetId == null) return;
+          try {
+            final conversation = await ApiClient.instance.createConversation(
+              targetId,
+            );
+            if (!mounted) return;
+            setState(() {
+              _messageConversationId = conversation['id'] as String?;
+              selectedTalentId = null;
+              current = Section.messages;
+            });
+          } on ApiException catch (error) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(error.message)));
+          }
+        },
         onBack: () => setState(() => selectedTalentId = null),
       );
     }
@@ -699,7 +719,15 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
         );
 
       case Section.messages:
-        return MessagesPage(onWorkspace: () => navigate(Section.workspace));
+        return MessagesPage(
+          initialConversationId: _messageConversationId,
+          onInitialConversationOpened: () {
+            if (_messageConversationId != null) {
+              setState(() => _messageConversationId = null);
+            }
+          },
+          onWorkspace: () => navigate(Section.workspace),
+        );
 
       case Section.notifications:
         return const NotificationsPage();
