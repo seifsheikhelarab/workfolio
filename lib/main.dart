@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
@@ -31,12 +32,24 @@ import 'screens/login_screen.dart';
 import 'screens/company_access_screen.dart';
 import 'screens/company_business_dashboard.dart';
 
+String _defaultEnvironment() {
+  if (kReleaseMode) return 'release';
+  if (kProfileMode) return 'profile';
+  return 'debug';
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SentryFlutter.init(
     (options) {
+      // An empty DSN disables the SDK: SentryFlutter still runs the app.
       options.dsn = sentryDsn;
-      options.tracesSampleRate = 0;
+      options.environment = sentryEnvironment.isEmpty
+          ? _defaultEnvironment()
+          : sentryEnvironment;
+      if (sentryRelease.isNotEmpty) options.release = sentryRelease;
+      // Full tracing while developing, a sample of it in release builds.
+      options.tracesSampleRate = kReleaseMode ? 0.1 : 1.0;
     },
     appRunner: () async {
       ErrorReporter.instance = SentryErrorReporter(

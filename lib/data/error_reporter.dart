@@ -4,6 +4,14 @@ import 'package:sentry_flutter/sentry_flutter.dart';
 /// Sentry DSN supplied at build time: `--dart-define=SENTRY_DSN=https://...`.
 const sentryDsn = String.fromEnvironment('SENTRY_DSN');
 
+/// Sentry environment: `--dart-define=SENTRY_ENVIRONMENT=...`.
+///
+/// Empty means the default for the build mode (debug, profile or release).
+const sentryEnvironment = String.fromEnvironment('SENTRY_ENVIRONMENT');
+
+/// Sentry release name: `--dart-define=SENTRY_RELEASE=...`.
+const sentryRelease = String.fromEnvironment('SENTRY_RELEASE');
+
 /// Receives uncaught application errors.
 ///
 /// The default only writes to the console. Replace [instance] with an adapter
@@ -50,19 +58,27 @@ class SentryErrorReporter implements ErrorReporter {
   const SentryErrorReporter({
     required this.enabled,
     this.console = const ConsoleErrorReporter(),
+    this.capture = _captureToSentry,
   });
 
   final bool enabled;
   final ErrorReporter console;
 
+  /// Delivers one error to Sentry; tests inject a recorder to stay offline.
+  final void Function(Object error, StackTrace? stack, String context) capture;
+
   @override
   void report(Object error, StackTrace? stack, {String context = 'app'}) {
     if (kDebugMode) console.report(error, stack, context: context);
     if (!enabled) return;
-    Sentry.captureException(
-      error,
-      stackTrace: stack,
-      withScope: (scope) => scope.setTag('context', context),
-    );
+    capture(error, stack, context);
   }
+}
+
+void _captureToSentry(Object error, StackTrace? stack, String context) {
+  Sentry.captureException(
+    error,
+    stackTrace: stack,
+    withScope: (scope) => scope.setTag('context', context),
+  );
 }
