@@ -144,7 +144,7 @@ after upgrading to secure storage.
 
 ## Android release builds
 
-Application ID, namespace and Kotlin package are `dev.workfolio.app`; the app
+Application ID, namespace and Kotlin package are `com.workfolio.app`; the app
 label is `Workfolio`; `android.permission.INTERNET` is declared in the main
 manifest so release builds can reach the API.
 
