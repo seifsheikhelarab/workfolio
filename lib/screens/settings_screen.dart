@@ -45,7 +45,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   bool _loading = true;
 
-  String get fontSizeLabel {
+  String get fontSizeValue {
     if (widget.textScale < .95) return 'Small';
     if (widget.textScale > 1.05) return 'Large';
     return 'Medium';
@@ -111,7 +111,8 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    const labels = _SettingsLabels.en;
+    final l10n = context.l10n;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
 
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
@@ -134,7 +135,7 @@ class _SettingsPageState extends State<SettingsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppText(
-                  labels.settings,
+                  l10n.settingsTitle,
                   style: TextStyle(
                     fontSize: 28,
                     color: (Theme.of(context).brightness == Brightness.dark
@@ -147,7 +148,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 const SizedBox(height: 7),
                 AppText(
-                  labels.description,
+                  l10n.settingsDescription,
                   style: TextStyle(
                     color: (Theme.of(context).brightness == Brightness.dark
                         ? orange
@@ -163,24 +164,22 @@ class _SettingsPageState extends State<SettingsPage> {
                     SizedBox(
                       width: sectionWidth,
                       child: _section(
-                        labels.account,
-                        labels.accountSub,
+                        l10n.settingsAccount,
+                        l10n.settingsAccountSub,
                         Column(
                           children: [
                             _tile(
                               Icons.person_outline,
-                              labels.personal,
-                              labels.personalSub,
-                              () => _open(
-                                const PersonalInfoScreen(arabic: false),
-                              ),
+                              l10n.settingsPersonal,
+                              l10n.settingsPersonalSub,
+                              () => _open(PersonalInfoScreen(arabic: arabic)),
                             ),
                             _divider(),
                             _tile(
                               Icons.lock_outline,
-                              labels.security,
-                              labels.securitySub,
-                              () => _open(const SecurityScreen(arabic: false)),
+                              l10n.settingsSecurity,
+                              l10n.settingsSecuritySub,
+                              () => _open(SecurityScreen(arabic: arabic)),
                             ),
                           ],
                         ),
@@ -189,14 +188,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     SizedBox(
                       width: sectionWidth,
                       child: _section(
-                        labels.notifications,
-                        labels.notificationsSub,
+                        l10n.settingsNotifications,
+                        l10n.settingsNotificationsSub,
                         Column(
                           children: [
                             _switch(
                               Icons.notifications_active_outlined,
-                              labels.push,
-                              labels.pushSub,
+                              l10n.settingsPush,
+                              l10n.settingsPushSub,
                               pushNotifications,
                               (v) => _saveBool(
                                 'settings_push_notifications',
@@ -207,8 +206,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             _divider(),
                             _switch(
                               Icons.email_outlined,
-                              labels.email,
-                              labels.emailSub,
+                              l10n.settingsEmail,
+                              l10n.settingsEmailSub,
                               emailUpdates,
                               (v) => _saveBool(
                                 'settings_email_updates',
@@ -219,8 +218,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             _divider(),
                             _switch(
                               Icons.chat_bubble_outline,
-                              labels.messagesOnly,
-                              labels.messagesOnlySub,
+                              l10n.settingsMessagesOnly,
+                              l10n.settingsMessagesOnlySub,
                               messagesOnly,
                               (v) => _saveBool(
                                 'settings_messages_only',
@@ -231,8 +230,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             _divider(),
                             _tile(
                               Icons.devices_other,
-                              'Push devices',
-                              'Phones and tablets registered for notifications',
+                              l10n.settingsPushDevices,
+                              l10n.settingsPushDevicesSub,
                               () => _open(const PushDevicesDialog()),
                             ),
                           ],
@@ -242,14 +241,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     SizedBox(
                       width: sectionWidth,
                       child: _section(
-                        labels.privacy,
-                        labels.privacySub,
+                        l10n.settingsPrivacy,
+                        l10n.settingsPrivacySub,
                         Column(
                           children: [
                             _switch(
                               Icons.visibility_outlined,
-                              labels.publicProfile,
-                              labels.publicProfileSub,
+                              l10n.settingsPublicProfile,
+                              l10n.settingsPublicProfileSub,
                               profileVisible,
                               (v) => _saveBool(
                                 'settings_profile_visible',
@@ -260,8 +259,8 @@ class _SettingsPageState extends State<SettingsPage> {
                             _divider(),
                             _switch(
                               Icons.work_outline,
-                              labels.availability,
-                              labels.availabilitySub,
+                              l10n.settingsAvailability,
+                              l10n.settingsAvailabilitySub,
                               showAvailability,
                               (v) => _saveBool(
                                 'settings_show_availability',
@@ -272,33 +271,32 @@ class _SettingsPageState extends State<SettingsPage> {
                             _divider(),
                             _tile(
                               Icons.block,
-                              'Blocked users',
-                              'People you blocked',
+                              l10n.settingsBlockedUsers,
+                              l10n.settingsBlockedUsersSub,
                               () => _push(const BlockedUsersScreen()),
                             ),
                             _divider(),
                             _tile(
                               Icons.bookmark_outline,
-                              'Saved talent',
-                              'Profiles you saved',
+                              l10n.settingsSavedTalent,
+                              l10n.settingsSavedTalentSub,
                               () => _push(const SavedTalentScreen()),
                             ),
                             _divider(),
                             _tile(
                               Icons.bookmarks_outlined,
-                              'Saved posts',
-                              'Posts you saved',
+                              l10n.settingsSavedPosts,
+                              l10n.settingsSavedPostsSub,
                               () => _push(const SavedPostsScreen()),
                             ),
                             _divider(),
                             _tile(
                               Icons.privacy_tip_outlined,
-                              'Privacy Policy',
-                              'Private messages, reports and safety alerts',
+                              l10n.settingsPrivacyPolicy,
+                              l10n.settingsPrivacyPolicySub,
                               () => _open(
                                 SettingsPopup(
-                                  title:
-                                      context.l10n.settingsPrivacyPolicyTitle,
+                                  title: l10n.settingsPrivacyPolicyTitle,
                                   child: const TermsSections(chatPrivacyTerms),
                                 ),
                               ),
@@ -310,8 +308,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     SizedBox(
                       width: sectionWidth,
                       child: _section(
-                        labels.preferences,
-                        labels.preferencesSub,
+                        l10n.settingsPreferences,
+                        l10n.settingsPreferencesSub,
                         Column(
                           children: [
                             SwitchListTile(
@@ -325,11 +323,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ? sky
                                     : navy),
                               ),
-                              title: AppText(context.l10n.settingsDarkMode),
+                              title: AppText(l10n.settingsDarkMode),
                               subtitle: AppText(
                                 widget.darkMode
-                                    ? 'Dark appearance is on'
-                                    : 'Light appearance is on',
+                                    ? l10n.settingsDarkAppearance
+                                    : l10n.settingsLightAppearance,
                               ),
                               value: widget.darkMode,
                               onChanged: widget.onDarkModeChanged,
@@ -344,7 +342,7 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ? sky
                                     : navy),
                               ),
-                              title: AppText(labels.language),
+                              title: AppText(l10n.settingsLanguage),
                               subtitle: AppText(widget.language),
                               trailing: DropdownButton<String>(
                                 value: widget.language,
@@ -352,13 +350,11 @@ class _SettingsPageState extends State<SettingsPage> {
                                 items: [
                                   DropdownMenuItem(
                                     value: 'English',
-                                    child: AppText(
-                                      context.l10n.languageEnglish,
-                                    ),
+                                    child: AppText(l10n.languageEnglish),
                                   ),
                                   DropdownMenuItem(
                                     value: 'العربية',
-                                    child: AppText(context.l10n.languageArabic),
+                                    child: AppText(l10n.languageArabic),
                                   ),
                                 ],
                                 onChanged: (v) {
@@ -378,23 +374,23 @@ class _SettingsPageState extends State<SettingsPage> {
                                     ? sky
                                     : navy),
                               ),
-                              title: AppText(labels.fontSize),
-                              subtitle: AppText(labels.fontSizeSub),
+                              title: AppText(l10n.settingsFontSize),
+                              subtitle: AppText(l10n.settingsFontSizeSub),
                               trailing: DropdownButton<String>(
-                                value: fontSizeLabel,
+                                value: fontSizeValue,
                                 underline: const SizedBox.shrink(),
                                 items: [
                                   DropdownMenuItem(
                                     value: 'Small',
-                                    child: AppText(labels.small),
+                                    child: AppText(l10n.settingsSmall),
                                   ),
                                   DropdownMenuItem(
                                     value: 'Medium',
-                                    child: AppText(labels.medium),
+                                    child: AppText(l10n.settingsMedium),
                                   ),
                                   DropdownMenuItem(
                                     value: 'Large',
-                                    child: AppText(labels.large),
+                                    child: AppText(l10n.settingsLarge),
                                   ),
                                 ],
                                 onChanged: (v) {
@@ -417,30 +413,29 @@ class _SettingsPageState extends State<SettingsPage> {
                     SizedBox(
                       width: sectionWidth,
                       child: _section(
-                        labels.support,
-                        labels.supportSub,
+                        l10n.settingsSupport,
+                        l10n.settingsSupportSub,
                         Column(
                           children: [
                             _tile(
                               Icons.help_outline,
-                              labels.help,
-                              labels.helpSub,
-                              () =>
-                                  _open(const HelpCenterScreen(arabic: false)),
+                              l10n.settingsHelp,
+                              l10n.settingsHelpSub,
+                              () => _open(HelpCenterScreen(arabic: arabic)),
                             ),
                             _divider(),
                             _tile(
                               Icons.feedback_outlined,
-                              labels.feedback,
-                              labels.feedbackSub,
-                              () => _open(const FeedbackScreen(arabic: false)),
+                              l10n.settingsFeedback,
+                              l10n.settingsFeedbackSub,
+                              () => _open(FeedbackScreen(arabic: arabic)),
                             ),
                             _divider(),
                             _tile(
                               Icons.info_outline,
-                              labels.about,
-                              'Version 1.0.0',
-                              () => _open(const AboutScreen(arabic: false)),
+                              l10n.settingsAbout,
+                              l10n.versionValue,
+                              () => _open(AboutScreen(arabic: arabic)),
                             ),
                           ],
                         ),
@@ -455,12 +450,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   children: [
                     TextButton.icon(
                       onPressed: () => _confirm(
-                        title: labels.logoutTitle,
-                        message: labels.logoutMessage,
-                        confirm: labels.logout,
+                        title: l10n.settingsLogoutTitle,
+                        message: l10n.settingsLogoutMessage,
+                        confirm: l10n.settingsLogout,
                         action: () async {
-                          await AccountStore.instance.signOut();
-                          widget.onLoggedOut?.call();
+                          try {
+                            await AccountStore.instance.signOut();
+                          } finally {
+                            widget.onLoggedOut?.call();
+                          }
                         },
                       ),
                       icon: Icon(
@@ -470,16 +468,20 @@ class _SettingsPageState extends State<SettingsPage> {
                             : orange),
                       ),
                       label: AppText(
-                        labels.logout,
+                        l10n.settingsLogout,
                         style: const TextStyle(color: orange),
                       ),
                     ),
                     TextButton.icon(
-                      onPressed: () =>
-                          _open(const DeleteAccountScreen(arabic: false)),
+                      onPressed: () => _open(
+                        DeleteAccountScreen(
+                          arabic: arabic,
+                          onDeleted: widget.onLoggedOut,
+                        ),
+                      ),
                       icon: const Icon(Icons.delete_outline, color: Colors.red),
                       label: AppText(
-                        labels.deleteAccount,
+                        l10n.settingsDeleteAccount,
                         style: const TextStyle(color: Colors.red),
                       ),
                     ),
@@ -614,142 +616,4 @@ class SettingsHeading extends StatelessWidget {
       ),
     );
   }
-}
-
-// ENGLISH SETTINGS LABELS ONLY
-
-class _SettingsLabels {
-  const _SettingsLabels({
-    required this.settings,
-    required this.description,
-    required this.account,
-    required this.accountSub,
-    required this.personal,
-    required this.personalSub,
-    required this.security,
-    required this.securitySub,
-    required this.notifications,
-    required this.notificationsSub,
-    required this.push,
-    required this.pushSub,
-    required this.email,
-    required this.emailSub,
-    required this.messagesOnly,
-    required this.messagesOnlySub,
-    required this.privacy,
-    required this.privacySub,
-    required this.publicProfile,
-    required this.publicProfileSub,
-    required this.availability,
-    required this.availabilitySub,
-    required this.preferences,
-    required this.preferencesSub,
-    required this.language,
-    required this.fontSize,
-    required this.fontSizeSub,
-    required this.small,
-    required this.medium,
-    required this.large,
-    required this.support,
-    required this.supportSub,
-    required this.help,
-    required this.helpSub,
-    required this.feedback,
-    required this.feedbackSub,
-    required this.about,
-    required this.logout,
-    required this.logoutTitle,
-    required this.logoutMessage,
-    required this.logoutBackend,
-    required this.deleteAccount,
-  });
-
-  final String settings,
-      description,
-      account,
-      accountSub,
-      personal,
-      personalSub,
-      security,
-      securitySub,
-      notifications,
-      notificationsSub,
-      push,
-      pushSub,
-      email,
-      emailSub,
-      messagesOnly,
-      messagesOnlySub,
-      privacy,
-      privacySub,
-      publicProfile,
-      publicProfileSub,
-      availability,
-      availabilitySub,
-      preferences,
-      preferencesSub,
-      language,
-      fontSize,
-      fontSizeSub,
-      small,
-      medium,
-      large,
-      support,
-      supportSub,
-      help,
-      helpSub,
-      feedback,
-      feedbackSub,
-      about,
-      logout,
-      logoutTitle,
-      logoutMessage,
-      logoutBackend,
-      deleteAccount;
-
-  static const en = _SettingsLabels(
-    settings: 'Settings',
-    description: 'Manage your account, preferences, and privacy.',
-    account: 'Account',
-    accountSub: 'Your Workfolio account details',
-    personal: 'Personal information',
-    personalSub: 'Edit your profile details',
-    security: 'Password and security',
-    securitySub: 'Manage your password and sign-in options',
-    notifications: 'Notifications',
-    notificationsSub: 'Choose what you hear about',
-    push: 'Push notifications',
-    pushSub: 'Updates about messages, jobs, and activity',
-    email: 'Email updates',
-    emailSub: 'Recommendations and product news',
-    messagesOnly: 'Messages only',
-    messagesOnlySub: 'Limit push alerts to direct messages',
-    privacy: 'Privacy',
-    privacySub: 'Control what other people can see',
-    publicProfile: 'Public profile',
-    publicProfileSub: 'Let people discover your profile and portfolio',
-    availability: 'Show availability',
-    availabilitySub: 'Let clients know you are open to opportunities',
-    preferences: 'Preferences',
-    preferencesSub: 'Customize your Workfolio experience',
-    language: 'Language',
-    fontSize: 'Font size',
-    fontSizeSub: 'Adjust text size across the app',
-    small: 'Small',
-    medium: 'Medium',
-    large: 'Large',
-    support: 'Support',
-    supportSub: 'We are here if you need a hand',
-    help: 'Help center',
-    helpSub: 'Find answers to common questions',
-    feedback: 'Send feedback',
-    feedbackSub: 'Tell us what we can improve',
-    about: 'About Workfolio',
-    logout: 'Log out',
-    logoutTitle: 'Log out?',
-    logoutMessage: 'Are you sure you want to log out of Workfolio?',
-    logoutBackend:
-        'Authentication is not connected yet. Connect the logout action to your backend to end the real session.',
-    deleteAccount: 'Delete account',
-  );
 }

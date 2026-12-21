@@ -2069,7 +2069,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingprofileDetailsAreStoredOn.
   ///
   /// In en, this message translates to:
-  /// **'Profile details are stored on this device until a backend is connected.'**
+  /// **'Your profile details are saved to your Workfolio account when you continue.'**
   String get onboardingprofileDetailsAreStoredOn;
 
   /// No description provided for @consultmyConsultations.

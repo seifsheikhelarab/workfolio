@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workfolio/data/profile_options.dart';
 import 'package:workfolio/data/profile_content_store.dart';
+import 'package:workfolio/l10n/app_localizations.dart';
 import 'package:workfolio/screens/complete_profile_screen.dart';
 import 'package:workfolio/screens/profile_screen.dart';
 
@@ -194,6 +196,89 @@ void main() {
         prefs.getString('profile_links'),
         'LinkedIn: https://linkedin.com/in/example',
       );
+    },
+  );
+
+  testWidgets('entered profile details survive picker dialogs', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: CompleteProfileScreen(
+          fullName: 'Example Person',
+          email: 'example@example.com',
+        ),
+      ),
+    );
+
+    Future<void> enter(String label, String value) async {
+      final field = find
+          .ancestor(of: find.text(label), matching: find.byType(TextField))
+          .first;
+      await tester.ensureVisible(field);
+      await tester.enterText(field, value);
+      await tester.pump();
+    }
+
+    await enter('Phone number', '501234567');
+    await enter('Professional title', 'Designer');
+    await enter('Bio / About me', 'Hello bio');
+
+    final location = find.byKey(const ValueKey('choose-Location'));
+    await tester.ensureVisible(location);
+    await tester.tap(location);
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('Alexandria').last);
+    await tester.pump(const Duration(milliseconds: 350));
+
+    expect(find.text('501234567'), findsOneWidget);
+    expect(find.text('Designer'), findsOneWidget);
+    expect(find.text('Hello bio'), findsOneWidget);
+  });
+
+  testWidgets(
+    'localized labels keep the profile controllers across picker dialogs',
+    (tester) async {
+      // The controller map is keyed by canonical field ids. Looking controllers
+      // up by the localized label left every field uncontrolled in Arabic, so
+      // the values were never read back when saving.
+      tester.view.physicalSize = const Size(1000, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        const MaterialApp(
+          locale: Locale('ar'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: CompleteProfileScreen(
+            fullName: 'Example Person',
+            email: 'example@example.com',
+          ),
+        ),
+      );
+
+      // TextFormField order: full name, email, phone, title, bio, experience.
+      final title = find.byType(TextFormField).at(3);
+      final bio = find.byType(TextFormField).at(4);
+      await tester.enterText(title, 'مصمم');
+      await tester.enterText(bio, 'نبذة');
+      await tester.pump();
+
+      final location = find.byKey(const ValueKey('choose-Location'));
+      await tester.ensureVisible(location);
+      await tester.tap(location);
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.tap(find.byType(ListTile).first);
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(tester.widget<TextFormField>(title).controller?.text, 'مصمم');
+      expect(tester.widget<TextFormField>(bio).controller?.text, 'نبذة');
     },
   );
 

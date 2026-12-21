@@ -1075,7 +1075,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingprofileDetailsAreStoredOn =>
-      'Profile details are stored on this device until a backend is connected.';
+      'Your profile details are saved to your Workfolio account when you continue.';
 
   @override
   String get consultmyConsultations => 'My consultations';

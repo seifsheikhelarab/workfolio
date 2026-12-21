@@ -553,8 +553,11 @@ class AboutScreen extends StatelessWidget {
 }
 
 class DeleteAccountScreen extends StatefulWidget {
-  const DeleteAccountScreen({super.key, required this.arabic});
+  const DeleteAccountScreen({super.key, required this.arabic, this.onDeleted});
   final bool arabic;
+
+  /// Called after the account is deleted and the local session is cleared.
+  final VoidCallback? onDeleted;
   @override
   State<DeleteAccountScreen> createState() => _DeleteAccountScreenState();
 }
@@ -582,7 +585,9 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         password: _password.text.isEmpty ? null : _password.text,
       );
       await AccountStore.instance.clearLocalData();
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      Navigator.pop(context);
+      widget.onDeleted?.call();
     } on ApiException catch (error) {
       if (mounted) setState(() => _notice = error.message);
     } catch (_) {

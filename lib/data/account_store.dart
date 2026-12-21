@@ -992,7 +992,11 @@ class AccountStore extends ChangeNotifier {
 
   Future<void> signOut() async {
     await PushTokenAdapter.instance.stop();
-    await ApiClient.instance.signOut();
+    try {
+      await ApiClient.instance.signOut();
+    } catch (_) {
+      // The local session is cleared below even if the server is unreachable.
+    }
     await clearLocalData();
   }
 
