@@ -570,6 +570,38 @@ void main() {
       }
     },
   );
+
+  testWidgets('an initial conversation id selects and opens that thread', (
+    tester,
+  ) async {
+    installMockApi(
+      conversations: [
+        conversationFixture(
+          id: 'c1',
+          name: 'Sara Mohamed',
+          otherUserId: 'user-sara',
+        ),
+      ],
+      conversationMessages: [
+        messageFixture(id: 'm1', conversationId: 'c1', body: 'Hi there'),
+      ],
+    );
+    var opened = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MessagesPage(
+            initialConversationId: 'c1',
+            onInitialConversationOpened: () => opened = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(opened, isTrue);
+    expect(find.text('Sara Mohamed'), findsWidgets);
+    expect(find.text('Hi there'), findsWidgets);
+  });
 }
 
 class _FakePushTokenAdapter extends PushTokenAdapter {
