@@ -47,6 +47,26 @@ void main() {
     expect(lines.first, contains('StateError'));
   });
 
+  test('the Sentry reporter forwards only when enabled', () {
+    final captured = <String>[];
+    void capture(Object error, StackTrace? stack, String context) =>
+        captured.add(context);
+    final original = debugPrint;
+    debugPrint = (String? message, {int? wrapWidth}) {};
+    addTearDown(() => debugPrint = original);
+
+    SentryErrorReporter(
+      enabled: true,
+      capture: capture,
+    ).report(StateError('boom'), StackTrace.current, context: 'on');
+    SentryErrorReporter(
+      enabled: false,
+      capture: capture,
+    ).report(StateError('boom'), StackTrace.current, context: 'off');
+
+    expect(captured, ['on']);
+  });
+
   test('the Sentry reporter is a console no-op without a DSN', () {
     final lines = <String>[];
     final original = debugPrint;

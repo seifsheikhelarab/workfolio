@@ -24,6 +24,10 @@ Useful build-time values:
 - `--dart-define=GOOGLE_CLIENT_ID=...` enables Google sign-in.
 - `--dart-define=SENTRY_DSN=https://...` enables Sentry crash reporting. With
   no DSN the reporter is a no-op (debug builds still print to the console).
+- `--dart-define=SENTRY_ENVIRONMENT=...` sets the Sentry environment. Default
+  is the build mode: `debug`, `profile` or `release`.
+- `--dart-define=SENTRY_RELEASE=...` sets the Sentry release name (optional).
+  Performance tracing is sampled at 1.0 in debug/profile and 0.1 in release.
 
 ## What is wired
 
@@ -207,6 +211,10 @@ sends uncaught errors to Sentry (and mirrors them to the console in debug);
 without a DSN it is a no-op except for the console output. `ConsoleErrorReporter`
 prints structured details in debug and only the context and error type in
 release.
+
+Uploading symbolicated stack traces (web source maps, Android symbols) needs a
+`SENTRY_AUTH_TOKEN` in the build environment. Without it errors still reach
+Sentry, but their stack traces stay unsymbolized.
 
 ## Tests and CI
 
