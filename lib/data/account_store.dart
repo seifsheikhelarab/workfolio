@@ -394,7 +394,13 @@ class AccountStore extends ChangeNotifier {
 
   bool get _hasVerificationDocuments =>
       verificationFiles.length >= 2 ||
-      (verification?.documents.length ?? 0) >= 2;
+      (verification?.documents.length ?? 0) >= 2 ||
+      company?.verificationStatus == 'verified' ||
+      organizations.any(
+        (organization) =>
+            organization.id == activeOrganizationId &&
+            organization.verificationStatus == 'verified',
+      );
 
   CompanyAccessStage get companyAccessStage {
     if (companySubscriptionActive) return CompanyAccessStage.active;

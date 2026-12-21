@@ -198,6 +198,23 @@ void main() {
     expect(account.companySubscription.status, 'active');
   });
 
+  test(
+    'verified company with an active subscription enters without local documents',
+    () async {
+      final account = AccountStore.instance;
+      await account.applyMe(
+        meFixture(
+          profileVerification: 'verified',
+          organizationVerification: 'verified',
+        ),
+      );
+
+      expect(account.companySubscriptionActive, isTrue);
+      expect(account.companyAccessStage, CompanyAccessStage.active);
+      expect(account.canEnterAccount, isTrue);
+    },
+  );
+
   test('role is derived from platform role and account type', () async {
     final account = AccountStore.instance;
     Future<void> load(String accountType, String? role) => account.applyMe({
