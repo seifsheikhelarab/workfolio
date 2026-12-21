@@ -44,6 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Cloudflare build output
+.cloudflare/
+
 # Firebase credentials and client configuration
 *-firebase-adminsdk-*.json
 google-services.json
