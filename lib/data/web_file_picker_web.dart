@@ -1,5 +1,6 @@
 // ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:async';
+import 'dart:convert';
 import 'dart:html' as html;
 import 'dart:typed_data';
 
@@ -28,31 +29,22 @@ Future<List<PickedWebFile>?> pickWebFiles({
   input.style.display = 'none';
   html.document.body?.append(input);
   try {
-    final changed = input.onChange.first;
-    // Chrome fires cancel on the input; window focus is the fallback for
-    // browsers that do not.
-    final cancelled = Future.any<Object?>([
-      input.on['cancel'].first,
-      html.window.onFocus.first.then((_) async {
-        await Future<void>.delayed(const Duration(milliseconds: 350));
-        return null;
-      }),
-    ]);
     input.click();
     final winner = await Future.any<Object?>([
-      changed.then((_) => 'changed'),
-      cancelled.then((_) => 'cancelled'),
+      input.onChange.first.then((_) => 'changed'),
+      Future<String>.delayed(const Duration(minutes: 10), () => 'timeout'),
     ]);
     if (winner != 'changed') return const [];
     final files = input.files ?? const <html.File>[];
     final result = <PickedWebFile>[];
     for (final file in files) {
-      final reader = html.FileReader()..readAsArrayBuffer(file);
+      final reader = html.FileReader()..readAsDataUrl(file);
       await reader.onLoad.first;
+      final dataUrl = reader.result as String;
       result.add(
         PickedWebFile(
           name: file.name,
-          bytes: Uint8List.view(reader.result as ByteBuffer),
+          bytes: base64Decode(dataUrl.split(',').last),
         ),
       );
     }
