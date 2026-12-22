@@ -535,6 +535,7 @@ class TalentCard extends StatefulWidget {
 
 class _TalentCardState extends State<TalentCard> {
   List<(String, String, String, String)> _people = const [];
+  List<(String, String, String, String)> _all = const [];
 
   @override
   void initState() {
@@ -546,7 +547,7 @@ class _TalentCardState extends State<TalentCard> {
     try {
       final items = await ApiClient.instance.freelancers();
       final people = <(String, String, String, String)>[];
-      for (final item in items.take(3)) {
+      for (final item in items) {
         final person = item['user'] as Map<String, dynamic>? ?? const {};
         final profile = item['profile'] as Map<String, dynamic>? ?? const {};
         final name = person['name'] as String? ?? 'Freelancer';
@@ -564,10 +565,41 @@ class _TalentCardState extends State<TalentCard> {
           profile['headline'] as String? ?? 'Creative',
         ));
       }
-      if (mounted) setState(() => _people = people);
+      if (mounted) {
+        setState(() {
+          _all = people;
+          _people = people.take(3).toList();
+        });
+      }
     } catch (_) {
       // The directory is optional on the feed; leave the card empty.
     }
+  }
+
+  Future<void> _showAllTalent() async {
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: AppText(context.l10n.feedseeAllTalent),
+        content: SizedBox(
+          width: 420,
+          height: 420,
+          child: ListView.builder(
+            itemCount: _all.length,
+            itemBuilder: (context, index) {
+              final person = _all[index];
+              return ListTile(
+                leading: Avatar(initials: person.$2, size: 36),
+                title: AppText(person.$3),
+                subtitle: AppText(person.$4),
+                onTap: () => Navigator.pop(dialogContext, person.$1),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    if (selected != null) widget.onHire(selected);
   }
 
   @override
@@ -654,9 +686,7 @@ class _TalentCardState extends State<TalentCard> {
                 ),
               ),
           TextButton(
-            onPressed: _people.isEmpty
-                ? null
-                : () => widget.onHire(_people.first.$1),
+            onPressed: _all.isEmpty ? null : _showAllTalent,
             child: AppText(context.l10n.feedseeAllTalent),
           ),
         ],
