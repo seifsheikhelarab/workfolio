@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import '../data/account_store.dart';
 import '../data/api_client.dart';
 import '../data/profile_content_store.dart';
+import '../data/web_file_picker.dart';
 import '../widgets/common.dart';
 import 'profile/edit_profile_dialog.dart';
 import 'profile/profile_activity.dart';
@@ -317,6 +318,33 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           try {
+                            final webFiles = await pickWebFiles(
+                              imagesOnly: photos,
+                            );
+                            if (webFiles != null) {
+                              if (webFiles.isEmpty) return;
+                              final file = webFiles.first;
+                              if (file.bytes.length > 2 * 1024 * 1024) {
+                                refreshDialog(
+                                  () => attachmentError =
+                                      context.l10n.profilePhotoTooLarge,
+                                );
+                                return;
+                              }
+                              refreshDialog(() {
+                                if (photos) {
+                                  imageBytes = file.bytes;
+                                  fileBytes = null;
+                                  fileName = null;
+                                } else {
+                                  fileBytes = file.bytes;
+                                  fileName = file.name;
+                                  imageBytes = null;
+                                }
+                                attachmentError = null;
+                              });
+                              return;
+                            }
                             if (photos) {
                               final image = await ImagePicker().pickImage(
                                 source: ImageSource.gallery,
