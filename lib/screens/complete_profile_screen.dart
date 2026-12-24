@@ -802,8 +802,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                                 icon: const Icon(Icons.image_outlined),
                                 label: AppText(
                                   _type == 'Company'
-                                      ? 'Company logo'
-                                      : 'Profile picture',
+                                      ? context.l10n.onboardingCompanyLogo
+                                      : context.l10n.onboardingProfilePicture,
                                 ),
                               ),
                             ),

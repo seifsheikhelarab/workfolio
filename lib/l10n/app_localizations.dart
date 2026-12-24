@@ -2090,6 +2090,18 @@ abstract class AppLocalizations {
   /// **'Enter a valid Egyptian phone number'**
   String get onboardingenterAValidEgyptianPhone;
 
+  /// No description provided for @onboardingCompanyLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Company logo'**
+  String get onboardingCompanyLogo;
+
+  /// No description provided for @onboardingProfilePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture'**
+  String get onboardingProfilePicture;
+
   /// No description provided for @profileAvailableForWork.
   ///
   /// In en, this message translates to:
@@ -2137,6 +2149,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Applause'**
   String get chatReactionApplause;
+
+  /// No description provided for @chatReactionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{emoji} {count}'**
+  String chatReactionCount(String emoji, int count);
 
   /// No description provided for @consultmyConsultations.
   ///

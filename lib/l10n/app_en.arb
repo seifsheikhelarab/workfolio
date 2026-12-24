@@ -360,6 +360,8 @@
   "onboardingselectAnAccountType": "Select an account type",
   "onboardingenterAValidPhoneNumber": "Enter a valid phone number",
   "onboardingenterAValidEgyptianPhone": "Enter a valid Egyptian phone number",
+  "onboardingCompanyLogo": "Company logo",
+  "onboardingProfilePicture": "Profile picture",
   "profileAvailableForWork": "Available for work",
   "chatYou": "You",
   "chatReactToMessage": "React to message",
@@ -368,6 +370,17 @@
   "chatReactionWow": "Wow",
   "chatReactionSad": "Sad",
   "chatReactionApplause": "Applause",
+  "chatReactionCount": "{emoji} {count}",
+  "@chatReactionCount": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "consultmyConsultations": "My consultations",
   "consultnewConsultation": "New consultation",
   "consultteamResponse": "Team response",

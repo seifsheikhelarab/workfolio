@@ -23,8 +23,7 @@ class SearchPage extends StatefulWidget {
   State<SearchPage> createState() => _SearchPageState();
 }
 
-class _SearchPageState extends State<SearchPage>
-    with SearchRefresh<SearchPage> {
+class _SearchPageState extends State<SearchPage> {
   static const _categories = [
     'All',
     'Professionals',
@@ -164,10 +163,7 @@ class _SearchPageState extends State<SearchPage>
       const SizedBox(height: 16),
       TextField(
         controller: _search,
-        onChanged: (value) {
-          refreshSearch(value);
-          _onQueryChanged(value);
-        },
+        onChanged: _onQueryChanged,
         onSubmitted: (_) => _runSearch(),
         decoration: InputDecoration(
           prefixIcon: const Icon(Icons.search),

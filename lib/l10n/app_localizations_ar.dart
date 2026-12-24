@@ -1091,6 +1091,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingenterAValidEgyptianPhone => 'اكتب رقم تليفون مصري صحيح';
 
   @override
+  String get onboardingCompanyLogo => 'شعار الشركة';
+
+  @override
+  String get onboardingProfilePicture => 'صورة الملف الشخصي';
+
+  @override
   String get profileAvailableForWork => 'متاح للعمل';
 
   @override
@@ -1113,6 +1119,11 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chatReactionApplause => 'تصفيق';
+
+  @override
+  String chatReactionCount(String emoji, int count) {
+    return '$emoji $count';
+  }
 
   @override
   String get consultmyConsultations => 'استشاراتي';

@@ -118,6 +118,8 @@ class _MessagesPageState extends State<MessagesPage>
   _Conversation? get _selected =>
       _conversations.isEmpty ? null : _conversations[_selectedIndex];
 
+  // shortcut: reactions and replies stay client-local; persist them when the
+  // messages API accepts message metadata.
   void _replyTo(_ChatMessage message) {
     final id = _selected?.id;
     if (id == null) return;
@@ -237,7 +239,6 @@ class _MessagesPageState extends State<MessagesPage>
     if (previous != null && previous.id != conversation.id) {
       _drafts[previous.id] = _messageController.text;
       _messageController.text = _drafts[conversation.id] ?? '';
-      _composerFocus.unfocus();
     }
     setState(() {
       _selectedIndex = index;
@@ -1320,7 +1321,9 @@ class _MessageRow extends StatelessWidget {
                     child: ActionChip(
                       key: ValueKey('chat-reaction-$index'),
                       tooltip: context.l10n.chatRemoveReaction,
-                      label: Text('${message.reaction} 1'),
+                      label: Text(
+                        context.l10n.chatReactionCount(message.reaction!, 1),
+                      ),
                       onPressed: () => onReact(message.reaction!),
                       visualDensity: VisualDensity.compact,
                       padding: EdgeInsets.zero,

@@ -326,7 +326,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
             _visiblePasswords.contains(c)
                 ? Icons.visibility_outlined
                 : Icons.visibility_off_outlined,
-            color: Theme.of(context).brightness == Brightness.dark ? sky : navy,
           ),
         ),
       ),

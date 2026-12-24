@@ -619,24 +619,17 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
                                 child ?? const SizedBox.shrink()
                           : AnimatedSwitcher.defaultLayoutBuilder,
                       transitionBuilder: (child, animation) {
-                        if (isPhone(context)) {
-                          return SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, .012),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          );
-                        }
+                        final sliding = SlideTransition(
+                          position: Tween<Offset>(
+                            begin: const Offset(0, .012),
+                            end: Offset.zero,
+                          ).animate(animation),
+                          child: child,
+                        );
+                        if (isPhone(context)) return sliding;
                         return FadeTransition(
                           opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, .012),
-                              end: Offset.zero,
-                            ).animate(animation),
-                            child: child,
-                          ),
+                          child: sliding,
                         );
                       },
                       child: KeyedSubtree(

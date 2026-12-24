@@ -1089,6 +1089,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter a valid Egyptian phone number';
 
   @override
+  String get onboardingCompanyLogo => 'Company logo';
+
+  @override
+  String get onboardingProfilePicture => 'Profile picture';
+
+  @override
   String get profileAvailableForWork => 'Available for work';
 
   @override
@@ -1111,6 +1117,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatReactionApplause => 'Applause';
+
+  @override
+  String chatReactionCount(String emoji, int count) {
+    return '$emoji $count';
+  }
 
   @override
   String get consultmyConsultations => 'My consultations';
