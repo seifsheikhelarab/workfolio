@@ -160,7 +160,8 @@ Client setup:
 1. **Android**: put `google-services.json` in `android/app/`. It is
    git-ignored - never commit it. The `com.google.gms.google-services` Gradle
    plugin is declared in `android/settings.gradle.kts` and applied in
-   `android/app/build.gradle.kts`.
+   `android/app/build.gradle.kts` when that file exists, so builds without it
+   still compile and pushes stay disabled.
 2. **iOS**: add an iOS runner and put `GoogleService-Info.plist` in
    `ios/Runner/` (also git-ignored). The repository has no iOS runner yet.
 3. `flutter pub get`, then run on a device with Google Play services (needed

@@ -3,7 +3,9 @@ import 'dart:ui' show DisplayFeatureState, DisplayFeatureType, ImageFilter;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart';
+// Flutter 3.50 re-exports ScrollCacheExtent from widgets; 3.47 needs rendering.
+// ignore: unnecessary_import
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import 'localized_text.dart';
 
