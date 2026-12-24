@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/account_store.dart';
 import '../../l10n/enum_labels.dart';
