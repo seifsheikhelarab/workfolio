@@ -19,6 +19,7 @@ class ProfileHeaderCard extends StatelessWidget {
     required this.onCreatePost,
     required this.onUploadPortfolio,
     required this.onSkillTap,
+    required this.showAvailability,
   });
 
   final String initials;
@@ -31,6 +32,7 @@ class ProfileHeaderCard extends StatelessWidget {
   final VoidCallback onCreatePost;
   final VoidCallback onUploadPortfolio;
   final ValueChanged<String> onSkillTap;
+  final bool showAvailability;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +94,17 @@ class ProfileHeaderCard extends StatelessWidget {
                         : ink),
                   ),
                 ),
+                if (showAvailability) ...[
+                  const SizedBox(height: 10),
+                  Chip(
+                    avatar: const Icon(
+                      Icons.circle,
+                      color: Color(0xff16803d),
+                      size: 10,
+                    ),
+                    label: AppText(context.l10n.profileAvailableForWork),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text(
                   bio,

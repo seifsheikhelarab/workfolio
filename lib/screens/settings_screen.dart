@@ -40,7 +40,6 @@ class _SettingsPageState extends State<SettingsPage> {
   bool pushNotifications = true;
   bool messagesOnly = false;
 
-  bool profileVisible = true;
   bool showAvailability = true;
 
   bool _loading = true;
@@ -67,7 +66,6 @@ class _SettingsPageState extends State<SettingsPage> {
       pushNotifications = p.getBool('settings_push_notifications') ?? true;
       messagesOnly = p.getBool('settings_messages_only') ?? false;
 
-      profileVisible = p.getBool('settings_profile_visible') ?? true;
       showAvailability = p.getBool('settings_show_availability') ?? true;
 
       _loading = false;
@@ -78,7 +76,6 @@ class _SettingsPageState extends State<SettingsPage> {
     'settings_email_updates': 'emailUpdates',
     'settings_push_notifications': 'pushNotifications',
     'settings_messages_only': 'messagesOnly',
-    'settings_profile_visible': 'profileVisible',
     'settings_show_availability': 'showAvailability',
   };
 
@@ -245,18 +242,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         l10n.settingsPrivacySub,
                         Column(
                           children: [
-                            _switch(
-                              Icons.visibility_outlined,
-                              l10n.settingsPublicProfile,
-                              l10n.settingsPublicProfileSub,
-                              profileVisible,
-                              (v) => _saveBool(
-                                'settings_profile_visible',
-                                v,
-                                () => profileVisible = v,
-                              ),
-                            ),
-                            _divider(),
                             _switch(
                               Icons.work_outline,
                               l10n.settingsAvailability,

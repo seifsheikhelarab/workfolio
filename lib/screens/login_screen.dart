@@ -32,6 +32,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirmPassword = TextEditingController();
+  final _formFocus = FocusScopeNode();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _shapePointers = <int>{};
@@ -63,6 +64,7 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
+    _formFocus.addListener(_syncArtwork);
     _emailFocus.addListener(_refreshFaces);
     _passwordFocus.addListener(_refreshFaces);
   }
@@ -89,6 +91,8 @@ class _LoginScreenState extends State<LoginScreen>
     _email.dispose();
     _password.dispose();
     _confirmPassword.dispose();
+    _formFocus.removeListener(_syncArtwork);
+    _formFocus.dispose();
     _emailFocus.dispose();
     _passwordFocus.dispose();
     _shapeMotion.dispose();
@@ -101,6 +105,7 @@ class _LoginScreenState extends State<LoginScreen>
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 900;
     return Scaffold(
+      resizeToAvoidBottomInset: !isPhone(context),
       backgroundColor: Colors.transparent,
       body: Listener(
         behavior: HitTestBehavior.translucent,
@@ -126,24 +131,29 @@ class _LoginScreenState extends State<LoginScreen>
                 orange.withValues(alpha: widget.isDark ? .045 : .10),
               ),
             ),
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 20 : 42,
-                    vertical: 28,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1180),
-                    child: compact
-                        ? _mobileLayout()
-                        : Row(
-                            children: [
-                              Expanded(child: _welcomePanel()),
-                              const SizedBox(width: 56),
-                              SizedBox(width: 440, child: _formCard()),
-                            ],
-                          ),
+            FormViewport(
+              child: SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior: isPhone(context)
+                        ? ScrollViewKeyboardDismissBehavior.onDrag
+                        : null,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 20 : 42,
+                      vertical: 28,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1180),
+                      child: compact
+                          ? _mobileLayout()
+                          : Row(
+                              children: [
+                                Expanded(child: _welcomePanel()),
+                                const SizedBox(width: 56),
+                                SizedBox(width: 440, child: _formCard()),
+                              ],
+                            ),
+                    ),
                   ),
                 ),
               ),
@@ -164,7 +174,10 @@ class _LoginScreenState extends State<LoginScreen>
         ],
       ),
       const SizedBox(height: 10),
-      _portfolioArtwork(compact: true),
+      if (isPhone(context))
+        RepaintBoundary(child: _portfolioArtwork(compact: true))
+      else
+        _portfolioArtwork(compact: true),
       const SizedBox(height: 12),
       _formCard(),
       const SizedBox(height: 20),
@@ -269,7 +282,11 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _animatedCharacter(int index) => _danceTarget(
     key: ValueKey('login-dance-character-$index'),
     child: AnimatedBuilder(
-      animation: Listenable.merge([_shapeMotion, _danceMotion]),
+      animation: Listenable.merge([
+        _shapeMotion,
+        _danceMotion,
+        if (isPhone(context)) ...[_emailFocus, _passwordFocus],
+      ]),
       builder: (context, _) {
         final time = _shapeMotion.value * 10.2;
         final dance = _danceMotion.value;
@@ -441,8 +458,16 @@ class _LoginScreenState extends State<LoginScreen>
         ),
       );
 
+  void _syncArtwork() {
+    if (!mounted || !isPhone(context)) return;
+    if (_formFocus.hasFocus) {
+      _stopDance();
+      if (_shapeMotion.isAnimating) _shapeMotion.value = 1;
+    }
+  }
+
   void _refreshFaces() {
-    if (mounted) setState(() {});
+    if (mounted && !isPhone(context)) setState(() {});
   }
 
   double _keyframe(double t, List<double> times, List<double> values) {
@@ -484,7 +509,11 @@ class _LoginScreenState extends State<LoginScreen>
     ),
   );
 
-  Widget _formCard() => GlassSurface(
+  Widget _formCard() => isPhone(context)
+      ? FocusScope(node: _formFocus, child: _formSurface())
+      : _formSurface();
+
+  Widget _formSurface() => GlassSurface(
     radius: 26,
     padding: const EdgeInsets.fromLTRB(34, 34, 34, 28),
     child: Form(
@@ -535,7 +564,7 @@ class _LoginScreenState extends State<LoginScreen>
             textInputAction: TextInputAction.next,
             onChanged: (_) {
               _stopDance();
-              setState(() {});
+              if (!isPhone(context)) setState(() {});
             },
             decoration: _input(
               context,
@@ -554,13 +583,17 @@ class _LoginScreenState extends State<LoginScreen>
             controller: _password,
             focusNode: _passwordFocus,
             obscureText: _hidePassword,
-            textInputAction: TextInputAction.done,
+            textInputAction: _creatingAccount && isPhone(context)
+                ? TextInputAction.next
+                : TextInputAction.done,
             onChanged: (_) {
               if (_passwordRejected) {
                 setState(() => _passwordRejected = false);
               }
             },
-            onFieldSubmitted: (_) => _submit(),
+            onFieldSubmitted: _creatingAccount && isPhone(context)
+                ? null
+                : (_) => _submit(),
             decoration:
                 _input(
                   context,
@@ -591,6 +624,8 @@ class _LoginScreenState extends State<LoginScreen>
             const SizedBox(height: 7),
             TextFormField(
               controller: _confirmPassword,
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: isPhone(context) ? (_) => _submit() : null,
               obscureText: _hidePassword,
               decoration: _input(
                 context,
@@ -846,8 +881,9 @@ class _LoginScreenState extends State<LoginScreen>
       final currentAccount = AccountStore.instance;
       if (!currentAccount.onboarding.completed) {
         final completed = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => CompleteProfileScreen(
+          formRoute(
+            context,
+            (_) => CompleteProfileScreen(
               fullName: currentAccount.name,
               email: currentAccount.accountEmail,
               initialType: currentAccount.accountType == 'Company'
@@ -1019,9 +1055,11 @@ class _LoginScreenState extends State<LoginScreen>
     if (!valid) return;
 
     if (_creatingAccount) {
+      if (isPhone(context)) _formFocus.unfocus();
       final completed = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => CompleteProfileScreen(
+        formRoute(
+          context,
+          (_) => CompleteProfileScreen(
             fullName: _name.text.trim(),
             email: _email.text.trim(),
             password: _password.text,

@@ -193,8 +193,15 @@ class ServerPostCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 22),
-              PostCommentsButton(postId: post.id, postAuthor: post.authorName),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: PostCommentsButton(
+                    postId: post.id,
+                    postAuthor: post.authorName,
+                  ),
+                ),
+              ),
               IconButton(
                 tooltip: post.saved
                     ? context.l10n.unsavePost

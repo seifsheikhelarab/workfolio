@@ -153,39 +153,65 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     super.dispose();
   }
 
+  final _documentsKey = GlobalKey();
+
+  void _reveal(BuildContext target, String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.removeCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: AppText(message), duration: const Duration(seconds: 3)),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        alignment: .25,
+        duration: const Duration(milliseconds: 180),
+      );
+    });
+  }
+
   Future<void> _save() async {
-    if (_saving ||
-        !_form.currentState!.validate() ||
-        (_type == 'Company' && !_hasCompanyDocuments)) {
+    if (_saving) return;
+    FocusScope.of(context).unfocus();
+    final invalid = _form.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      final first = invalid.reduce((a, b) {
+        double y(FormFieldState<Object?> field) =>
+            (field.context.findRenderObject() as RenderBox)
+                .localToGlobal(Offset.zero)
+                .dy;
+        return y(a) <= y(b) ? a : b;
+      });
+      final fallback = context.l10n.onboardingcompleteTheHighlightedField;
+      _reveal(
+        first.context,
+        first.errorText == context.l10n.commonRequired
+            ? fallback
+            : first.errorText ?? fallback,
+      );
       return;
     }
+    final company = _type == 'Company';
+    if (company && !_hasCompanyDocuments) {
+      _reveal(
+        _documentsKey.currentContext!,
+        context.l10n.onboardingselectBothCategoriesOf,
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
     setState(() => _saving = true);
     try {
-      final company = _type == 'Company';
-      if (company) {
-        final email = _value('Official business email');
-        if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: AppText(context.l10n.onboardingenterAValidBusinessEmail),
-            ),
-          );
-          return;
-        }
-        final accepted = await Navigator.push<bool>(
+      final accepted = await Navigator.of(context).push<bool>(
+        formRoute(
           context,
-          MaterialPageRoute(builder: (_) => const CompanyTermsScreen()),
-        );
-        if (accepted != true || !mounted) return;
-      } else {
-        final accepted = await Navigator.push<bool>(
-          context,
-          MaterialPageRoute(
-            builder: (_) => IndividualTermsScreen(accountType: _type!),
-          ),
-        );
-        if (accepted != true || !mounted) return;
-      }
+          (_) => company
+              ? const CompanyTermsScreen()
+              : IndividualTermsScreen(accountType: _type!),
+        ),
+      );
+      if (accepted != true || !mounted) return;
       final prefs = await SharedPreferences.getInstance();
       final number = nationalPhoneNumber(_country, _value('Phone number'));
       final phone = '${callingCode(_country)}$number';
@@ -351,9 +377,15 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
         border: const OutlineInputBorder(),
       ),
       validator: required
-          ? (value) => value == null || value.trim().isEmpty
-                ? context.l10n.commonRequired
-                : null
+          ? (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return context.l10n.commonRequired;
+              if (key == 'Official business email' &&
+                  !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text)) {
+                return context.l10n.onboardingenterAValidBusinessEmail;
+              }
+              return null;
+            }
           : null,
     ),
   );
@@ -371,7 +403,8 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
     child: FormField<String>(
       key: ValueKey('$label:$value'),
       initialValue: value,
-      validator: (_) => required && value == null ? 'Required' : null,
+      validator: (_) =>
+          required && value == null ? context.l10n.commonRequired : null,
       builder: (state) => InkWell(
         key: ValueKey('choose-$label'),
         onTap: onTap,
@@ -418,6 +451,13 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             controller: _fields['Phone number'],
             keyboardType: TextInputType.phone,
             inputFormatters: [
+              TextInputFormatter.withFunction((old, next) {
+                final normalized = next.text.replaceAllMapped(
+                  RegExp('[٠-٩۰-۹]'),
+                  (match) => (match[0]!.codeUnitAt(0) % 16).toString(),
+                );
+                return next.copyWith(text: normalized);
+              }),
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(15),
             ],
@@ -429,13 +469,13 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               final digits = nationalPhoneNumber(_country, value ?? '');
               if (digits.length < 5 ||
                   digits.length + callingCode(_country).length - 1 > 15) {
-                return 'Enter a valid phone number';
+                return context.l10n.onboardingenterAValidPhoneNumber;
               }
               if (_country.startsWith('Egypt|') &&
                   digits.length != 10 &&
                   digits.length != 8 &&
                   digits.length != 9) {
-                return 'Enter a valid Egyptian phone number';
+                return context.l10n.onboardingenterAValidEgyptianPhone;
               }
               return null;
             },
@@ -617,6 +657,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    resizeToAvoidBottomInset: !isPhone(context),
     appBar: AppBar(title: AppText(context.l10n.onboardingcompleteYourProfile)),
     body: Stack(
       children: [
@@ -625,298 +666,314 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             isDark: Theme.of(context).brightness == Brightness.dark,
           ),
         ),
-        Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 700),
-              child: GlassSurface(
-                radius: 26,
-                padding: const EdgeInsets.all(26),
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AppText(
-                        context.l10n.onboardingcompleteYourProfile,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          fontFamily: displayFont,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      AppText(context.l10n.onboardingchooseYourAccountTypeAnd),
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        initialValue: widget.fullName,
-                        readOnly: true,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.fullName,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        initialValue: widget.email,
-                        readOnly: true,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.authEmailAddress,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      AppText(
-                        context.l10n.onboardingemailVerificationNotVerified,
-                        style: const TextStyle(color: orange),
-                      ),
-                      TextButton(
-                        onPressed: () async {
-                          try {
-                            await ApiClient.instance.sendVerificationEmail(
-                              email: widget.email,
-                            );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: AppText(
-                                    context
-                                        .l10n
-                                        .onboardingverificationEmailSentCheckYour,
-                                  ),
-                                ),
-                              );
-                            }
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: AppText(
-                                    context
-                                        .l10n
-                                        .onboardingcouldNotSendTheVerification,
-                                  ),
-                                ),
-                              );
-                            }
-                          }
-                        },
-                        child: AppText(
-                          context.l10n.onboardingresendVerificationEmail,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      DropdownButtonFormField<String>(
-                        initialValue: _type,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.onboardingAccountType,
-                          border: const OutlineInputBorder(),
-                        ),
-                        items: ['Freelancer', 'Hirer', 'Company']
-                            .map(
-                              (type) => DropdownMenuItem(
-                                value: type,
-                                child: AppText(type),
-                              ),
-                            )
-                            .toList(),
-                        validator: (value) =>
-                            value == null ? 'Select an account type' : null,
-                        onChanged: widget.initialType == 'Company'
-                            ? null
-                            : (value) => setState(() => _type = value),
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundImage: _photo == null
-                                ? null
-                                : MemoryImage(_photo!),
-                            child: _photo == null
-                                ? const Icon(Icons.person_outline)
-                                : null,
-                          ),
-                          const SizedBox(width: 12),
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              final image = await ImagePicker().pickImage(
-                                source: ImageSource.gallery,
-                                maxWidth: 800,
-                              );
-                              if (image == null) return;
-                              final bytes = await image.readAsBytes();
-                              if (mounted) setState(() => _photo = bytes);
-                            },
-                            icon: const Icon(Icons.image_outlined),
-                            label: AppText(
-                              _type == 'Company'
-                                  ? 'Company logo'
-                                  : 'Profile picture',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      _phoneField(),
-                      _choice('Location', _governorate, () async {
-                        final selected = await chooseProfileOption(
-                          context,
-                          title: context.l10n.onboardingSelectGovernorate,
-                          options: egyptGovernorates,
-                          selected: _governorate,
-                        );
-                        if (mounted && selected != null) {
-                          setState(() => _governorate = selected);
-                        }
-                      }, required: true),
-                      if (_type == 'Company') ...[
-                        _field(
-                          'Legal company name',
-                          context.l10n.onboardingLegalCompanyName,
-                          required: true,
-                        ),
-                        _field(
-                          'Company registration number',
-                          context.l10n.onboardingCompanyRegistrationNumber,
-                          required: true,
-                        ),
-                        _field(
-                          'Official business email',
-                          context.l10n.onboardingOfficialBusinessEmail,
-                          required: true,
-                          keyboard: TextInputType.emailAddress,
-                        ),
-                        _field(
-                          'Company industry',
-                          context.l10n.onboardingCompanyIndustry,
-                          required: true,
-                        ),
-                        _field(
-                          'About the company',
-                          context.l10n.onboardingAboutCompany,
-                          required: true,
-                          lines: 3,
-                        ),
-                        _field(
-                          'Company website',
-                          context.l10n.onboardingCompanyWebsite,
-                          keyboard: TextInputType.url,
-                        ),
-                        const SizedBox(height: 12),
+        FormViewport(
+          child: Center(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: isPhone(context)
+                  ? ScrollViewKeyboardDismissBehavior.onDrag
+                  : null,
+              padding: const EdgeInsets.all(20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 700),
+                child: GlassSurface(
+                  radius: 26,
+                  padding: const EdgeInsets.all(26),
+                  child: Form(
+                    key: _form,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         AppText(
-                          context.l10n.onboardinglegalDocumentation,
+                          context.l10n.onboardingcompleteYourProfile,
                           style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            fontFamily: displayFont,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         AppText(
-                          context
-                              .l10n
-                              .onboardingbothDocumentCategoriesAreRequired,
+                          context.l10n.onboardingchooseYourAccountTypeAnd,
                         ),
-                        const SizedBox(height: 12),
-                        for (final category in _companyDocuments.keys) ...[
-                          CardBox(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                AppText(
-                                  category,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                OutlinedButton.icon(
-                                  onPressed: () =>
-                                      _chooseCompanyDocuments(category),
-                                  icon: const Icon(Icons.upload_file),
-                                  label: AppText(
-                                    context.l10n.onboardingselectLegalDocuments,
-                                  ),
-                                ),
-                                for (final filename
-                                    in _companyDocuments[category]!)
-                                  ListTile(
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    leading: const Icon(
-                                      Icons.check_circle_outline,
-                                      color: sky,
-                                    ),
-                                    title: Text(filename),
-                                    trailing: IconButton(
-                                      tooltip:
-                                          context.l10n.onboardingRemoveDocument,
-                                      icon: const Icon(Icons.close),
-                                      onPressed: () => setState(
-                                        () => _companyDocuments[category]!
-                                            .remove(filename),
-                                      ),
+                        const SizedBox(height: 20),
+                        TextFormField(
+                          initialValue: widget.fullName,
+                          readOnly: true,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.fullName,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          initialValue: widget.email,
+                          readOnly: true,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.authEmailAddress,
+                            border: const OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        AppText(
+                          context.l10n.onboardingemailVerificationNotVerified,
+                          style: const TextStyle(color: orange),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            try {
+                              await ApiClient.instance.sendVerificationEmail(
+                                email: widget.email,
+                              );
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: AppText(
+                                      context
+                                          .l10n
+                                          .onboardingverificationEmailSentCheckYour,
                                     ),
                                   ),
-                              ],
+                                );
+                              }
+                            } catch (_) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: AppText(
+                                      context
+                                          .l10n
+                                          .onboardingcouldNotSendTheVerification,
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          child: AppText(
+                            context.l10n.onboardingresendVerificationEmail,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        DropdownButtonFormField<String>(
+                          initialValue: _type,
+                          decoration: InputDecoration(
+                            labelText: context.l10n.onboardingAccountType,
+                            border: const OutlineInputBorder(),
+                          ),
+                          items: ['Freelancer', 'Hirer', 'Company']
+                              .map(
+                                (type) => DropdownMenuItem(
+                                  value: type,
+                                  child: AppText(type),
+                                ),
+                              )
+                              .toList(),
+                          validator: (value) => value == null
+                              ? context.l10n.onboardingselectAnAccountType
+                              : null,
+                          onChanged: widget.initialType == 'Company'
+                              ? null
+                              : (value) => setState(() => _type = value),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 28,
+                              backgroundImage: _photo == null
+                                  ? null
+                                  : MemoryImage(_photo!),
+                              child: _photo == null
+                                  ? const Icon(Icons.person_outline)
+                                  : null,
                             ),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  final image = await ImagePicker().pickImage(
+                                    source: ImageSource.gallery,
+                                    maxWidth: 800,
+                                  );
+                                  if (image == null) return;
+                                  final bytes = await image.readAsBytes();
+                                  if (mounted) setState(() => _photo = bytes);
+                                },
+                                icon: const Icon(Icons.image_outlined),
+                                label: AppText(
+                                  _type == 'Company'
+                                      ? 'Company logo'
+                                      : 'Profile picture',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        _phoneField(),
+                        _choice('Location', _governorate, () async {
+                          final selected = await chooseProfileOption(
+                            context,
+                            title: context.l10n.onboardingSelectGovernorate,
+                            options: egyptGovernorates,
+                            selected: _governorate,
+                          );
+                          if (mounted && selected != null) {
+                            setState(() => _governorate = selected);
+                          }
+                        }, required: true),
+                        if (_type == 'Company') ...[
+                          _field(
+                            'Legal company name',
+                            context.l10n.onboardingLegalCompanyName,
+                            required: true,
+                          ),
+                          _field(
+                            'Company registration number',
+                            context.l10n.onboardingCompanyRegistrationNumber,
+                            required: true,
+                          ),
+                          _field(
+                            'Official business email',
+                            context.l10n.onboardingOfficialBusinessEmail,
+                            required: true,
+                            keyboard: TextInputType.emailAddress,
+                          ),
+                          _field(
+                            'Company industry',
+                            context.l10n.onboardingCompanyIndustry,
+                            required: true,
+                          ),
+                          _field(
+                            'About the company',
+                            context.l10n.onboardingAboutCompany,
+                            required: true,
+                            lines: 3,
+                          ),
+                          _field(
+                            'Company website',
+                            context.l10n.onboardingCompanyWebsite,
+                            keyboard: TextInputType.url,
                           ),
                           const SizedBox(height: 12),
-                        ],
-                        AppText(
-                          context
-                              .l10n
-                              .onboardingfrontendPreviewSelectSampleDocuments,
-                          style: const TextStyle(color: orange, fontSize: 12),
-                        ),
-                      ] else ...[
-                        _field(
-                          'Professional title',
-                          context.l10n.professionalTitle,
-                          required: true,
-                        ),
-                        _field(
-                          'Bio / About me',
-                          context.l10n.onboardingBioAboutMe,
-                          lines: 3,
-                        ),
-                        _skillsField(),
-                        _field(
-                          'Experience',
-                          context.l10n.onboardingExperience,
-                          lines: 3,
-                        ),
-                        _educationFields(),
-                        _professionalLinks(),
-                        if (_type != null)
+                          AppText(
+                            context.l10n.onboardinglegalDocumentation,
+                            key: _documentsKey,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
                           AppText(
                             context
                                 .l10n
-                                .onboardingidentityAndSelfieVerificationAre,
+                                .onboardingbothDocumentCategoriesAreRequired,
                           ),
-                      ],
-                      const SizedBox(height: 20),
-                      FilledButton(
-                        onPressed:
-                            _saving ||
-                                (_type == 'Company' && !_hasCompanyDocuments)
-                            ? null
-                            : _save,
-                        child: AppText(
-                          _saving
-                              ? context.l10n.commonSaving
-                              : context.l10n.authContinueToTerms,
+                          const SizedBox(height: 12),
+                          for (final category in _companyDocuments.keys) ...[
+                            CardBox(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  AppText(
+                                    category,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _chooseCompanyDocuments(category),
+                                    icon: const Icon(Icons.upload_file),
+                                    label: AppText(
+                                      context
+                                          .l10n
+                                          .onboardingselectLegalDocuments,
+                                    ),
+                                  ),
+                                  for (final filename
+                                      in _companyDocuments[category]!)
+                                    ListTile(
+                                      dense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: const Icon(
+                                        Icons.check_circle_outline,
+                                        color: sky,
+                                      ),
+                                      title: Text(filename),
+                                      trailing: IconButton(
+                                        tooltip: context
+                                            .l10n
+                                            .onboardingRemoveDocument,
+                                        icon: const Icon(Icons.close),
+                                        onPressed: () => setState(
+                                          () => _companyDocuments[category]!
+                                              .remove(filename),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          AppText(
+                            context
+                                .l10n
+                                .onboardingfrontendPreviewSelectSampleDocuments,
+                            style: const TextStyle(color: orange, fontSize: 12),
+                          ),
+                        ] else ...[
+                          _field(
+                            'Professional title',
+                            context.l10n.professionalTitle,
+                            required: true,
+                          ),
+                          _field(
+                            'Bio / About me',
+                            context.l10n.onboardingBioAboutMe,
+                            lines: 3,
+                          ),
+                          _skillsField(),
+                          _field(
+                            'Experience',
+                            context.l10n.onboardingExperience,
+                            lines: 3,
+                          ),
+                          _educationFields(),
+                          _professionalLinks(),
+                          if (_type != null)
+                            AppText(
+                              context
+                                  .l10n
+                                  .onboardingidentityAndSelfieVerificationAre,
+                            ),
+                        ],
+                        const SizedBox(height: 20),
+                        FilledButton(
+                          onPressed:
+                              _saving ||
+                                  (!isPhone(context) &&
+                                      _type == 'Company' &&
+                                      !_hasCompanyDocuments)
+                              ? null
+                              : _save,
+                          child: AppText(
+                            _saving
+                                ? context.l10n.commonSaving
+                                : context.l10n.authContinueToTerms,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      AppText(
-                        context.l10n.onboardingprofileDetailsAreStoredOn,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        AppText(
+                          context.l10n.onboardingprofileDetailsAreStoredOn,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

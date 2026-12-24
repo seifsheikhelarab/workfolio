@@ -614,12 +614,15 @@ ${l10n.profileShareFooter}
           return Center(child: AppText(context.l10n.errorLoadProfile));
         }
 
-        return _buildProfile();
+        return _buildProfile(
+          showAvailability:
+              snapshot.data!.getBool('settings_show_availability') ?? true,
+        );
       },
     );
   }
 
-  Widget _buildProfile() {
+  Widget _buildProfile({required bool showAvailability}) {
     return PageFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -635,6 +638,7 @@ ${l10n.profileShareFooter}
             onCreatePost: _createProfilePost,
             onUploadPortfolio: _uploadPortfolioItem,
             onSkillTap: _showSkill,
+            showAvailability: showAvailability,
           ),
           const SizedBox(height: 18),
           CardBox(

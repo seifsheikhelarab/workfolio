@@ -130,13 +130,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsPrivacySub => 'تحكم فيما يمكن للآخرين رؤيته';
 
   @override
-  String get settingsPublicProfile => 'ملف شخصي عام';
-
-  @override
-  String get settingsPublicProfileSub =>
-      'اسمح للآخرين بالعثور على ملفك ومعرض أعمالك';
-
-  @override
   String get settingsAvailability => 'إظهار حالة التوفر';
 
   @override
@@ -1079,6 +1072,47 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get onboardingprofileDetailsAreStoredOn =>
       'تُحفظ بيانات ملفك الشخصي في حسابك على Workfolio عند المتابعة.';
+
+  @override
+  String get onboardingcompleteTheHighlightedField =>
+      'كمّل الخانة المحددة عشان تتابع.';
+
+  @override
+  String get onboardingselectBothCategoriesOf =>
+      'اختار المستندات المطلوبة في القسمين.';
+
+  @override
+  String get onboardingselectAnAccountType => 'اختار نوع الحساب';
+
+  @override
+  String get onboardingenterAValidPhoneNumber => 'اكتب رقم تليفون صحيح';
+
+  @override
+  String get onboardingenterAValidEgyptianPhone => 'اكتب رقم تليفون مصري صحيح';
+
+  @override
+  String get profileAvailableForWork => 'متاح للعمل';
+
+  @override
+  String get chatYou => 'أنت';
+
+  @override
+  String get chatReactToMessage => 'تفاعل مع الرسالة';
+
+  @override
+  String get chatReplyToMessage => 'رد على الرسالة';
+
+  @override
+  String get chatRemoveReaction => 'إزالة التفاعل';
+
+  @override
+  String get chatReactionWow => 'اندهاش';
+
+  @override
+  String get chatReactionSad => 'حزن';
+
+  @override
+  String get chatReactionApplause => 'تصفيق';
 
   @override
   String get consultmyConsultations => 'استشاراتي';

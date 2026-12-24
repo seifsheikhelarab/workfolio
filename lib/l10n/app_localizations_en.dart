@@ -127,13 +127,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsPrivacySub => 'Control what other people can see';
 
   @override
-  String get settingsPublicProfile => 'Public profile';
-
-  @override
-  String get settingsPublicProfileSub =>
-      'Let people discover your profile and portfolio';
-
-  @override
   String get settingsAvailability => 'Show availability';
 
   @override
@@ -1076,6 +1069,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingprofileDetailsAreStoredOn =>
       'Your profile details are saved to your Workfolio account when you continue.';
+
+  @override
+  String get onboardingcompleteTheHighlightedField =>
+      'Complete the highlighted field to continue.';
+
+  @override
+  String get onboardingselectBothCategoriesOf =>
+      'Select both categories of company documents.';
+
+  @override
+  String get onboardingselectAnAccountType => 'Select an account type';
+
+  @override
+  String get onboardingenterAValidPhoneNumber => 'Enter a valid phone number';
+
+  @override
+  String get onboardingenterAValidEgyptianPhone =>
+      'Enter a valid Egyptian phone number';
+
+  @override
+  String get profileAvailableForWork => 'Available for work';
+
+  @override
+  String get chatYou => 'You';
+
+  @override
+  String get chatReactToMessage => 'React to message';
+
+  @override
+  String get chatReplyToMessage => 'Reply to message';
+
+  @override
+  String get chatRemoveReaction => 'Remove reaction';
+
+  @override
+  String get chatReactionWow => 'Wow';
+
+  @override
+  String get chatReactionSad => 'Sad';
+
+  @override
+  String get chatReactionApplause => 'Applause';
 
   @override
   String get consultmyConsultations => 'My consultations';

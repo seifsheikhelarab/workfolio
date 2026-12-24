@@ -314,18 +314,6 @@ abstract class AppLocalizations {
   /// **'Control what other people can see'**
   String get settingsPrivacySub;
 
-  /// No description provided for @settingsPublicProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Public profile'**
-  String get settingsPublicProfile;
-
-  /// No description provided for @settingsPublicProfileSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Let people discover your profile and portfolio'**
-  String get settingsPublicProfileSub;
-
   /// No description provided for @settingsAvailability.
   ///
   /// In en, this message translates to:
@@ -2071,6 +2059,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your profile details are saved to your Workfolio account when you continue.'**
   String get onboardingprofileDetailsAreStoredOn;
+
+  /// No description provided for @onboardingcompleteTheHighlightedField.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete the highlighted field to continue.'**
+  String get onboardingcompleteTheHighlightedField;
+
+  /// No description provided for @onboardingselectBothCategoriesOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Select both categories of company documents.'**
+  String get onboardingselectBothCategoriesOf;
+
+  /// No description provided for @onboardingselectAnAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an account type'**
+  String get onboardingselectAnAccountType;
+
+  /// No description provided for @onboardingenterAValidPhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number'**
+  String get onboardingenterAValidPhoneNumber;
+
+  /// No description provided for @onboardingenterAValidEgyptianPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid Egyptian phone number'**
+  String get onboardingenterAValidEgyptianPhone;
+
+  /// No description provided for @profileAvailableForWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Available for work'**
+  String get profileAvailableForWork;
+
+  /// No description provided for @chatYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get chatYou;
+
+  /// No description provided for @chatReactToMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'React to message'**
+  String get chatReactToMessage;
+
+  /// No description provided for @chatReplyToMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply to message'**
+  String get chatReplyToMessage;
+
+  /// No description provided for @chatRemoveReaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove reaction'**
+  String get chatRemoveReaction;
+
+  /// No description provided for @chatReactionWow.
+  ///
+  /// In en, this message translates to:
+  /// **'Wow'**
+  String get chatReactionWow;
+
+  /// No description provided for @chatReactionSad.
+  ///
+  /// In en, this message translates to:
+  /// **'Sad'**
+  String get chatReactionSad;
+
+  /// No description provided for @chatReactionApplause.
+  ///
+  /// In en, this message translates to:
+  /// **'Applause'**
+  String get chatReactionApplause;
 
   /// No description provided for @consultmyConsultations.
   ///

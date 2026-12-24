@@ -37,9 +37,13 @@ class PostCommentsButton extends StatelessWidget {
               color: dark ? sky : Colors.black45,
             ),
             const SizedBox(width: 6),
-            AppText(
-              context.l10n.commentsCount(store.commentsFor(postId).length),
-              style: TextStyle(color: dark ? orange : Colors.black54),
+            Flexible(
+              child: AppText(
+                context.l10n.commentsCount(store.commentsFor(postId).length),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: dark ? orange : Colors.black54),
+              ),
             ),
           ],
         ),

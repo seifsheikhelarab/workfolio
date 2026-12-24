@@ -609,19 +609,36 @@ class WorkfolioHomeState extends State<WorkfolioHome> {
                 Expanded(
                   child: ClipRect(
                     child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 260),
+                      duration: Duration(
+                        milliseconds: isPhone(context) ? 140 : 260,
+                      ),
                       switchInCurve: Curves.easeOutCubic,
                       switchOutCurve: Curves.easeInCubic,
-                      transitionBuilder: (child, animation) => FadeTransition(
-                        opacity: animation,
-                        child: SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0, .012),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: child,
-                        ),
-                      ),
+                      layoutBuilder: isPhone(context)
+                          ? (child, previous) =>
+                                child ?? const SizedBox.shrink()
+                          : AnimatedSwitcher.defaultLayoutBuilder,
+                      transitionBuilder: (child, animation) {
+                        if (isPhone(context)) {
+                          return SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, .012),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          );
+                        }
+                        return FadeTransition(
+                          opacity: animation,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, .012),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: child,
+                          ),
+                        );
+                      },
                       child: KeyedSubtree(
                         key: ValueKey(
                           '${current.name}:${selectedTalentId ?? ''}',
